@@ -8,8 +8,8 @@ pub struct BspNode {
     a: Point3,
     b: Point3,
     c: Point3,
-    positive: Option<BspIndex>, // half space in direction of plane normal
-    negative: Option<BspIndex>, // half space in direction opposite to plane normal
+    inside: Option<BspIndex>,
+    outside: Option<BspIndex>,
 }
 
 #[derive(Clone, Debug)]
@@ -27,10 +27,11 @@ impl BspTree {
     }
 
     /// For all nodes, permutate the order the plane points so by the right hand rule the plane normal points in the opposite direction
+    /// And swap inside and outside child pointers
     pub fn negate(&mut self) {
         for node in self.nodes.values_mut() {
             (node.b, node.c) = (node.c, node.b);
-            (node.positive, node.negative) = (node.negative, node.positive);
+            (node.inside, node.outside) = (node.outside, node.inside);
         }
     }
 
