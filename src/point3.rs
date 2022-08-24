@@ -22,12 +22,12 @@ impl Point3 {
         )
     }
 
-    /// calculates coplanarity of self with respect to the plane spanned by u, v, p:
+    /// calculates coplanarity of self with respect to the plane spanned by u, v, w:
     /// returns:
-    /// 0 if self, u, v, p are coplanar;
-    /// N > 0 if self is above the plane spanned by u, v, p, with up direction given by the right hand rule
-    /// N < 0 if self is below the plane spanned by u, v, p, with up direction given by the right hand rule
-    pub fn coplanarity(self, u: Point3, v: Point3, p: Point3) -> i64 {
+    /// 0 if self, u, v, w are coplanar;
+    /// N > 0 if self is above the plane spanned by u, v, w, with up direction given by the right hand rule
+    /// N < 0 if self is below the plane spanned by u, v, w, with up direction given by the right hand rule
+    pub fn coplanarity(self, u: Point3, v: Point3, w: Point3) -> i64 {
         let a = u.x - self.x;
         let b = u.y - self.y;
         let c = u.z - self.z;
@@ -36,9 +36,9 @@ impl Point3 {
         let e = v.y - self.y;
         let f = v.z - self.z;
 
-        let g = p.x - self.x;
-        let h = p.y - self.y;
-        let i = p.z - self.z;
+        let g = w.x - self.x;
+        let h = w.y - self.y;
+        let i = w.z - self.z;
 
         // return the determinant
         // | a b c |

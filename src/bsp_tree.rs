@@ -3,19 +3,32 @@ use std::collections::HashMap;
 
 type BspIndex = u64;
 
-pub enum BspChild {
-    Outsite,
-    Inside,
-    Child(BspIndex),
-}
-
+#[derive(Copy, Clone, Debug)]
 pub struct BspNode {
     a: Point3,
     b: Point3,
     c: Point3,
-    child: BspChild,
+    child: Option<BspIndex>,
 }
 
+#[derive(Clone, Debug)]
 pub struct BspTree {
+    node_counter: u64,
     nodes: HashMap<BspIndex, BspNode>,
+}
+
+impl BspTree {
+    pub fn new() -> BspTree {
+        BspTree {
+            node_counter: 0,
+            nodes: HashMap::new(),
+        }
+    }
+
+    /// For all nodes, permutate the order the plane points so by the right hand rule the plane normal points in the opposite direction
+    pub fn negate(&mut self) {
+        for node in self.nodes.values_mut() {
+            (node.b, node.c) = (node.c, node.b);
+        }
+    }
 }
