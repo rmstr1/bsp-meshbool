@@ -31,4 +31,19 @@ impl BspTree {
             (node.b, node.c) = (node.c, node.b);
         }
     }
+
+    /// For all nodes, permutate the order the plane points so by the right hand rule the plane normal points in the opposite direction
+    pub fn translate(&mut self, translate_by: Point3) {
+        for node in self.nodes.values_mut() {
+            node.a += translate_by;
+            node.b += translate_by;
+            node.c += translate_by;
+        }
+    }
+
+    //pub fn rotate(&mut self) {
+    // TODO: rotate by shearing ??? or discretize after rotation;
+    // needs cleanup after rotation
+    // https://www.ocf.berkeley.edu/~fricke/projects/israel/paeth/rotation_by_shearing.html
+    //}
 }

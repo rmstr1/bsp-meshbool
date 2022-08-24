@@ -1,3 +1,5 @@
+use std::ops::{Add, AddAssign};
+
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct Point3 {
     pub x: i64,
@@ -46,5 +48,28 @@ impl Point3 {
         // | g h i |
 
         (a * e * i) + (b * f * g) + (c * d * h) - (c * e * g) - (b * d * i) - (a * f * h)
+    }
+}
+
+// arithmetic ops
+impl Add for Point3 {
+    type Output = Point3;
+
+    fn add(self, rhs: Point3) -> Point3 {
+        Point3 {
+            x: self.x + rhs.x,
+            y: self.y + rhs.y,
+            z: self.z + rhs.z,
+        }
+    }
+}
+
+impl AddAssign for Point3 {
+    fn add_assign(&mut self, rhs: Point3) {
+        *self = Point3 {
+            x: self.x + rhs.x,
+            y: self.y + rhs.y,
+            z: self.z + rhs.z,
+        };
     }
 }
