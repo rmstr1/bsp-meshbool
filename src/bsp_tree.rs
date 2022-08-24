@@ -8,7 +8,8 @@ pub struct BspNode {
     a: Point3,
     b: Point3,
     c: Point3,
-    child: Option<BspIndex>,
+    positive: Option<BspIndex>, // half space in direction of plane normal
+    negative: Option<BspIndex>, // half space in direction opposite to plane normal
 }
 
 #[derive(Clone, Debug)]
@@ -29,6 +30,7 @@ impl BspTree {
     pub fn negate(&mut self) {
         for node in self.nodes.values_mut() {
             (node.b, node.c) = (node.c, node.b);
+            (node.positive, node.negative) = (node.negative, node.positive);
         }
     }
 
