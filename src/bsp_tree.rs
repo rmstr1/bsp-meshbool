@@ -1,4 +1,4 @@
-use crate::point3::Point3;
+use crate::plane::Plane;
 
 type BspIndex = usize;
 
@@ -10,9 +10,7 @@ pub enum Node {
 
 #[derive(Copy, Clone, Debug)]
 pub struct Internal {
-    a: Point3,
-    b: Point3,
-    c: Point3,
+    plane: Plane,
     front: BspIndex,
     back: BspIndex,
 }
@@ -68,13 +66,11 @@ impl BspTree {
         }
     }
 
-    pub fn cut(&mut self, a: Point3, b: Point3, c: Point3) {
+    pub fn cut(&mut self, plane: Plane) {
         let split_plane_tree = BspTree {
             nodes: vec![
                 Node::Internal(Internal {
-                    a,
-                    b,
-                    c,
+                    plane,
                     front: 1,
                     back: 2,
                 }),
@@ -110,23 +106,4 @@ impl BspTree {
             };
         }
     }
-
-    pub fn translate(&mut self, translate_by: Point3) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Leaf(_) => (),
-                Node::Internal(node) => {
-                    node.a += translate_by;
-                    node.b += translate_by;
-                    node.c += translate_by;
-                }
-            };
-        }
-    }
-
-    //pub fn rotate(&mut self) {
-    // TODO: rotate by shearing ??? or discretize after rotation;
-    // needs cleanup after rotation
-    // https://www.ocf.berkeley.edu/~fricke/projects/israel/paeth/rotation_by_shearing.html
-    //}
 }

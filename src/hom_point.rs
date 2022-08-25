@@ -14,7 +14,7 @@ impl HomPoint {
         HomPoint { x, y, z, w }
     }
 
-    /// TODO: is thios the correct scalar product?
+    /// TODO: is this the correct scalar product?
     pub fn dot_plane(self, plane: Plane) -> i64 {
         self.x * plane.a + self.y * plane.b + self.z * plane.c + self.w * plane.d
     }
