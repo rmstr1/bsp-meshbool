@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::commutative_tuple::CommutativeTuple;
 use crate::hom_point::HomPoint;
@@ -9,67 +9,97 @@ type PointIndex = usize;
 /// planes and current points
 #[derive(Clone, Debug, Default)]
 pub struct ConvexShape {
-    pub planes: Vec<Plane>,
+    pub insertion_index: usize,
+    pub planes: HashMap<usize, Plane>,
     pub points: Vec<(HomPoint, (usize, usize, usize))>, // point and intersection plane indices
 }
 
 impl ConvexShape {
     pub fn new() -> ConvexShape {
         ConvexShape {
-            planes: Vec::new(),
+            insertion_index: 0,
+            planes: HashMap::new(),
             points: Vec::new(),
         }
     }
 
-    fn from(planes: Vec<Plane>, points: Vec<(HomPoint, (usize, usize, usize))>) -> ConvexShape {
-        ConvexShape { planes, points }
+    fn from(
+        insertion_index: usize,
+        planes: HashMap<usize, Plane>,
+        points: Vec<(HomPoint, (usize, usize, usize))>,
+    ) -> ConvexShape {
+        ConvexShape {
+            insertion_index,
+            planes,
+            points,
+        }
     }
 
-    /// splits self by split_plane into (front, back)
-    pub fn split(mut self, split_plane: Plane) -> (ConvexShape, ConvexShape) {
+    /// splits self by split_plane into (front, Option<back>)
+    /// if only front is returned no splitting happened.
+    pub fn split(mut self, split_plane: Plane) -> (ConvexShape, Option<ConvexShape>) {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
+        let mut contact_points = Vec::new(); // points exactly on split plane
 
         let mut front_edges = HashSet::new();
         let mut back_edges = HashSet::new();
 
-        for (point, plane_indices) in self.points.into_iter() {
+        for (point, plane_indices) in self.points.iter() {
             let classify = point.classify(split_plane);
             if classify > 0 {
                 // point in positive half space
                 front_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.1));
                 front_edges.insert(CommutativeTuple(plane_indices.1, plane_indices.2));
                 front_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.2));
-                front_points.push((point, plane_indices));
+                front_points.push((*point, *plane_indices));
             } else if classify < 0 {
                 // point in negative half space
                 back_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.1));
                 back_edges.insert(CommutativeTuple(plane_indices.1, plane_indices.2));
                 back_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.2));
-                back_points.push((point, plane_indices));
+                back_points.push((*point, *plane_indices));
             } else {
                 // point is element of split_plane
-                // TODO?
-                front_points.push((point, plane_indices));
-                back_points.push((point, plane_indices));
+                // dont add these to front or back points yet so we can easily check if all points lie on one side or not
+                contact_points.push((*point, *plane_indices));
             }
         }
 
-        let split_plane_id = self.planes.len();
-        for CommutativeTuple(plane_1_id, plane_2_id) in front_edges.intersection(&back_edges) {
-            let point = Plane::intersect(
-                self.planes[*plane_1_id],
-                self.planes[*plane_2_id],
-                split_plane,
-            );
-            front_points.push((point, (*plane_1_id, *plane_2_id, split_plane_id)));
-            back_points.push((point, (*plane_1_id, *plane_2_id, split_plane_id)));
+        //
+        if front_points.is_empty() || back_points.is_empty() {
+            // plane does not intersect the volume
+            return (self, None);
         }
 
-        self.planes.push(split_plane);
+        // add contact points to both front and back points
+        front_points.extend(&contact_points);
+        back_points.extend(contact_points);
+        //
 
-        let front = ConvexShape::from(self.planes.clone(), front_points);
-        let back = ConvexShape::from(self.planes, back_points);
-        (front, back)
+        let split_plane_id = self.insertion_index + 1;
+        for CommutativeTuple(s1_id, s2_id) in front_edges.intersection(&back_edges) {
+            let point = Plane::intersect(self.planes[s1_id], self.planes[s2_id], split_plane);
+            front_points.push((point, (*s1_id, *s2_id, split_plane_id)));
+            back_points.push((point, (*s1_id, *s2_id, split_plane_id)));
+        }
+
+        self.planes.insert(split_plane_id, split_plane);
+
+        let mut front = ConvexShape::from(split_plane_id, self.planes.clone(), front_points);
+        let mut back = ConvexShape::from(split_plane_id, self.planes, back_points);
+        front.prune_planes();
+        back.prune_planes();
+        (front, Some(back))
+    }
+
+    /// prune planes that are not part of any intersection point
+    pub fn prune_planes(&mut self) {
+        let keep_indices: HashSet<_> = self
+            .points
+            .iter()
+            .flat_map(|(_, (s1_id, s2_id, s3_id))| [s1_id, s2_id, s3_id])
+            .collect();
+        self.planes.retain(|k, _| keep_indices.contains(k));
     }
 }
