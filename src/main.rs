@@ -1,5 +1,6 @@
 #![allow(dead_code)] //TODO: rm
 mod bsp_tree;
+mod graph;
 mod hom_point;
 mod hom_poly_mesh;
 mod linalg;
@@ -10,7 +11,6 @@ use crate::bsp_tree::BspTree;
 use crate::point3::Point3;
 
 fn main() {
-    println!("Hello, world!");
     let mut tree = BspTree::new();
     tree.cut(
         Point3::new(0, 0, 1),
