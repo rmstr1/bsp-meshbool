@@ -15,7 +15,9 @@ pub struct ConvexShape {
 }
 
 impl ConvexShape {
-    pub fn new() -> ConvexShape {
+    pub fn new_bounding_box(width: i64, height: i64, z_offset: i64) -> ConvexShape {
+        // TODO: insert a new boundnig box
+        // cant use split before the c shape is closed
         ConvexShape {
             insertion_index: 0,
             planes: HashMap::new(),
@@ -37,6 +39,7 @@ impl ConvexShape {
 
     /// splits self by split_plane into (front, Option<back>)
     /// if only front is returned no splitting happened.
+    /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should ever be exposed by the api
     pub fn split(mut self, split_plane: Plane) -> (ConvexShape, Option<ConvexShape>) {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
@@ -77,19 +80,25 @@ impl ConvexShape {
         back_points.extend(contact_points);
         //
 
-        let split_plane_id = self.insertion_index + 1;
+        // add a new plane to the shape
+        let split_plane_id = self.insertion_index;
+        self.planes.insert(self.insertion_index, split_plane);
+
+        // add new intersection points from intersected edges
         for CommutativeTuple(s1_id, s2_id) in front_edges.intersection(&back_edges) {
             let point = Plane::intersect(self.planes[s1_id], self.planes[s2_id], split_plane);
             front_points.push((point, (*s1_id, *s2_id, split_plane_id)));
             back_points.push((point, (*s1_id, *s2_id, split_plane_id)));
         }
 
-        self.planes.insert(split_plane_id, split_plane);
+        // construct new shapes; todo: reuse self more efficiently
+        let mut front = ConvexShape::from(self.insertion_index + 1, self.planes.clone(), front_points);
+        let mut back = ConvexShape::from(self.insertion_index + 1, self.planes, back_points);
 
-        let mut front = ConvexShape::from(split_plane_id, self.planes.clone(), front_points);
-        let mut back = ConvexShape::from(split_plane_id, self.planes, back_points);
+        // planes that dont show up as part of any intersection point can be pruned;
         front.prune_planes();
         back.prune_planes();
+
         (front, Some(back))
     }
 
