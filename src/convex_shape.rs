@@ -4,14 +4,14 @@ use crate::commutative_tuple::CommutativeTuple;
 use crate::hom_point::HomPoint;
 use crate::plane::Plane;
 
-type PointIndex = usize;
+type PlaneIndex = usize;
+type PointEntry = (HomPoint, (PlaneIndex, PlaneIndex, PlaneIndex));
 
-/// planes and current points
 #[derive(Clone, Debug, Default)]
 pub struct ConvexShape {
-    pub insertion_index: usize,
-    pub planes: HashMap<usize, Plane>,
-    pub points: Vec<(HomPoint, (usize, usize, usize))>, // point and intersection plane indices
+    pub insertion_index: PlaneIndex,
+    pub planes: HashMap<PlaneIndex, Plane>,
+    pub points: Vec<PointEntry>, // point and intersection plane indices
 }
 
 pub enum SplitResult {
@@ -21,21 +21,41 @@ pub enum SplitResult {
 }
 
 impl ConvexShape {
-    pub fn new_bounding_box(width: i64, height: i64, z_offset: i64) -> ConvexShape {
-        // TODO: insert a new boundnig box
-        // cant use split before the c shape is closed
+    pub fn new_bounding_box(d: i64, z: i64) -> ConvexShape {
+        let bottom = Plane::new(0, 0, -1, -(z + d / 2));
+        let top = Plane::new(0, 1, 0, -(z + d / 2));
+        let left = Plane::new(-1, 0, 0, -d / 2);
+        let right = Plane::new(1, 0, 0, -d / 2);
+        let back = Plane::new(0, -1, 0, -d / 2);
+        let front = Plane::new(0, 1, 0, -d / 2);
+
+        let planes: HashMap<_, _> = vec![bottom, top, left, right, front, back]
+            .into_iter()
+            .enumerate()
+            .collect();
+
+        let point_entry = |i1: PlaneIndex, i2: PlaneIndex, i3: PlaneIndex| -> PointEntry {
+            (Plane::intersect(planes[&i1], planes[&i2], planes[&i3]), (i1, i2, i3))
+        };
+
+        let mut points = Vec::new();
+        points.push(point_entry(0, 2, 4));
+        points.push(point_entry(0, 2, 5));
+        points.push(point_entry(0, 3, 4));
+        points.push(point_entry(0, 3, 5));
+        points.push(point_entry(1, 2, 4));
+        points.push(point_entry(1, 2, 5));
+        points.push(point_entry(1, 3, 4));
+        points.push(point_entry(1, 3, 5));
+
         ConvexShape {
-            insertion_index: 0,
-            planes: HashMap::new(),
-            points: Vec::new(),
+            insertion_index: planes.len(),
+            planes,
+            points,
         }
     }
 
-    fn from(
-        insertion_index: usize,
-        planes: HashMap<usize, Plane>,
-        points: Vec<(HomPoint, (usize, usize, usize))>,
-    ) -> ConvexShape {
+    fn from(insertion_index: PlaneIndex, planes: HashMap<PlaneIndex, Plane>, points: Vec<PointEntry>) -> ConvexShape {
         ConvexShape {
             insertion_index,
             planes,
