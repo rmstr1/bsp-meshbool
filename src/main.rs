@@ -14,7 +14,7 @@ use crate::convex_shape::ConvexShape;
 use crate::plane::Plane;
 
 fn main() {
-    let cs = ConvexShape::new_bounding_box(100, 0);
+    let cs = ConvexShape::new_bounding_box(100, -40);
     dbg!(cs);
 
     //let mut tree = BspTree::new();
