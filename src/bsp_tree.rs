@@ -46,6 +46,7 @@ impl BspTree {
 
     pub fn intersect(&mut self, other: BspTree) {
         // TODO: only insert is inside region in the first place; OR: prune after intersection or add an interior intersection and prune after full
+        // nTODO: https://www.researchgate.net/profile/Ching-Kuang-Shene/publication/222424106_Improved_Binary_Space_Partition_merging/links/59fa7d5b458515d20c7d505a/Improved-Binary-Space-Partition-merging.pdf?origin=publication_detail
         assert![!other.nodes.is_empty()];
         fn increase_root_index(bsp_tree: &mut BspTree, root_index: usize) {
             for node in bsp_tree.nodes.iter_mut() {

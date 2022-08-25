@@ -1,5 +1,9 @@
 #![allow(dead_code)] //TODO: rm
 mod bsp_tree;
+mod hom_point;
+mod hom_poly_mesh;
+mod linalg;
+mod plane;
 mod point3;
 
 use crate::bsp_tree::BspTree;
