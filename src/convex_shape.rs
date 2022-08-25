@@ -70,16 +70,16 @@ impl ConvexShape {
                 back_points.push((point, plane_indices));
             } else {
                 // point is element of split_plane
-                // dont add these to front or back points yet so we can easily check if all points lie on one side or not
+                // dont add these to front or back points yet so we can check if all other points lie on the same side
                 contact_points.push((point, plane_indices));
             }
         }
 
         if back_points.is_empty() {
-            // no intersection with split_plane; all points lie in positive half space
+            // no intersection with split_plane; all points lie in the positive half space
             return SplitResult::Front(self);
         } else if front_points.is_empty() {
-            // no intersection with split_plane; all points lie in negative half space
+            // no intersection with split_plane; all points lie in the negative half space
             return SplitResult::Back(self);
         }
 
@@ -88,14 +88,13 @@ impl ConvexShape {
         back_points.extend(contact_points);
 
         // add a new plane to the shape
-        let split_plane_id = self.insertion_index;
         self.planes.insert(self.insertion_index, split_plane);
 
         // add new intersection points from intersected edges
         for &CommutativeTuple(s1_id, s2_id) in front_edges.intersection(&back_edges) {
             let point = Plane::intersect(self.planes[&s1_id], self.planes[&s2_id], split_plane);
-            front_points.push((point, (s1_id, s2_id, split_plane_id)));
-            back_points.push((point, (s1_id, s2_id, split_plane_id)));
+            front_points.push((point, (s1_id, s2_id, self.insertion_index)));
+            back_points.push((point, (s1_id, s2_id, self.insertion_index)));
         }
 
         // construct new shapes; todo: reuse self more efficiently
