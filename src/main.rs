@@ -1,8 +1,9 @@
 #![allow(dead_code)] //TODO: rm
 mod bsp_tree;
+mod commutative_tuple;
+mod convex_shape;
 mod graph_traversal;
 mod hom_point;
-mod hom_poly_mesh;
 mod linalg;
 mod plane;
 mod tree_traversal;
