@@ -10,17 +10,21 @@ mod tree_traversal;
 mod vec3;
 
 use crate::bsp_tree::BspTree;
+use crate::convex_shape::ConvexShape;
 use crate::plane::Plane;
 
 fn main() {
-    let mut tree = BspTree::new();
-    tree.cut(Plane::new(0, 0, 1, 1));
-    tree.cut(Plane::new(0, 1, 0, 1));
-    tree.cut(Plane::new(1, 0, 0, 1));
-    let mut tree2 = tree.clone();
-    tree2.negate();
+    let cs = ConvexShape::new_bounding_box(100, 0);
+    dbg!(cs);
 
-    tree.union(tree2);
-    dbg!(&tree);
-    dbg!(tree.size());
+    //let mut tree = BspTree::new();
+    //tree.cut(Plane::new(0, 0, 1, 1));
+    //tree.cut(Plane::new(0, 1, 0, 1));
+    //tree.cut(Plane::new(1, 0, 0, 1));
+    //let mut tree2 = tree.clone();
+    //tree2.negate();
+    //
+    //tree.union(tree2);
+    //dbg!(&tree);
+    //dbg!(tree.size());
 }

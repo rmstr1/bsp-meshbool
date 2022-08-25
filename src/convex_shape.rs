@@ -9,9 +9,9 @@ type PointEntry = (HomPoint, (PlaneIndex, PlaneIndex, PlaneIndex));
 
 #[derive(Clone, Debug, Default)]
 pub struct ConvexShape {
-    pub insertion_index: PlaneIndex,
-    pub planes: HashMap<PlaneIndex, Plane>,
-    pub points: Vec<PointEntry>, // point and intersection plane indices
+    insertion_index: PlaneIndex,
+    planes: HashMap<PlaneIndex, Plane>,
+    points: Vec<PointEntry>, // point and intersection plane indices
 }
 
 pub enum SplitResult {
@@ -22,8 +22,8 @@ pub enum SplitResult {
 
 impl ConvexShape {
     pub fn new_bounding_box(d: i64, z: i64) -> ConvexShape {
-        let bottom = Plane::new(0, 0, -1, -(z + d / 2));
-        let top = Plane::new(0, 1, 0, -(z + d / 2));
+        let bottom = Plane::new(0, 0, -1, -(z));
+        let top = Plane::new(0, 0, 1, -(z + d));
         let left = Plane::new(-1, 0, 0, -d / 2);
         let right = Plane::new(1, 0, 0, -d / 2);
         let back = Plane::new(0, -1, 0, -d / 2);
