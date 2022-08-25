@@ -15,7 +15,11 @@ impl Plane {
         Plane { a, b, c, d }
     }
 
+    /// returns intersection point in homogenous coordinates, where in general w != 1;
+    /// in order to preserve integer coordinates for further computations
     pub fn intersect(p: Plane, q: Plane, r: Plane) -> HomPoint {
+        // xi = |(np, nq, nr)T|
+        // where the ith column is replaced by (p.d, q.d, r.d)
         let x1 = det3(
             p.d, p.b, p.c, //
             q.d, q.b, q.c, //
@@ -27,9 +31,9 @@ impl Plane {
             r.a, r.d, r.c,
         );
         let x3 = det3(
-            p.d, p.b, p.d, //
-            q.d, q.b, q.d, //
-            r.d, r.b, r.d,
+            p.a, p.b, p.d, //
+            q.a, q.b, q.d, //
+            r.a, r.b, r.d,
         );
         let x4 = det3(
             p.a, p.b, p.c, //
