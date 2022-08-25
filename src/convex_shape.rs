@@ -14,6 +14,12 @@ pub struct ConvexShape {
     pub points: Vec<(HomPoint, (usize, usize, usize))>, // point and intersection plane indices
 }
 
+pub enum SplitResult {
+    Front(ConvexShape),
+    Back(ConvexShape),
+    Split((ConvexShape, ConvexShape)),
+}
+
 impl ConvexShape {
     pub fn new_bounding_box(width: i64, height: i64, z_offset: i64) -> ConvexShape {
         // TODO: insert a new boundnig box
@@ -40,7 +46,7 @@ impl ConvexShape {
     /// splits self by split_plane into (front, Option<back>)
     /// if only front is returned no splitting happened.
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should ever be exposed by the api
-    pub fn split(mut self, split_plane: Plane) -> (ConvexShape, Option<ConvexShape>) {
+    pub fn split(mut self, split_plane: Plane) -> SplitResult {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split plane
@@ -69,16 +75,17 @@ impl ConvexShape {
             }
         }
 
-        //
-        if front_points.is_empty() || back_points.is_empty() {
-            // plane does not intersect the volume
-            return (self, None);
+        if back_points.is_empty() {
+            // no intersection with split_plane; all points lie in positive half space
+            return SplitResult::Front(self);
+        } else if front_points.is_empty() {
+            // no intersection with split_plane; all points lie in negative half space
+            return SplitResult::Back(self);
         }
 
         // add contact points to both front and back points
         front_points.extend(&contact_points);
         back_points.extend(contact_points);
-        //
 
         // add a new plane to the shape
         let split_plane_id = self.insertion_index;
@@ -99,7 +106,7 @@ impl ConvexShape {
         front.prune_planes();
         back.prune_planes();
 
-        (front, Some(back))
+        SplitResult::Split((front, back))
     }
 
     /// prune planes that are not part of any intersection point
