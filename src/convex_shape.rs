@@ -21,16 +21,15 @@ pub enum SplitResult {
 }
 
 impl ConvexShape {
-    pub fn new_bounding_box(d: i64, z: i64) -> ConvexShape {
-        // TODO: check sign of d
-        let bottom = Plane::new(0, 0, -1, -z);
-        let top = Plane::new(0, 0, 1, z + d);
-        let left = Plane::new(-1, 0, 0, -d / 2);
+    pub fn new_bounding_box(d: i64, z_offset: i64) -> ConvexShape {
+        let bottom = Plane::new(0, 0, -1, -z_offset); // - because offset is inverted due to bottom normal pointing down
+        let top = Plane::new(0, 0, 1, d + z_offset); // + because z is not inverted because n is pointing in positive direction
+        let left = Plane::new(-1, 0, 0, d / 2);
         let right = Plane::new(1, 0, 0, d / 2);
-        let back = Plane::new(0, -1, 0, -d / 2);
+        let back = Plane::new(0, -1, 0, d / 2);
         let front = Plane::new(0, 1, 0, d / 2);
 
-        let planes: HashMap<_, _> = vec![bottom, top, left, right, front, back]
+        let planes: HashMap<_, _> = vec![bottom, top, left, right, back, front]
             .into_iter()
             .enumerate()
             .collect();
