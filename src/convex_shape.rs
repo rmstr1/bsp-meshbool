@@ -48,24 +48,24 @@ impl ConvexShape {
         let mut front_edges = HashSet::new();
         let mut back_edges = HashSet::new();
 
-        for (point, plane_indices) in self.points.iter() {
+        for &(point, plane_indices) in self.points.iter() {
             let classify = point.classify(split_plane);
             if classify > 0 {
                 // point in positive half space
                 front_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.1));
                 front_edges.insert(CommutativeTuple(plane_indices.1, plane_indices.2));
                 front_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.2));
-                front_points.push((*point, *plane_indices));
+                front_points.push((point, plane_indices));
             } else if classify < 0 {
                 // point in negative half space
                 back_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.1));
                 back_edges.insert(CommutativeTuple(plane_indices.1, plane_indices.2));
                 back_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.2));
-                back_points.push((*point, *plane_indices));
+                back_points.push((point, plane_indices));
             } else {
                 // point is element of split_plane
                 // dont add these to front or back points yet so we can easily check if all points lie on one side or not
-                contact_points.push((*point, *plane_indices));
+                contact_points.push((point, plane_indices));
             }
         }
 
@@ -85,10 +85,10 @@ impl ConvexShape {
         self.planes.insert(self.insertion_index, split_plane);
 
         // add new intersection points from intersected edges
-        for CommutativeTuple(s1_id, s2_id) in front_edges.intersection(&back_edges) {
-            let point = Plane::intersect(self.planes[s1_id], self.planes[s2_id], split_plane);
-            front_points.push((point, (*s1_id, *s2_id, split_plane_id)));
-            back_points.push((point, (*s1_id, *s2_id, split_plane_id)));
+        for &CommutativeTuple(s1_id, s2_id) in front_edges.intersection(&back_edges) {
+            let point = Plane::intersect(self.planes[&s1_id], self.planes[&s2_id], split_plane);
+            front_points.push((point, (s1_id, s2_id, split_plane_id)));
+            back_points.push((point, (s1_id, s2_id, split_plane_id)));
         }
 
         // construct new shapes; todo: reuse self more efficiently
