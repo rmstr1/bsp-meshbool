@@ -2,12 +2,21 @@ use crate::plane::Plane;
 
 /// point in homogenous coordinates
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
-pub struct HomPoint(pub i64, pub i64, pub i64, pub i64);
+pub struct HomPoint {
+    x: i64,
+    y: i64,
+    z: i64,
+    w: i64,
+}
 
 impl HomPoint {
+    pub fn new(x: i64, y: i64, z: i64, w: i64) -> HomPoint {
+        HomPoint { x, y, z, w }
+    }
+
     /// TODO: is thios the correct scalar product?
     pub fn dot_plane(self, plane: Plane) -> i64 {
-        self.0 * plane.a + self.1 * plane.b + self.2 * plane.c + self.3 * plane.d
+        self.x * plane.a + self.y * plane.b + self.z * plane.c + self.w * plane.d
     }
 
     /// classify self with respect to the plane:
@@ -20,6 +29,6 @@ impl HomPoint {
     /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
     /// https://arxiv.org/abs/2103.02486
     pub fn classify(self, plane: Plane) -> i64 {
-        self.dot_plane(plane).signum() * self.3.signum()
+        self.dot_plane(plane).signum() * self.w.signum()
     }
 }

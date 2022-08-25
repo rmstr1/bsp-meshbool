@@ -36,6 +36,6 @@ impl Plane {
             q.a, q.b, q.c, //
             r.a, r.b, r.c,
         );
-        HomPoint(x1, x2, x3, x4)
+        HomPoint::new(x1, x2, x3, x4)
     }
 }
