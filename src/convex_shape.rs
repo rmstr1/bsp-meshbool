@@ -60,13 +60,13 @@ impl ConvexShape {
                 // point in positive half space
                 front_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.1));
                 front_edges.insert(CommutativeTuple(plane_indices.1, plane_indices.2));
-                front_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.2));
+                front_edges.insert(CommutativeTuple(plane_indices.2, plane_indices.0));
                 front_points.push((point, plane_indices));
             } else if classify < 0 {
                 // point in negative half space
                 back_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.1));
                 back_edges.insert(CommutativeTuple(plane_indices.1, plane_indices.2));
-                back_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.2));
+                back_edges.insert(CommutativeTuple(plane_indices.2, plane_indices.0));
                 back_points.push((point, plane_indices));
             } else {
                 // point is element of split_plane
