@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::collections::VecDeque;
 use std::hash::Hash;
 
-pub trait Node<TIndex>
+pub trait GraphNode<TIndex>
 where
     Self: Sized,
     TIndex: Copy + Clone + Eq + Hash + Sized,
@@ -22,7 +22,7 @@ where
 
 pub struct BreadthFirstIterator<TState, TIndex>
 where
-    TState: Node<TIndex>,
+    TState: GraphNode<TIndex>,
     TIndex: Copy + Clone + Eq + Hash + Sized,
 {
     deque: VecDeque<TState>,
@@ -31,7 +31,7 @@ where
 
 impl<TState, TIndex> BreadthFirstIterator<TState, TIndex>
 where
-    TState: Node<TIndex>,
+    TState: GraphNode<TIndex>,
     TIndex: Copy + Clone + Eq + Hash + Sized,
 {
     pub fn new(start_state: TState) -> Self {
@@ -45,7 +45,7 @@ where
 
 impl<TState, TIndex> Iterator for BreadthFirstIterator<TState, TIndex>
 where
-    TState: Node<TIndex>,
+    TState: GraphNode<TIndex>,
     TIndex: Copy + Clone + Eq + Hash + Sized,
 {
     type Item = TState;
@@ -72,7 +72,7 @@ where
 
 pub struct DepthFirstIterator<TState, TIndex>
 where
-    TState: Node<TIndex>,
+    TState: GraphNode<TIndex>,
     TIndex: Copy + Clone + Eq + Hash + Sized,
 {
     stack: Vec<TState>,
@@ -81,7 +81,7 @@ where
 
 impl<TState, TIndex> DepthFirstIterator<TState, TIndex>
 where
-    TState: Node<TIndex>,
+    TState: GraphNode<TIndex>,
     TIndex: Copy + Clone + Eq + Hash + Sized,
 {
     pub fn new(start_state: TState) -> Self {
@@ -96,7 +96,7 @@ where
 
 impl<TState, TIndex> Iterator for DepthFirstIterator<TState, TIndex>
 where
-    TState: Node<TIndex>,
+    TState: GraphNode<TIndex>,
     TIndex: Copy + Clone + Eq + Hash + Sized,
 {
     type Item = TState;

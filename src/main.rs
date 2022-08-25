@@ -1,10 +1,11 @@
 #![allow(dead_code)] //TODO: rm
 mod bsp_tree;
-mod graph;
+mod graph_traversal;
 mod hom_point;
 mod hom_poly_mesh;
 mod linalg;
 mod plane;
+mod tree_traversal;
 mod vec3;
 
 use crate::bsp_tree::BspTree;
