@@ -15,6 +15,14 @@ impl Plane {
         Plane { a, b, c, d }
     }
 
+    pub fn linear_dependent(p: Plane, q: Plane, r: Plane) -> bool {
+        det3(
+            p.a, p.b, p.c, //
+            q.a, q.b, q.c, //
+            r.a, r.b, r.c,
+        ) == 0
+    }
+
     /// returns intersection point in homogenous coordinates, where in general w != 1;
     /// in order to preserve integer coordinates for further computations
     pub fn intersect(p: Plane, q: Plane, r: Plane) -> HomPoint {

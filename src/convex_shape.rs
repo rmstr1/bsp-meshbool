@@ -91,15 +91,10 @@ impl ConvexShape {
                 back_points.push((point, plane_indices));
             } else {
                 // point is element of split_plane
-                // dont add these to front or back points yet so we can check if all other points lie on the same side
                 contact_points.push((point, plane_indices));
             }
         }
 
-        dbg!(&front_points);
-        dbg!(&back_points);
-        dbg!(&contact_points);
-        //panic!();
         if back_points.is_empty() {
             // no intersection with split_plane; all points lie in the positive half space
             return (Some(self), None);
@@ -108,12 +103,24 @@ impl ConvexShape {
             return (None, Some(self));
         }
 
-        // add contact points to both front and back points
-        front_points.extend(&contact_points);
-        back_points.extend(contact_points);
-
         // add a new plane to the shape
         self.planes.insert(self.insertion_index, split_plane);
+
+        // for contact_points we can use any one edge, and add the already calculated point,
+        // but it is possible that the three planes intersect in a line so we need to check one edge for linear dependence first
+        for (point, plane_indices) in contact_points {
+            if !Plane::linear_dependent(
+                split_plane,
+                self.planes[&plane_indices.0],
+                self.planes[&plane_indices.1],
+            ) {
+                front_points.push((point, (self.insertion_index, plane_indices.0, plane_indices.1)));
+                back_points.push((point, (self.insertion_index, plane_indices.0, plane_indices.1)));
+            } else {
+                front_points.push((point, (self.insertion_index, plane_indices.1, plane_indices.2)));
+                back_points.push((point, (self.insertion_index, plane_indices.1, plane_indices.2)));
+            }
+        }
 
         // add new intersection points from intersected edges
         for &CommutativeTuple(s1_id, s2_id) in front_edges.intersection(&back_edges) {
