@@ -14,12 +14,6 @@ pub struct ConvexShape {
     points: Vec<PointEntry>, // point and intersection plane indices
 }
 
-pub enum SplitResult {
-    Front(ConvexShape),
-    Back(ConvexShape),
-    Split((ConvexShape, ConvexShape)),
-}
-
 impl ConvexShape {
     pub fn new_bounding_box(d: i64, z_offset: i64) -> ConvexShape {
         let bottom = Plane::new(0, 0, -1, -z_offset); // - because offset is inverted due to bottom normal pointing down
@@ -63,10 +57,17 @@ impl ConvexShape {
         }
     }
 
-    /// splits self by split_plane into (front, Option<back>)
-    /// if only front is returned no splitting happened.
+    pub fn n_planes(&self) -> usize {
+        self.planes.len()
+    }
+
+    pub fn n_points(&self) -> usize {
+        self.points.len()
+    }
+
+    /// splits self by split_plane into (Option<front>, Option<back>)
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should ever be exposed by the api
-    pub fn split(mut self, split_plane: Plane) -> SplitResult {
+    pub fn split(mut self, split_plane: Plane) -> (Option<ConvexShape>, Option<ConvexShape>) {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split plane
@@ -95,12 +96,16 @@ impl ConvexShape {
             }
         }
 
+        dbg!(&front_points);
+        dbg!(&back_points);
+        dbg!(&contact_points);
+        //panic!();
         if back_points.is_empty() {
             // no intersection with split_plane; all points lie in the positive half space
-            return SplitResult::Front(self);
+            return (Some(self), None);
         } else if front_points.is_empty() {
             // no intersection with split_plane; all points lie in the negative half space
-            return SplitResult::Back(self);
+            return (None, Some(self));
         }
 
         // add contact points to both front and back points
@@ -125,7 +130,7 @@ impl ConvexShape {
         front.prune_planes();
         back.prune_planes();
 
-        SplitResult::Split((front, back))
+        (Some(front), Some(back))
     }
 
     /// prune planes that are not part of any intersection point

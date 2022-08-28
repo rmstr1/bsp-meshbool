@@ -1,3 +1,4 @@
+use crate::indexed_tree_traversal;
 use crate::plane::Plane;
 
 type BspIndex = usize;
@@ -18,6 +19,16 @@ pub struct Internal {
 #[derive(Clone, Debug)]
 pub struct BspTree {
     nodes: Vec<Node>,
+}
+
+impl indexed_tree_traversal::Tree for BspTree {
+    type TIndex = BspIndex;
+    fn children(&self, index: &BspIndex) -> Vec<Self::TIndex> {
+        match self.nodes[*index] {
+            Node::Internal(internal) => vec![internal.front, internal.back],
+            Node::Leaf(_) => vec![],
+        }
+    }
 }
 
 impl BspTree {

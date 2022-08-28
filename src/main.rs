@@ -4,6 +4,7 @@ mod commutative_tuple;
 mod convex_shape;
 mod graph_traversal;
 mod hom_point;
+mod indexed_tree_traversal;
 mod linalg;
 mod plane;
 mod tree_traversal;
@@ -15,7 +16,10 @@ use crate::plane::Plane;
 
 fn main() {
     let cs = ConvexShape::new_bounding_box(100, -40);
-    dbg!(cs);
+    dbg!(&cs);
+    let (a, b) = cs.split(Plane::new(1, 1, 1, 25));
+    dbg!(a.map(|a| a.n_points()));
+    dbg!(b.map(|b| b.n_points()));
 
     //let mut tree = BspTree::new();
     //tree.cut(Plane::new(0, 0, 1, 1));
