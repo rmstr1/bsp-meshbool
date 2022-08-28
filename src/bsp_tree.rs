@@ -1,4 +1,4 @@
-use crate::convex_shape::ConvexShape;
+use crate::convex_shape::{ConvexShape, SplitResult};
 use crate::indexed_tree_traversal;
 use crate::plane::Plane;
 
@@ -34,17 +34,11 @@ impl indexed_tree_traversal::Tree<BspIndex> for BspTree {
 impl indexed_tree_traversal::Tree<(BspIndex, ConvexShape)> for BspTree {
     fn children(&self, node: &(BspIndex, ConvexShape)) -> Vec<(BspIndex, ConvexShape)> {
         match self.nodes[node.0] {
-            Node::Internal(internal) => {
-                let (front_shape, back_shape) = node.1.split(internal.plane);
-                let mut children = vec![];
-                if let Some(front_shape) = front_shape {
-                    children.push((internal.front, front_shape));
-                }
-                if let Some(back_shape) = back_shape {
-                    children.push((internal.back, back_shape));
-                }
-                children
-            }
+            Node::Internal(internal) => match node.1.split(internal.plane) {
+                SplitResult::Front(sr) => vec![(internal.front, sr)], // TODO: collapse node?
+                SplitResult::Back(sr) => vec![(internal.back, sr)],
+                SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
+            },
             Node::Leaf(_) => vec![],
         }
     }

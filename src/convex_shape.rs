@@ -14,6 +14,13 @@ pub struct ConvexShape {
     points: Vec<PointEntry>, // point and intersection plane indices
 }
 
+#[derive(Clone, Debug)]
+pub enum SplitResult {
+    Front(ConvexShape),
+    Back(ConvexShape),
+    Split(ConvexShape, ConvexShape),
+}
+
 impl ConvexShape {
     pub fn new_bounding_box(d: i64, z_offset: i64) -> ConvexShape {
         let bottom = Plane::new(0, 0, -1, -z_offset); // - because offset is inverted due to bottom normal pointing down
@@ -67,7 +74,7 @@ impl ConvexShape {
 
     /// splits self by split_plane into (Option<front>, Option<back>)
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should ever be exposed by the api
-    pub fn split(&self, split_plane: Plane) -> (Option<ConvexShape>, Option<ConvexShape>) {
+    pub fn split(&self, split_plane: Plane) -> SplitResult {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split plane
@@ -97,10 +104,10 @@ impl ConvexShape {
 
         if back_points.is_empty() {
             // no intersection with split_plane; all points lie in the positive half space
-            return (Some(self.clone()), None);
+            return SplitResult::Front(self.clone());
         } else if front_points.is_empty() {
             // no intersection with split_plane; all points lie in the negative half space
-            return (None, Some(self.clone()));
+            return SplitResult::Back(self.clone());
         }
 
         // add a new plane to the shape
@@ -135,7 +142,7 @@ impl ConvexShape {
         front.prune_planes();
         back.prune_planes();
 
-        (Some(front), Some(back))
+        SplitResult::Split(front, back)
     }
 
     /// prune planes that are not part of any intersection point

@@ -11,15 +11,22 @@ mod tree_traversal;
 mod vec3;
 
 use crate::bsp_tree::BspTree;
-use crate::convex_shape::ConvexShape;
+use crate::convex_shape::{ConvexShape, SplitResult};
 use crate::plane::Plane;
 
 fn main() {
     let cs = ConvexShape::new_bounding_box(100, -40);
     dbg!(&cs);
-    let (a, b) = cs.split(Plane::new(1, 1, 1, 25));
-    dbg!(a.map(|a| a.n_points()));
-    dbg!(b.map(|b| b.n_points()));
+    let split_result = cs.split(Plane::new(1, 1, 1, 25));
+    match split_result {
+        SplitResult::Front(_) | SplitResult::Back(_) => {
+            panic!()
+        }
+        SplitResult::Split(a, b) => {
+            dbg!(a.n_points());
+            dbg!(b.n_points());
+        }
+    }
 
     //let mut tree = BspTree::new();
     //tree.cut(Plane::new(0, 0, 1, 1));
