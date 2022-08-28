@@ -1,14 +1,13 @@
 use std::collections::VecDeque;
 
-pub trait Tree
+pub trait Tree<TNode>
 where
     Self: Sized,
 {
-    type TIndex: Sized;
-    fn children(&self, index: &Self::TIndex) -> Vec<Self::TIndex>;
+    fn children(&self, node: &TNode) -> Vec<TNode>;
 
-    fn iter_breadth_first(&self, start_index: Self::TIndex) -> BreadthFirstIterator<'_, Self> {
-        BreadthFirstIterator::new(self, start_index)
+    fn iter_breadth_first(&self, start_node: TNode) -> BreadthFirstIterator<'_, Self, TNode> {
+        BreadthFirstIterator::new(self, start_node)
     }
 
     //fn iter_depth_first(self) -> DepthFirstIterator<Self> {
@@ -16,35 +15,35 @@ where
     //}
 }
 
-pub struct BreadthFirstIterator<'a, TGraph>
+pub struct BreadthFirstIterator<'a, TGraph, TNode>
 where
-    TGraph: Tree,
+    TGraph: Tree<TNode>,
 {
     tree: &'a TGraph,
-    deque: VecDeque<TGraph::TIndex>,
+    deque: VecDeque<TNode>,
 }
 
-impl<'a, TGraph> BreadthFirstIterator<'a, TGraph>
+impl<'a, TGraph, TNode> BreadthFirstIterator<'a, TGraph, TNode>
 where
-    TGraph: Tree,
+    TGraph: Tree<TNode>,
 {
-    pub fn new(tree: &'a TGraph, start_index: TGraph::TIndex) -> Self {
+    pub fn new(tree: &'a TGraph, start_node: TNode) -> Self {
         let mut deque = VecDeque::new();
-        deque.push_front(start_index);
+        deque.push_front(start_node);
         Self { tree, deque }
     }
 }
 
-impl<'a, TGraph> Iterator for BreadthFirstIterator<'a, TGraph>
+impl<'a, TGraph, TNode> Iterator for BreadthFirstIterator<'a, TGraph, TNode>
 where
-    TGraph: Tree,
+    TGraph: Tree<TNode>,
 {
-    type Item = TGraph::TIndex;
+    type Item = TNode;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if let Some(index) = self.deque.pop_front() {
-            self.deque.extend(self.tree.children(&index).into_iter());
-            Some(index)
+        if let Some(node) = self.deque.pop_front() {
+            self.deque.extend(self.tree.children(&node).into_iter());
+            Some(node)
         } else {
             None
         }
@@ -54,14 +53,14 @@ where
 /*
 pub struct DepthFirstIterator<TGraph>
 where
-    TGraph: Tree,
+    TGraph: Tree<TNode>,
 {
     stack: Vec<TGraph>,
 }
 
 impl<TGraph> DepthFirstIterator<TGraph>
 where
-    TGraph: Tree,
+    TGraph: Tree<TNode>,
 {
     pub fn new(start_state: TGraph) -> Self {
         let mut stack = Vec::new();
@@ -72,7 +71,7 @@ where
 
 impl<TGraph> Iterator for DepthFirstIterator<TGraph>
 where
-    TGraph: Tree,
+    TGraph: Tree<TNode>,
 {
     type Item = TGraph;
 

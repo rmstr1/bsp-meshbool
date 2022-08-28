@@ -67,7 +67,7 @@ impl ConvexShape {
 
     /// splits self by split_plane into (Option<front>, Option<back>)
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should ever be exposed by the api
-    pub fn split(mut self, split_plane: Plane) -> (Option<ConvexShape>, Option<ConvexShape>) {
+    pub fn split(&self, split_plane: Plane) -> (Option<ConvexShape>, Option<ConvexShape>) {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split plane
@@ -97,41 +97,39 @@ impl ConvexShape {
 
         if back_points.is_empty() {
             // no intersection with split_plane; all points lie in the positive half space
-            return (Some(self), None);
+            return (Some(self.clone()), None);
         } else if front_points.is_empty() {
             // no intersection with split_plane; all points lie in the negative half space
-            return (None, Some(self));
+            return (None, Some(self.clone()));
         }
 
         // add a new plane to the shape
-        self.planes.insert(self.insertion_index, split_plane);
+        let mut planes = self.planes.clone();
+        planes.insert(self.insertion_index, split_plane);
 
         // for contact_points we can use any one edge, and add the already calculated point,
         // but it is possible that the three planes intersect in a line so we need to check one edge for linear dependence first
+        // TODO: use a different edge in front and back; from a plane that is part of the front/back shape (maybe needd to do this after pruning planes???)
         for (point, plane_indices) in contact_points {
-            if !Plane::linear_dependent(
-                split_plane,
-                self.planes[&plane_indices.0],
-                self.planes[&plane_indices.1],
-            ) {
-                front_points.push((point, (self.insertion_index, plane_indices.0, plane_indices.1)));
-                back_points.push((point, (self.insertion_index, plane_indices.0, plane_indices.1)));
+            if !Plane::linear_dependent(split_plane, planes[&plane_indices.0], planes[&plane_indices.1]) {
+                front_points.push((point, (plane_indices.0, plane_indices.1, self.insertion_index)));
+                back_points.push((point, (plane_indices.0, plane_indices.1, self.insertion_index)));
             } else {
-                front_points.push((point, (self.insertion_index, plane_indices.1, plane_indices.2)));
-                back_points.push((point, (self.insertion_index, plane_indices.1, plane_indices.2)));
+                front_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
+                back_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
             }
         }
 
         // add new intersection points from intersected edges
         for &CommutativeTuple(s1_id, s2_id) in front_edges.intersection(&back_edges) {
-            let point = Plane::intersect(self.planes[&s1_id], self.planes[&s2_id], split_plane);
+            let point = Plane::intersect(planes[&s1_id], planes[&s2_id], split_plane);
             front_points.push((point, (s1_id, s2_id, self.insertion_index)));
             back_points.push((point, (s1_id, s2_id, self.insertion_index)));
         }
 
         // construct new shapes; todo: reuse self more efficiently
-        let mut front = ConvexShape::from(self.insertion_index + 1, self.planes.clone(), front_points);
-        let mut back = ConvexShape::from(self.insertion_index + 1, self.planes, back_points);
+        let mut front = ConvexShape::from(self.insertion_index + 1, planes.clone(), front_points);
+        let mut back = ConvexShape::from(self.insertion_index + 1, planes, back_points);
 
         // planes that dont show up as part of any intersection point can be pruned;
         front.prune_planes();
