@@ -1,5 +1,5 @@
 use crate::convex_shape::{ConvexShape, SplitResult};
-use crate::indexed_tree_traversal;
+use crate::indexed_tree_traversal::Tree;
 use crate::plane::Plane;
 
 type BspIndex = usize;
@@ -22,7 +22,7 @@ pub struct BspTree {
     nodes: Vec<Node>,
 }
 
-impl indexed_tree_traversal::Tree<BspIndex> for BspTree {
+impl Tree<BspIndex> for BspTree {
     fn children(&self, index: &BspIndex) -> Vec<BspIndex> {
         match self.nodes[*index] {
             Node::Internal(internal) => vec![internal.front, internal.back],
@@ -31,7 +31,7 @@ impl indexed_tree_traversal::Tree<BspIndex> for BspTree {
     }
 }
 
-impl indexed_tree_traversal::Tree<(BspIndex, ConvexShape)> for BspTree {
+impl Tree<(BspIndex, ConvexShape)> for BspTree {
     fn children(&self, node: &(BspIndex, ConvexShape)) -> Vec<(BspIndex, ConvexShape)> {
         match self.nodes[node.0] {
             Node::Internal(internal) => match node.1.split(internal.plane) {
@@ -55,7 +55,18 @@ impl BspTree {
         self.nodes.len()
     }
 
-    pub fn get_inside_leaf_node_indices(&mut self) -> Vec<BspIndex> {
+    pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator + '_ {
+        let start_node = (0, ConvexShape::new_bounding_box(200, -100));
+        self.iter_breadth_first(start_node).filter(|(index, _shape)| {
+            if let Node::Leaf(is_inside) = self.nodes[*index] {
+                is_inside
+            } else {
+                false
+            }
+        })
+    }
+
+    pub fn get_inner_leaf_node_indices(&mut self) -> Vec<BspIndex> {
         self.nodes
             .iter()
             .enumerate()
@@ -82,27 +93,12 @@ impl BspTree {
             }
         }
 
-        for index in self.get_inside_leaf_node_indices().into_iter() {
+        for index in self.get_inner_leaf_node_indices().into_iter() {
             let mut insert_tree = other.clone();
             increase_root_index(&mut insert_tree, self.nodes.len() - 1);
             self.nodes[index] = insert_tree.nodes[0]; // insert the root at current leaf location
             self.nodes.extend(insert_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
         }
-    }
-
-    pub fn cut(&mut self, plane: Plane) {
-        let split_plane_tree = BspTree {
-            nodes: vec![
-                Node::Internal(Internal {
-                    plane,
-                    front: 1,
-                    back: 2,
-                }),
-                Node::Leaf(true),
-                Node::Leaf(false),
-            ],
-        };
-        self.intersect(split_plane_tree);
     }
 
     /// !(!self & !other)
