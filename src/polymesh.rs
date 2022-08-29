@@ -65,6 +65,10 @@ impl PolyMesh {
         let base_index = self.vertices.len();
         let n_points = points.len();
 
+        if n_points < 3 {
+            return;
+        }
+
         let normal = Vec3::new(plane.a as f64, plane.b as f64, plane.c as f64).normalize();
 
         let mut verts: Vec<_> = points
@@ -75,9 +79,15 @@ impl PolyMesh {
 
         self.vertices.extend(&verts);
         self.normals.extend(&vec![normal; n_points]);
-        for tri_offset in 0..=n_points - 3 {
-            self.faces
-                .push((base_index + tri_offset..base_index + tri_offset + 3).collect());
+        for (tri_offset, verts) in verts.windows(3).enumerate() {
+            let fi = base_index + tri_offset;
+            let tri_normal = (verts[1] - verts[0]).cross(verts[2] - verts[0]);
+            if tri_normal.dot(normal) >= 0.0 {
+                self.faces.push(vec![fi, fi + 1, fi + 2]);
+            } else {
+                // flip triangle oriaentation to align with surface normal
+                self.faces.push(vec![fi, fi + 2, fi + 1]);
+            }
         }
     }
 

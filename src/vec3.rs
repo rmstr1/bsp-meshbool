@@ -91,6 +91,21 @@ where
     }
 }
 
+impl<F> Sub for Vec3<F>
+where
+    F: Float + Signed,
+{
+    type Output = Self;
+
+    fn sub(self, rhs: Self) -> Self {
+        Vec3 {
+            x: self.x - rhs.x,
+            y: self.y - rhs.y,
+            z: self.z - rhs.z,
+        }
+    }
+}
+
 impl<F> Div<F> for Vec3<F>
 where
     F: Float + Signed,
