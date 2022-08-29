@@ -1,41 +1,50 @@
-use std::collections::{HashMap, HashSet};
-
 use crate::commutative_tuple::CommutativeTuple;
 use crate::hom_point::HomPoint;
 use crate::plane::Plane;
+use num_traits::{PrimInt, Signed};
+use std::collections::{HashMap, HashSet};
 
 type PlaneIndex = usize;
-type PointEntry = (HomPoint, (PlaneIndex, PlaneIndex, PlaneIndex));
+type PointEntry<F> = (HomPoint<F>, (PlaneIndex, PlaneIndex, PlaneIndex));
 
 #[derive(Clone, Debug, Default)]
-pub struct ConvexShape {
+pub struct ConvexShape<F>
+where
+    F: PrimInt + Signed,
+{
     insertion_index: PlaneIndex,
-    planes: HashMap<PlaneIndex, Plane>,
-    points: Vec<PointEntry>, // point and intersection plane indices
+    planes: HashMap<PlaneIndex, Plane<F>>,
+    points: Vec<PointEntry<F>>, // point and intersection plane indices
 }
 
 #[derive(Clone, Debug)]
-pub enum SplitResult {
-    Front(ConvexShape),
-    Back(ConvexShape),
-    Split(ConvexShape, ConvexShape),
+pub enum SplitResult<F>
+where
+    F: PrimInt + Signed,
+{
+    Front(ConvexShape<F>),
+    Back(ConvexShape<F>),
+    Split(ConvexShape<F>, ConvexShape<F>),
 }
 
-impl ConvexShape {
-    pub fn new_bounding_box(d: i64, z_offset: i64) -> ConvexShape {
-        let bottom = Plane::new(0, 0, -1, -z_offset); // - because offset is inverted due to bottom normal pointing down
-        let top = Plane::new(0, 0, 1, d + z_offset); // + because z is not inverted because n is pointing in positive direction
-        let left = Plane::new(-1, 0, 0, d / 2);
-        let right = Plane::new(1, 0, 0, d / 2);
-        let back = Plane::new(0, -1, 0, d / 2);
-        let front = Plane::new(0, 1, 0, d / 2);
+impl<F> ConvexShape<F>
+where
+    F: PrimInt + Signed,
+{
+    pub fn new(d: F, z_offset: F) -> ConvexShape<F> {
+        let bottom = Plane::<F>::new(F::zero(), F::zero(), -F::one(), -z_offset); // - because offset is inverted due to bottom normal pointing down
+        let top = Plane::<F>::new(F::zero(), F::zero(), F::one(), d + z_offset); // + because z is not inverted because n is pointing in positive direction
+        let left = Plane::<F>::new(-F::one(), F::zero(), F::zero(), d / (F::one() + F::one()));
+        let right = Plane::<F>::new(F::one(), F::zero(), F::zero(), d / (F::one() + F::one()));
+        let back = Plane::<F>::new(F::zero(), -F::one(), F::zero(), d / (F::one() + F::one()));
+        let front = Plane::<F>::new(F::zero(), F::one(), F::zero(), d / (F::one() + F::one()));
 
         let planes: HashMap<_, _> = vec![bottom, top, left, right, back, front]
             .into_iter()
             .enumerate()
             .collect();
 
-        let point_entry = |i1: PlaneIndex, i2: PlaneIndex, i3: PlaneIndex| -> PointEntry {
+        let point_entry = |i1: PlaneIndex, i2: PlaneIndex, i3: PlaneIndex| -> PointEntry<F> {
             (Plane::intersect(planes[&i1], planes[&i2], planes[&i3]), (i1, i2, i3))
         };
 
@@ -56,7 +65,11 @@ impl ConvexShape {
         }
     }
 
-    fn from(insertion_index: PlaneIndex, planes: HashMap<PlaneIndex, Plane>, points: Vec<PointEntry>) -> ConvexShape {
+    fn from(
+        insertion_index: PlaneIndex,
+        planes: HashMap<PlaneIndex, Plane<F>>,
+        points: Vec<PointEntry<F>>,
+    ) -> ConvexShape<F> {
         ConvexShape {
             insertion_index,
             planes,
@@ -72,17 +85,17 @@ impl ConvexShape {
         self.points.len()
     }
 
-    pub fn points(&self) -> &Vec<PointEntry> {
+    pub fn points(&self) -> &Vec<PointEntry<F>> {
         &self.points
     }
 
-    pub fn plane(&self, index: PlaneIndex) -> &Plane {
+    pub fn plane(&self, index: PlaneIndex) -> &Plane<F> {
         &self.planes[&index]
     }
 
     /// splits self by split_plane into (Option<front>, Option<back>)
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should ever be exposed by the api
-    pub fn split(&self, split_plane: Plane) -> SplitResult {
+    pub fn split(&self, split_plane: Plane<F>) -> SplitResult<F> {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split plane
@@ -92,13 +105,13 @@ impl ConvexShape {
 
         for &(point, plane_indices) in self.points.iter() {
             let classify = point.classify(split_plane);
-            if classify > 0 {
+            if classify > F::zero() {
                 // point in positive half space
                 front_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.1));
                 front_edges.insert(CommutativeTuple(plane_indices.1, plane_indices.2));
                 front_edges.insert(CommutativeTuple(plane_indices.2, plane_indices.0));
                 front_points.push((point, plane_indices));
-            } else if classify < 0 {
+            } else if classify < F::zero() {
                 // point in negative half space
                 back_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.1));
                 back_edges.insert(CommutativeTuple(plane_indices.1, plane_indices.2));

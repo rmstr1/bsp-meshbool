@@ -1,28 +1,42 @@
 use crate::convex_shape::{ConvexShape, SplitResult};
 use crate::indexed_tree_traversal::Tree;
 use crate::plane::Plane;
+use num_traits::{PrimInt, Signed};
 
 type BspIndex = usize;
 
 #[derive(Copy, Clone, Debug)]
-pub enum Node {
-    Internal(Internal),
+pub enum Node<F>
+where
+    F: PrimInt + Signed,
+{
+    Internal(Internal<F>),
     Leaf(bool),
 }
 
 #[derive(Copy, Clone, Debug)]
-pub struct Internal {
-    plane: Plane,
+pub struct Internal<F>
+where
+    F: PrimInt + Signed,
+{
+    plane: Plane<F>,
     front: BspIndex,
     back: BspIndex,
 }
 
 #[derive(Clone, Debug)]
-pub struct BspTree {
-    nodes: Vec<Node>,
+pub struct BspTree<F>
+where
+    F: PrimInt + Signed,
+{
+    nodes: Vec<Node<F>>,
+    bounding_box: ConvexShape<F>,
 }
 
-impl Tree<BspIndex> for BspTree {
+impl<F> Tree<BspIndex> for BspTree<F>
+where
+    F: PrimInt + Signed,
+{
     fn children(&self, index: &BspIndex) -> Vec<BspIndex> {
         match self.nodes[*index] {
             Node::Internal(internal) => vec![internal.front, internal.back],
@@ -31,8 +45,11 @@ impl Tree<BspIndex> for BspTree {
     }
 }
 
-impl Tree<(BspIndex, ConvexShape)> for BspTree {
-    fn children(&self, node: &(BspIndex, ConvexShape)) -> Vec<(BspIndex, ConvexShape)> {
+impl<F> Tree<(BspIndex, ConvexShape<F>)> for BspTree<F>
+where
+    F: PrimInt + Signed,
+{
+    fn children(&self, node: &(BspIndex, ConvexShape<F>)) -> Vec<(BspIndex, ConvexShape<F>)> {
         match self.nodes[node.0] {
             Node::Internal(internal) => match node.1.split(internal.plane) {
                 SplitResult::Front(sr) => vec![(internal.front, sr)], // TODO: collapse node?
@@ -44,9 +61,13 @@ impl Tree<(BspIndex, ConvexShape)> for BspTree {
     }
 }
 
-impl BspTree {
-    pub fn new() -> BspTree {
+impl<F> BspTree<F>
+where
+    F: PrimInt + Signed,
+{
+    pub fn new(bb_diameter: F) -> BspTree<F> {
         BspTree {
+            bounding_box: ConvexShape::new(bb_diameter, -bb_diameter / (F::one() + F::one())),
             nodes: vec![Node::Leaf(true)],
         }
     }
@@ -55,8 +76,8 @@ impl BspTree {
         self.nodes.len()
     }
 
-    pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape)> + '_ {
-        let start_node = (0, ConvexShape::new_bounding_box(200, -100));
+    pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
+        let start_node = (0, self.bounding_box.clone());
         self.iter_breadth_first(start_node).filter(|(index, _shape)| {
             if let Node::Leaf(is_inside) = self.nodes[*index] {
                 is_inside
@@ -77,21 +98,22 @@ impl BspTree {
             .collect()
     }
 
-    pub fn intersect(&mut self, other: BspTree) {
+    fn increase_root_index(bsp_tree: &mut BspTree<F>, root_index: usize) {
+        for node in bsp_tree.nodes.iter_mut() {
+            match node {
+                Node::Leaf(_) => (),
+                Node::Internal(node) => {
+                    node.front += root_index;
+                    node.back += root_index;
+                }
+            };
+        }
+    }
+
+    pub fn intersect(&mut self, other: BspTree<F>) {
         // TODO: only insert is inside region in the first place; OR: prune after intersection or add an interior intersection and prune after full
         // nTODO: https://www.researchgate.net/profile/Ching-Kuang-Shene/publication/222424106_Improved_Binary_Space_Partition_merging/links/59fa7d5b458515d20c7d505a/Improved-Binary-Space-Partition-merging.pdf?origin=publication_detail
         assert![!other.nodes.is_empty()];
-        fn increase_root_index(bsp_tree: &mut BspTree, root_index: usize) {
-            for node in bsp_tree.nodes.iter_mut() {
-                match node {
-                    Node::Leaf(_) => (),
-                    Node::Internal(node) => {
-                        node.front += root_index;
-                        node.back += root_index;
-                    }
-                };
-            }
-        }
 
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
         ///Work in progress
@@ -113,7 +135,7 @@ impl BspTree {
     }
 
     /// !(!self & !other)
-    pub fn union(&mut self, mut other: BspTree) {
+    pub fn union(&mut self, mut other: BspTree<F>) {
         self.negate();
         other.negate();
         self.intersect(other);
@@ -121,7 +143,7 @@ impl BspTree {
     }
 
     /// self & !other
-    pub fn subtract(&mut self, mut other: BspTree) {
+    pub fn subtract(&mut self, mut other: BspTree<F>) {
         other.negate();
         self.intersect(other);
     }

@@ -16,7 +16,7 @@ use crate::convex_shape::{ConvexShape, SplitResult};
 use crate::plane::Plane;
 
 fn main() {
-    let cs = ConvexShape::new_bounding_box(100, -40);
+    let cs = ConvexShape::<i64>::new(100, -40);
     let split_result = cs.split(Plane::new(1, 1, 1, 25));
     let a = match split_result {
         SplitResult::Front(_) | SplitResult::Back(_) => {

@@ -2,6 +2,7 @@ use crate::convex_shape::ConvexShape;
 use crate::hom_point::HomPoint;
 use crate::plane::Plane;
 use crate::vec3::Vec3;
+use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::HashMap;
 use std::fs;
 use std::io::{Result, Write};
@@ -33,7 +34,10 @@ impl PolyMesh {
         }
     }
 
-    pub fn add_shape(&mut self, shape: &ConvexShape) {
+    pub fn add_shape<F>(&mut self, shape: &ConvexShape<F>)
+    where
+        F: PrimInt + Signed + AsPrimitive<f64>,
+    {
         let mut planes = HashMap::new();
         for (point, point_planes) in shape.points().iter() {
             planes
@@ -54,7 +58,10 @@ impl PolyMesh {
         }
     }
 
-    pub fn add_face(&mut self, plane: Plane, points: Vec<HomPoint>) {
+    pub fn add_face<F>(&mut self, plane: Plane<F>, points: Vec<HomPoint<F>>)
+    where
+        F: PrimInt + Signed + AsPrimitive<f64>,
+    {
         let base_index = self.vertices.len();
         let n_points = points.len();
 
@@ -64,12 +71,12 @@ impl PolyMesh {
 
         let mut verts: Vec<_> = points
             .into_iter()
-            .map(|pt| Vec3::new(pt.x as f64, pt.y as f64, pt.z as f64) / pt.w as f64)
+            .map(|pt| Vec3::new(pt.x.as_(), pt.y.as_(), pt.z.as_()) / pt.w.as_())
             .collect();
 
-        let centroid = verts.iter().fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + *v) / verts.len() as f64;
+        let centroid = verts.iter().fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + *v) / verts.len().as_();
         let v_zero = (verts[0] - centroid).normalize();
-        let normal = Vec3::new(plane.a as f64, plane.b as f64, plane.c as f64).normalize();
+        let normal = Vec3::new(plane.a.as_(), plane.b.as_(), plane.c.as_()).normalize();
 
         let angle_fn = move |v| v_zero.cross(v).dot(normal).atan2(v_zero.dot(v));
 

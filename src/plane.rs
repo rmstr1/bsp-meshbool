@@ -1,31 +1,42 @@
 use crate::hom_point::HomPoint;
 use crate::linalg::det3;
+use num_traits::{PrimInt, Signed};
 
 /// planese are stored with integer coefficients with ax + by + cz + d = 0
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
-pub struct Plane {
-    pub a: i64,
-    pub b: i64,
-    pub c: i64,
-    pub d: i64,
+pub struct Plane<F>
+where
+    F: PrimInt + Signed,
+{
+    pub a: F,
+    pub b: F,
+    pub c: F,
+    pub d: F,
 }
 
-impl Plane {
-    pub fn new(a: i64, b: i64, c: i64, d: i64) -> Plane {
+impl<F> Plane<F>
+where
+    F: PrimInt + Signed,
+{
+    pub fn new(a: F, b: F, c: F, d: F) -> Plane<F> {
         Plane { a, b, c, d }
     }
 
-    pub fn linear_dependent(p: Plane, q: Plane, r: Plane) -> bool {
+    pub fn from_vec(a: F, b: F, c: F, d: F) -> Plane<F> {
+        Plane { a, b, c, d }
+    }
+
+    pub fn linear_dependent(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> bool {
         det3(
             p.a, p.b, p.c, //
             q.a, q.b, q.c, //
             r.a, r.b, r.c,
-        ) == 0
+        ) == F::zero()
     }
 
     /// returns intersection point in homogenous coordinates, where in general w != 1;
     /// in order to preserve integer coordinates for further computations
-    pub fn intersect(p: Plane, q: Plane, r: Plane) -> HomPoint {
+    pub fn intersect(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> HomPoint<F> {
         // xi = |(np, nq, nr)T|
         // where the ith column is replaced by (p.d, q.d, r.d)
         let x1 = det3(
