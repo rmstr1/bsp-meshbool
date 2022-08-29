@@ -11,7 +11,6 @@ type VertIndex = usize;
 #[derive(Clone, Debug)]
 pub struct PolyMesh {
     vertices: Vec<Vec3<f64>>,
-    normals: Vec<Vec3<f64>>,
     faces: Vec<Vec<VertIndex>>,
 }
 
@@ -19,7 +18,6 @@ impl PolyMesh {
     pub fn new() -> PolyMesh {
         PolyMesh {
             vertices: Vec::new(),
-            normals: Vec::new(),
             faces: Vec::new(),
         }
     }
@@ -30,11 +28,6 @@ impl PolyMesh {
                 Vec3::new(1.0, 0.0, 0.0),
                 Vec3::new(0.0, 1.0, 0.0),
                 Vec3::new(0.0, 0.0, 1.0),
-            ],
-            normals: vec![
-                Vec3::new(1.0, 1.0, 1.0),
-                Vec3::new(1.0, 1.0, 1.0),
-                Vec3::new(1.0, 1.0, 1.0),
             ],
             faces: vec![vec![0, 1, 2]],
         }
@@ -69,25 +62,23 @@ impl PolyMesh {
             return;
         }
 
-        let normal = Vec3::new(plane.a as f64, plane.b as f64, plane.c as f64).normalize();
-
         let mut verts: Vec<_> = points
             .into_iter()
             .map(|pt| Vec3::new(pt.x as f64, pt.y as f64, pt.z as f64) / pt.w as f64)
             .collect();
-        verts.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)).then(a.z.total_cmp(&b.z)));
+
+        let centroid = verts.iter().fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + *v) / verts.len() as f64;
+        let v_zero = (verts[0] - centroid).normalize();
+        let normal = Vec3::new(plane.a as f64, plane.b as f64, plane.c as f64).normalize();
+
+        let angle_fn = move |v| v_zero.cross(v).dot(normal).atan2(v_zero.dot(v));
+
+        verts.sort_by(|a, b| angle_fn(*a - centroid).total_cmp(&angle_fn(*b - centroid)));
 
         self.vertices.extend(&verts);
-        self.normals.extend(&vec![normal; n_points]);
-        for (tri_offset, verts) in verts.windows(3).enumerate() {
+        for tri_offset in 0..=(verts.len() - 3) {
             let fi = base_index + tri_offset;
-            let tri_normal = (verts[1] - verts[0]).cross(verts[2] - verts[0]);
-            if tri_normal.dot(normal) >= 0.0 {
-                self.faces.push(vec![fi, fi + 1, fi + 2]);
-            } else {
-                // flip triangle oriaentation to align with surface normal
-                self.faces.push(vec![fi, fi + 2, fi + 1]);
-            }
+            self.faces.push(vec![base_index, fi + 1, fi + 2]);
         }
     }
 
@@ -98,17 +89,11 @@ impl PolyMesh {
         for v in self.vertices.iter() {
             writeln!(file, "v {:.15} {:.15} {:.15}", v.x, v.y, v.z)?;
         }
-        for vn in self.normals.iter() {
-            writeln!(file, "vn {:.15} {:.15} {:.15}", vn.x, vn.y, vn.z)?;
-        }
         for f in self.faces.iter() {
             writeln!(
                 file,
                 "f {}",
-                f.iter()
-                    .map(|pt| (pt + 1).to_string() + "//" + &(pt + 1).to_string())
-                    .collect::<Vec<_>>()
-                    .join(" ")
+                f.iter().map(|pt| (pt + 1).to_string()).collect::<Vec<_>>().join(" ")
             )?;
         }
         Ok(())

@@ -25,7 +25,7 @@ fn main() {
         SplitResult::Split(a, b) => {
             dbg!(a.n_points());
             dbg!(b.n_points());
-            a
+            b
         }
     };
 

@@ -39,6 +39,10 @@ where
         self.x * self.x + self.y * self.y + self.z * self.z
     }
 
+    pub fn distance(self, other: Vec3<F>) -> F {
+        (self - other).length()
+    }
+
     pub fn normalize(self) -> Vec3<F> {
         let l = self.length();
         if l < F::from(1.0e-9).unwrap() {
