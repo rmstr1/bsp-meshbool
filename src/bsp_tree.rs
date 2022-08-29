@@ -55,7 +55,7 @@ impl BspTree {
         self.nodes.len()
     }
 
-    pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator + '_ {
+    pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape)> + '_ {
         let start_node = (0, ConvexShape::new_bounding_box(200, -100));
         self.iter_breadth_first(start_node).filter(|(index, _shape)| {
             if let Node::Leaf(is_inside) = self.nodes[*index] {
@@ -93,12 +93,23 @@ impl BspTree {
             }
         }
 
-        for index in self.get_inner_leaf_node_indices().into_iter() {
+        let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
+        ///Work in progress
+        for (index, shape) in leaf_shapes {
             let mut insert_tree = other.clone();
-            increase_root_index(&mut insert_tree, self.nodes.len() - 1);
-            self.nodes[index] = insert_tree.nodes[0]; // insert the root at current leaf location
-            self.nodes.extend(insert_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
+            let index_offset = self.nodes.len() - 1;
+            for (other_node_index, shape) in insert_tree.iter_breadth_first((0, shape)) {
+                let other_node = insert_tree.nodes[other_node_index];
+                let new_node = self.nodes.push(Node::Leaf(false));
+            }
         }
+
+        //for index in self.get_inner_leaf_node_indices().into_iter() {
+        //    let mut insert_tree = other.clone();
+        //    increase_root_index(&mut insert_tree, self.nodes.len() - 1);
+        //    self.nodes[index] = insert_tree.nodes[0]; // insert the root at current leaf location
+        //    self.nodes.extend(insert_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
+        //}
     }
 
     /// !(!self & !other)

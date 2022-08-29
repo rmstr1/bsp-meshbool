@@ -7,6 +7,7 @@ mod hom_point;
 mod indexed_tree_traversal;
 mod linalg;
 mod plane;
+mod polymesh;
 mod tree_traversal;
 mod vec3;
 

@@ -8,10 +8,10 @@ use crate::plane::Plane;
 /// https://arxiv.org/abs/2103.02486
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct HomPoint {
-    x: i64,
-    y: i64,
-    z: i64,
-    w: i64,
+    pub x: i64,
+    pub y: i64,
+    pub z: i64,
+    pub w: i64,
 }
 
 impl HomPoint {

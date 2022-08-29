@@ -1,22 +1,29 @@
-use std::ops::{Add, AddAssign};
+use num_traits::{Float, Signed};
+use std::ops::{Add, Div, Mul, Sub};
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
-pub struct Vec3 {
-    pub x: i64,
-    pub y: i64,
-    pub z: i64,
+pub struct Vec3<F>
+where
+    F: Float + Signed,
+{
+    pub x: F,
+    pub y: F,
+    pub z: F,
 }
 
-impl Vec3 {
-    pub fn new(x: i64, y: i64, z: i64) -> Vec3 {
+impl<F> Vec3<F>
+where
+    F: Float + Signed,
+{
+    pub fn new(x: F, y: F, z: F) -> Vec3<F> {
         Vec3 { x, y, z }
     }
 
-    pub fn dot(self, other: Vec3) -> i64 {
+    pub fn dot(self, other: Vec3<F>) -> F {
         self.x * other.x + self.y * other.y + self.z * other.z
     }
 
-    pub fn cross(self, other: Vec3) -> Vec3 {
+    pub fn cross(self, other: Vec3<F>) -> Vec3<F> {
         Vec3::new(
             self.y * other.z - self.z * other.y,
             self.z * other.x - self.x * other.z,
@@ -24,12 +31,28 @@ impl Vec3 {
         )
     }
 
+    pub fn length(self) -> F {
+        (self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
+    }
+
+    pub fn length_squared(self) -> F {
+        self.x * self.x + self.y * self.y + self.z * self.z
+    }
+
+    pub fn normalize(self) -> Vec3<F> {
+        let l = self.length();
+        if l < F::from(1.0e-9).unwrap() {
+            return Vec3::new(F::zero(), F::zero(), F::zero());
+        };
+        self / l
+    }
+
     /// classify self with respect to the plane spanned by u, v, w:
     /// returns:
     /// 0 if self, u, v, w are coplanar;
     /// 1 if self is above the plane spanned by u, v, w, with up direction given by the right hand rule
     /// -1 if self is below the plane spanned by u, v, w, with up direction given by the right hand rule
-    pub fn classify(self, u: Vec3, v: Vec3, w: Vec3) -> i64 {
+    pub fn classify(self, u: Vec3<F>, v: Vec3<F>, w: Vec3<F>) -> F {
         let a = u.x - self.x;
         let b = u.y - self.y;
         let c = u.z - self.z;
@@ -53,10 +76,13 @@ impl Vec3 {
 }
 
 // arithmetic ops
-impl Add for Vec3 {
-    type Output = Vec3;
+impl<F> Add for Vec3<F>
+where
+    F: Float + Signed,
+{
+    type Output = Self;
 
-    fn add(self, rhs: Vec3) -> Vec3 {
+    fn add(self, rhs: Self) -> Self {
         Vec3 {
             x: self.x + rhs.x,
             y: self.y + rhs.y,
@@ -65,12 +91,17 @@ impl Add for Vec3 {
     }
 }
 
-impl AddAssign for Vec3 {
-    fn add_assign(&mut self, rhs: Vec3) {
-        *self = Vec3 {
-            x: self.x + rhs.x,
-            y: self.y + rhs.y,
-            z: self.z + rhs.z,
-        };
+impl<F> Div<F> for Vec3<F>
+where
+    F: Float + Signed,
+{
+    type Output = Self;
+
+    fn div(self, rhs: F) -> Self {
+        Self {
+            x: self.x / rhs,
+            y: self.y / rhs,
+            z: self.z / rhs,
+        }
     }
 }
