@@ -73,10 +73,12 @@ impl PolyMesh {
 
         let angle_fn = move |v| v_zero.cross(v).dot(normal).atan2(v_zero.dot(v));
 
+        // TODO: performance; get orientation from inner point
         verts.sort_by(|a, b| angle_fn(*a - centroid).total_cmp(&angle_fn(*b - centroid)));
 
         self.vertices.extend(&verts);
         for tri_offset in 0..=(verts.len() - 3) {
+            // TODO: minimum weight triangulation?
             let fi = base_index + tri_offset;
             self.faces.push(vec![base_index, fi + 1, fi + 2]);
         }
