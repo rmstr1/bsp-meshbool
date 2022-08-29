@@ -118,18 +118,17 @@ where
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
 
         for (index, shape) in leaf_shapes {
-            let insert_tree = other.clone();
-            let index_offset = self.nodes.len() - 1;
-            for (other_node_index, _shape) in insert_tree.iter_breadth_first((0, shape)).enumerate() {
-                let new_node = insert_tree.nodes[other_node_index];
+            let base_index = self.nodes.len() - 1;
+            for (index_offset, (other_index, _shape)) in other.iter_breadth_first((0, shape)).enumerate() {
+                let new_node = other.nodes[other_index];
                 match new_node {
                     Node::Leaf(_) => (),
                     Node::Internal(mut node) => {
-                        node.front = index_offset + other_node_index + 1;
-                        node.back = index_offset + other_node_index + 2;
+                        node.front = base_index + index_offset + 1; // TODO: wrong!!
+                        node.back = base_index + index_offset + 2; // TODO: wrong!!
                     }
                 }
-                if other_node_index == 0 {
+                if index_offset == 0 {
                     self.nodes[index] = new_node;
                 } else {
                     self.nodes.push(new_node);
