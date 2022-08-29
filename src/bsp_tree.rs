@@ -52,8 +52,8 @@ where
     fn children(&self, node: &(BspIndex, ConvexShape<F>)) -> Vec<(BspIndex, ConvexShape<F>)> {
         match self.nodes[node.0] {
             Node::Internal(internal) => match node.1.split(internal.plane) {
-                SplitResult::Front(sr) => vec![(internal.front, sr)], // TODO: collapse node?
-                SplitResult::Back(sr) => vec![(internal.back, sr)],
+                SplitResult::Front(sr) => self.children(&(internal.front, sr)), // recursively skip skip non-cutting nodes
+                SplitResult::Back(sr) => self.children(&(internal.back, sr)), // recursively skip skip non-cutting nodes
                 SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
             },
             Node::Leaf(_) => vec![],
@@ -116,13 +116,24 @@ where
         assert![!other.nodes.is_empty()];
 
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
-        ///Work in progress
+
         for (index, shape) in leaf_shapes {
-            let mut insert_tree = other.clone();
+            let insert_tree = other.clone();
             let index_offset = self.nodes.len() - 1;
-            for (other_node_index, shape) in insert_tree.iter_breadth_first((0, shape)) {
-                let other_node = insert_tree.nodes[other_node_index];
-                let new_node = self.nodes.push(Node::Leaf(false));
+            for (other_node_index, _shape) in insert_tree.iter_breadth_first((0, shape)).enumerate() {
+                let new_node = insert_tree.nodes[other_node_index];
+                match new_node {
+                    Node::Leaf(_) => (),
+                    Node::Internal(mut node) => {
+                        node.front = index_offset + other_node_index + 1;
+                        node.back = index_offset + other_node_index + 2;
+                    }
+                }
+                if other_node_index == 0 {
+                    self.nodes[index] = new_node;
+                } else {
+                    self.nodes.push(new_node);
+                }
             }
         }
 

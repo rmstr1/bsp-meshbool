@@ -1,5 +1,5 @@
 use num_traits::{Float, Signed};
-use std::ops::{Add, Div, Mul, Sub};
+use std::ops::{Add, Div, Sub};
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct Vec3<F>
