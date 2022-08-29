@@ -17,17 +17,21 @@ use crate::plane::Plane;
 
 fn main() {
     let cs = ConvexShape::new_bounding_box(100, -40);
-    dbg!(&cs);
     let split_result = cs.split(Plane::new(1, 1, 1, 25));
-    match split_result {
+    let a = match split_result {
         SplitResult::Front(_) | SplitResult::Back(_) => {
             panic!()
         }
         SplitResult::Split(a, b) => {
             dbg!(a.n_points());
             dbg!(b.n_points());
+            a
         }
-    }
+    };
+
+    let mut mesh = polymesh::PolyMesh::new();
+    mesh.add_shape(&a);
+    let _ = mesh.save_obj("./meshes", "test_1");
 
     //let mut tree = BspTree::new();
     //tree.cut(Plane::new(0, 0, 1, 1));

@@ -72,6 +72,14 @@ impl ConvexShape {
         self.points.len()
     }
 
+    pub fn points(&self) -> &Vec<PointEntry> {
+        &self.points
+    }
+
+    pub fn plane(&self, index: PlaneIndex) -> &Plane {
+        &self.planes[&index]
+    }
+
     /// splits self by split_plane into (Option<front>, Option<back>)
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should ever be exposed by the api
     pub fn split(&self, split_plane: Plane) -> SplitResult {
