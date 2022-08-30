@@ -166,10 +166,15 @@ where
             if !Plane::linear_dependent(split_plane, planes[&plane_indices.0], planes[&plane_indices.1]) {
                 front_points.push((point, (plane_indices.0, plane_indices.1, self.insertion_index)));
                 back_points.push((point, (plane_indices.0, plane_indices.1, self.insertion_index)));
-            } else {
+            }
+            if !Plane::linear_dependent(split_plane, planes[&plane_indices.1], planes[&plane_indices.2]) {
                 front_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
                 back_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
             }
+            //if !Plane::linear_dependent(split_plane, planes[&plane_indices.2], planes[&plane_indices.0]) {
+            //    front_points.push((point, (plane_indices.2, plane_indices.0, self.insertion_index)));
+            //    back_points.push((point, (plane_indices.2, plane_indices.0, self.insertion_index)));
+            //}
             // points are inserted twice ince they have 4 planes bordering them
             // TODO: handle a duplicated point being cut exactly again???
             front_points.push((point, plane_indices));

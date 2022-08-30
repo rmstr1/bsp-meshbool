@@ -21,22 +21,32 @@ fn main() {
     let mut rng = thread_rng();
     let mut cs = ConvexShape::<i64>::new(50, -50);
 
-    //let split_plane = Plane::new_n_r0((1, 1, 1), (0, 0, 0));
-    //cs = cs.split(split_plane).unwrap_back();
+    // problematic:
+    // let split_plane = Plane::new_n_r0((1, 1, 1), (0, 50, 0));
+    // cs = cs.split(split_plane).unwrap_back();
+    // let split_plane = Plane::new_n_r0((0, 1, 1), (0, 50, 0));
+    // cs = cs.split(split_plane).unwrap_back();
+    // ---
+
     //let split_plane = Plane::new_n_r0((0, 1, 1), (0, 25, 0));
     //cs = cs.split(split_plane).unwrap_back();
 
+    // TODO: some faces are missing, probably where more than 4 planes intersect the same line?
     let r = 50.0;
     for _ in 0..100 {
         let dir = Vec3::random_direction(&mut rng);
         let p = dir * r;
-        let split_plane = Plane::new_n_r0_vec3(dir * 100.0, p);
+        let split_plane = Plane::new_n_r0_vec3(dir * 10.0, p);
         cs = cs.split(split_plane).unwrap_back();
     }
+    println!("finished splittin~~~");
+    dbg!(cs.n_points());
+    dbg!(cs.n_planes());
 
     let mut mesh = polymesh::PolyMesh::new();
     mesh.add_shape(&cs);
     let _ = mesh.save_obj("./meshes", "test_1");
+    println!("mesh saved!~~~");
 
     //let mut tree = BspTree::new();
     //tree.cut(Plane::new(0, 0, 1, 1));

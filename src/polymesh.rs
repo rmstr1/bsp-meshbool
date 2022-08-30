@@ -53,14 +53,12 @@ impl PolyMesh {
                 .and_modify(|points: &mut Vec<_>| points.push(*point))
                 .or_insert(vec![*point]);
         }
-
         let shape_center: Vec3<f64> = shape
             .points()
             .iter()
             .map(|(pt, _)| Vec3::new(pt.x.as_(), pt.y.as_(), pt.z.as_()) / pt.w.as_())
             .fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + v)
             / shape.points().len().as_();
-
         for (plane_id, points) in planes.into_iter() {
             self.add_face(*shape.plane(plane_id), points, shape_center);
         }
@@ -70,17 +68,18 @@ impl PolyMesh {
     where
         F: PrimInt + Signed + AsPrimitive<f64>,
     {
-        let base_index = self.vertices.len();
-        let n_points = points.len();
-
         // dedup because poiunt might be inserted into some plane twice
         // because of how more than 4 planes intersecting the same point is handled in the convex shape datastructure
         points.sort_by_key(|pt| (pt.x, pt.y, pt.z, pt.w));
         points.dedup();
-
+        let n_points = points.len();
         if n_points < 3 {
+            // degenerate triangle
             return;
         }
+
+        //
+        let base_index = self.vertices.len();
 
         let mut verts: Vec<_> = points
             .into_iter()
@@ -90,6 +89,7 @@ impl PolyMesh {
         let centroid = verts.iter().fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + *v) / verts.len().as_();
         let v_zero = (verts[0] - centroid).normalize();
         let mut normal = Vec3::new(plane.a.as_(), plane.b.as_(), plane.c.as_()).normalize();
+
         if normal.dot(verts[0] - shape_center) < 0.0 {
             normal = normal * -1.0;
         }
