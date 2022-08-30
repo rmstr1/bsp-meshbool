@@ -81,7 +81,7 @@ impl PolyMesh {
         let angle_fn = move |v| v_zero.cross(v).dot(normal).atan2(v_zero.dot(v));
 
         // TODO: performance; get orientation from inner point
-        verts.sort_by(|a, b| angle_fn(*a - centroid).total_cmp(&angle_fn(*b - centroid)));
+        verts.sort_by(|a, b| angle_fn((*a - centroid).normalize()).total_cmp(&angle_fn((*b - centroid).normalize())));
 
         self.vertices.extend(&verts);
         for tri_offset in 0..=(verts.len() - 3) {

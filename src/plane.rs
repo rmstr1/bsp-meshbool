@@ -1,6 +1,7 @@
 use crate::hom_point::HomPoint;
 use crate::linalg::det3;
-use num_traits::{PrimInt, Signed};
+use crate::vec3::Vec3;
+use num_traits::{AsPrimitive, Float, PrimInt, Signed};
 
 /// planese are stored with integer coefficients with ax + by + cz + d = 0
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -18,11 +19,24 @@ impl<F> Plane<F>
 where
     F: PrimInt + Signed,
 {
-    pub fn new(a: F, b: F, c: F, d: F) -> Plane<F> {
+    pub fn new_n_r0(n: (F, F, F), r0: (F, F, F)) -> Plane<F> {
+        let d = -(n.0 * r0.0 + n.1 * r0.1 + n.2 * r0.2); // n dot r0
+        Plane::new(n.0, n.1, n.2, d)
+    }
+
+    pub fn new_n_r0_vec3<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
+    where
+        F: 'static,
+        K: Float + Signed + AsPrimitive<F>,
+    {
+        let a = n.x.as_();
+        let b = n.y.as_();
+        let c = n.z.as_();
+        let d = -n.dot(r0).as_();
         Plane { a, b, c, d }
     }
 
-    pub fn from_vec(a: F, b: F, c: F, d: F) -> Plane<F> {
+    pub fn new(a: F, b: F, c: F, d: F) -> Plane<F> {
         Plane { a, b, c, d }
     }
 
