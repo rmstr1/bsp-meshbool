@@ -57,7 +57,7 @@ where
     /// in order to preserve integer coordinates for further computations
     pub fn intersect(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> HomPoint<F> {
         // xi = |(np, nq, nr)T|
-        // where the ith column is replaced by (p.d, q.d, r.d)
+        // where the ith column is replaced by -(p.d, q.d, r.d)
         let x1 = det3(
             -p.d, p.b, p.c, //
             -q.d, q.b, q.c, //

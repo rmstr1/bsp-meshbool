@@ -176,17 +176,15 @@ where
 
     /// prunes all planes not intersecting shape
     fn pruned_by_shape(&self, shape: ConvexShape<F>) -> BspTree<F> {
-        let mut index_mapping = HashMap::new();
-        let mut pruned_nodes = Vec::new();
-
-        // update child indices
+        // prune nodes into pruned_nodes and collect index change into index_mapping
         let start_node = (0, shape.clone());
-        for (new_index, (old_index, _shape)) in self.iter_breadth_first(start_node).enumerate() {
-            index_mapping.insert(old_index, new_index);
-            pruned_nodes.push(self.nodes[old_index]);
-        }
+        let (mut pruned_nodes, index_mapping): (Vec<_>, HashMap<_, _>) = self
+            .iter_breadth_first(start_node)
+            .enumerate()
+            .map(|(new_index, (old_index, _shape))| (self.nodes[old_index], (old_index, new_index)))
+            .unzip();
 
-        // update child indices
+        // update child indices with index_mapping
         for node in pruned_nodes.iter_mut() {
             if let Node::Internal(node) = node {
                 node.front = index_mapping[&node.front];
