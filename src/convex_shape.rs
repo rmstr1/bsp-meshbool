@@ -31,7 +31,7 @@ impl<F> SplitResult<F>
 where
     F: PrimInt + Signed,
 {
-    pub fn unwrap_front(&self) -> &ConvexShape<F> {
+    pub fn unwrap_front(self) -> ConvexShape<F> {
         match self {
             SplitResult::Front(sr) => sr,
             SplitResult::Back(_) => panic![],
@@ -39,7 +39,7 @@ where
         }
     }
 
-    pub fn unwrap_back(&self) -> &ConvexShape<F> {
+    pub fn unwrap_back(self) -> ConvexShape<F> {
         match self {
             SplitResult::Front(_) => panic![],
             SplitResult::Back(sr) => sr,
@@ -52,13 +52,16 @@ impl<F> ConvexShape<F>
 where
     F: PrimInt + Signed + core::fmt::Debug,
 {
-    pub fn new(d: F, z_offset: F) -> ConvexShape<F> {
-        let bottom = Plane::<F>::new(F::zero(), F::zero(), -F::one(), -z_offset); // - because offset is inverted due to bottom normal pointing down
-        let top = Plane::<F>::new(F::zero(), F::zero(), F::one(), d + z_offset); // + because z is not inverted because n is pointing in positive direction
-        let left = Plane::<F>::new(-F::one(), F::zero(), F::zero(), d / (F::one() + F::one()));
-        let right = Plane::<F>::new(F::one(), F::zero(), F::zero(), d / (F::one() + F::one()));
-        let back = Plane::<F>::new(F::zero(), -F::one(), F::zero(), d / (F::one() + F::one()));
-        let front = Plane::<F>::new(F::zero(), F::one(), F::zero(), d / (F::one() + F::one()));
+    pub fn new(r: F, z_offset: F) -> ConvexShape<F> {
+        let o = F::zero();
+        let i = F::one();
+
+        let bottom = Plane::<F>::new_n_r0((o, o, -i), (o, o, z_offset)); // bottom at z = z_offset,
+        let top = Plane::<F>::new_n_r0((o, o, i), (o, o, (r + r) + z_offset));
+        let left = Plane::<F>::new_n_r0((-i, o, o), (-r, o, o));
+        let right = Plane::<F>::new_n_r0((i, o, o), (r, o, o));
+        let back = Plane::<F>::new_n_r0((o, -i, o), (o, -r, o));
+        let front = Plane::<F>::new_n_r0((o, i, o), (o, r, o));
 
         let planes: HashMap<_, _> = vec![bottom, top, left, right, back, front]
             .into_iter()
@@ -155,8 +158,6 @@ where
         // add a new plane to the shape
         let mut planes = self.planes.clone();
         planes.insert(self.insertion_index, split_plane);
-
-        dbg!(&contact_points);
 
         // for contact_points we can use any one edge, and add the already calculated point,
         // but it is possible that the three planes intersect in a line so we need to check one edge for linear dependence first

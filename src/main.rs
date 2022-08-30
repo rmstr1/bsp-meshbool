@@ -16,26 +16,15 @@ use crate::convex_shape::{ConvexShape, SplitResult};
 use crate::plane::Plane;
 
 fn main() {
-    let cs = ConvexShape::<i64>::new(100, -50);
+    let cs = ConvexShape::<i64>::new(50, -50);
 
-    let mut split_plane = Plane::new_n_r0((1, 1, 1), (0, 25, 10));
-    split_plane.translate(10, -25, -10);
-    split_plane.translate(-10, 50, 0);
-    let split_result = cs.split(split_plane);
-
-    let a = match split_result {
-        SplitResult::Front(_) | SplitResult::Back(_) => {
-            panic!()
-        }
-        SplitResult::Split(a, b) => {
-            dbg!(a.n_points());
-            dbg!(b.n_points());
-            b
-        }
-    };
+    let split_plane = Plane::new_n_r0((1, 1, 1), (0, 0, 0));
+    let cs = cs.split(split_plane).unwrap_back();
+    let split_plane = Plane::new_n_r0((0, 1, 1), (0, 25, 0));
+    let cs = cs.split(split_plane).unwrap_back();
 
     let mut mesh = polymesh::PolyMesh::new();
-    mesh.add_shape(&a);
+    mesh.add_shape(&cs);
     let _ = mesh.save_obj("./meshes", "test_1");
 
     //let mut tree = BspTree::new();

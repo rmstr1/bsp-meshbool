@@ -1,5 +1,5 @@
 use num_traits::{Float, Signed};
-use std::ops::{Add, Div, Sub};
+use std::ops::{Add, Div, Mul, Sub};
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct Vec3<F>
@@ -121,6 +121,21 @@ where
             x: self.x / rhs,
             y: self.y / rhs,
             z: self.z / rhs,
+        }
+    }
+}
+
+impl<F> Mul<F> for Vec3<F>
+where
+    F: Float + Signed,
+{
+    type Output = Self;
+
+    fn mul(self, rhs: F) -> Self {
+        Self {
+            x: self.x * rhs,
+            y: self.y * rhs,
+            z: self.z * rhs,
         }
     }
 }

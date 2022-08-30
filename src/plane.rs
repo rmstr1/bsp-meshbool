@@ -20,7 +20,7 @@ where
     F: PrimInt + Signed,
 {
     pub fn new_n_r0(n: (F, F, F), r0: (F, F, F)) -> Plane<F> {
-        let d = -(n.0 * r0.0 + n.1 * r0.1 + n.2 * r0.2); // n dot r0
+        let d = -(n.0 * r0.0 + n.1 * r0.1 + n.2 * r0.2); // n dot r0; // TODO: why not *-1 ?
         Plane::new(n.0, n.1, n.2, d)
     }
 
@@ -41,7 +41,7 @@ where
     }
 
     pub fn translate(&mut self, x: F, y: F, z: F) {
-        let d = -(self.a * x + self.b * y + self.c * z);
+        let d = -(self.a * x + self.b * y + self.c * z); // TODO: why not *-1 ?
         self.d = self.d + d;
     }
 
@@ -59,19 +59,19 @@ where
         // xi = |(np, nq, nr)T|
         // where the ith column is replaced by (p.d, q.d, r.d)
         let x1 = det3(
-            p.d, p.b, p.c, //
-            q.d, q.b, q.c, //
-            r.d, r.b, r.c,
+            -p.d, p.b, p.c, //
+            -q.d, q.b, q.c, //
+            -r.d, r.b, r.c,
         );
         let x2 = det3(
-            p.a, p.d, p.c, //
-            q.a, q.d, q.c, //
-            r.a, r.d, r.c,
+            p.a, -p.d, p.c, //
+            q.a, -q.d, q.c, //
+            r.a, -r.d, r.c,
         );
         let x3 = det3(
-            p.a, p.b, p.d, //
-            q.a, q.b, q.d, //
-            r.a, r.b, r.d,
+            p.a, p.b, -p.d, //
+            q.a, q.b, -q.d, //
+            r.a, r.b, -r.d,
         );
         let x4 = det3(
             p.a, p.b, p.c, //

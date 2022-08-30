@@ -53,12 +53,20 @@ impl PolyMesh {
                 .and_modify(|points: &mut Vec<_>| points.push(*point))
                 .or_insert(vec![*point]);
         }
+
+        let shape_center: Vec3<f64> = shape
+            .points()
+            .iter()
+            .map(|(pt, _)| Vec3::new(pt.x.as_(), pt.y.as_(), pt.z.as_()) / pt.w.as_())
+            .fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + v)
+            / shape.points().len().as_();
+
         for (plane_id, points) in planes.into_iter() {
-            self.add_face(*shape.plane(plane_id), points);
+            self.add_face(*shape.plane(plane_id), points, shape_center);
         }
     }
 
-    pub fn add_face<F>(&mut self, plane: Plane<F>, mut points: Vec<HomPoint<F>>)
+    pub fn add_face<F>(&mut self, plane: Plane<F>, mut points: Vec<HomPoint<F>>, shape_center: Vec3<f64>)
     where
         F: PrimInt + Signed + AsPrimitive<f64>,
     {
@@ -81,7 +89,10 @@ impl PolyMesh {
 
         let centroid = verts.iter().fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + *v) / verts.len().as_();
         let v_zero = (verts[0] - centroid).normalize();
-        let normal = Vec3::new(plane.a.as_(), plane.b.as_(), plane.c.as_()).normalize();
+        let mut normal = Vec3::new(plane.a.as_(), plane.b.as_(), plane.c.as_()).normalize();
+        if normal.dot(verts[0] - shape_center) < 0.0 {
+            normal = normal * -1.0;
+        }
 
         let angle_fn = move |v| v_zero.cross(v).dot(normal).atan2(v_zero.dot(v));
 
