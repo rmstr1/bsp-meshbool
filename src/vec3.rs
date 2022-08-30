@@ -1,4 +1,5 @@
-use num_traits::{Float, Signed};
+use num_traits::{Float, FromPrimitive, Signed};
+use rand::prelude::*;
 use std::ops::{Add, Div, Mul, Sub};
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -28,6 +29,24 @@ where
             self.y * other.z - self.z * other.y,
             self.z * other.x - self.x * other.z,
             self.x * other.y - self.y * other.x,
+        )
+    }
+
+    /// generate random Vec3 uniformly distributed on teh surface of the unit sphere
+    pub fn random_direction(rng: &mut ThreadRng) -> Vec3<F>
+    where
+        F: FromPrimitive,
+    {
+        //let mut rng = rand::thread_rng();
+        let u = 2.0 * rng.gen::<f64>() - 1.0;
+        let phi = 2.0 * std::f64::consts::PI * rng.gen::<f64>();
+        let x = (1.0 - u * u).sqrt() * phi.cos();
+        let y = (1.0 - u * u).sqrt() * phi.sin();
+        let z = u;
+        Vec3::new(
+            F::from_f64(x).unwrap(),
+            F::from_f64(y).unwrap(),
+            F::from_f64(z).unwrap(),
         )
     }
 

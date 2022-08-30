@@ -14,14 +14,25 @@ mod vec3;
 use crate::bsp_tree::BspTree;
 use crate::convex_shape::{ConvexShape, SplitResult};
 use crate::plane::Plane;
+use crate::vec3::Vec3;
+use rand::prelude::*;
 
 fn main() {
-    let cs = ConvexShape::<i64>::new(50, -50);
+    let mut rng = thread_rng();
+    let mut cs = ConvexShape::<i64>::new(50, -50);
 
-    let split_plane = Plane::new_n_r0((1, 1, 1), (0, 0, 0));
-    let cs = cs.split(split_plane).unwrap_back();
-    let split_plane = Plane::new_n_r0((0, 1, 1), (0, 25, 0));
-    let cs = cs.split(split_plane).unwrap_back();
+    //let split_plane = Plane::new_n_r0((1, 1, 1), (0, 0, 0));
+    //cs = cs.split(split_plane).unwrap_back();
+    //let split_plane = Plane::new_n_r0((0, 1, 1), (0, 25, 0));
+    //cs = cs.split(split_plane).unwrap_back();
+
+    let r = 50.0;
+    for _ in 0..100 {
+        let dir = Vec3::random_direction(&mut rng);
+        let p = dir * r;
+        let split_plane = Plane::new_n_r0_vec3(dir * 100.0, p);
+        cs = cs.split(split_plane).unwrap_back();
+    }
 
     let mut mesh = polymesh::PolyMesh::new();
     mesh.add_shape(&cs);
