@@ -2,6 +2,7 @@ use crate::convex_shape::{ConvexShape, SplitResult};
 use crate::indexed_tree_traversal::Tree;
 use crate::plane::Plane;
 use num_traits::{PrimInt, Signed};
+use std::collections::HashMap;
 
 type BspIndex = usize;
 
@@ -30,7 +31,7 @@ where
     F: PrimInt + Signed,
 {
     nodes: Vec<Node<F>>,
-    bounding_box: ConvexShape<F>,
+    base_shape: ConvexShape<F>,
 }
 
 impl<F> Tree<BspIndex> for BspTree<F>
@@ -61,13 +62,76 @@ where
     }
 }
 
+#[derive(Clone, Debug)]
+pub struct ExtendedNode<F>
+where
+    F: PrimInt + Signed,
+{
+    id: BspIndex,
+    parent_id: Option<BspIndex>,
+    front_node: bool,
+    shape: ConvexShape<F>,
+}
+
+impl<F> ExtendedNode<F>
+where
+    F: PrimInt + Signed,
+{
+    pub fn new(id: BspIndex, parent_id: Option<BspIndex>, front_node: bool, shape: ConvexShape<F>) -> ExtendedNode<F> {
+        ExtendedNode {
+            id,
+            parent_id,
+            front_node,
+            shape,
+        }
+    }
+
+    pub fn front(id: BspIndex, parent_id: Option<BspIndex>, shape: ConvexShape<F>) -> ExtendedNode<F> {
+        ExtendedNode::new(id, parent_id, true, shape)
+    }
+
+    pub fn back(id: BspIndex, parent_id: Option<BspIndex>, shape: ConvexShape<F>) -> ExtendedNode<F> {
+        ExtendedNode::new(id, parent_id, false, shape)
+    }
+}
+
+impl<F> Tree<ExtendedNode<F>> for BspTree<F>
+where
+    F: PrimInt + Signed,
+{
+    fn children(&self, node: &ExtendedNode<F>) -> Vec<ExtendedNode<F>> {
+        fn _children<F>(
+            tree: &BspTree<F>,
+            shape: &ConvexShape<F>,
+            check_node_id: usize,
+            parent_id: usize,
+        ) -> Vec<ExtendedNode<F>>
+        where
+            F: PrimInt + Signed,
+        {
+            match tree.nodes[check_node_id] {
+                Node::Internal(internal) => match shape.split(internal.plane) {
+                    SplitResult::Front(sr) => _children(tree, &sr, internal.front, parent_id), // skip and keep parent_id
+                    SplitResult::Back(sr) => _children(tree, &sr, internal.back, parent_id), // skip and keep parent_id
+                    SplitResult::Split(front_shape, back_shape) => vec![
+                        ExtendedNode::front(internal.front, Some(parent_id), front_shape),
+                        ExtendedNode::back(internal.back, Some(parent_id), back_shape),
+                    ],
+                },
+                Node::Leaf(_) => vec![],
+            }
+        }
+        _children(self, &node.shape, node.id, node.id)
+    }
+}
+
 impl<F> BspTree<F>
 where
     F: PrimInt + Signed,
 {
     pub fn new(bb_diameter: F) -> BspTree<F> {
         BspTree {
-            bounding_box: ConvexShape::new(bb_diameter, -bb_diameter / (F::one() + F::one())),
+            base_shape: ConvexShape::new(bb_diameter, -bb_diameter / (F::one() + F::one())),
             nodes: vec![Node::Leaf(true)],
         }
     }
@@ -77,7 +141,7 @@ where
     }
 
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
-        let start_node = (0, self.bounding_box.clone());
+        let start_node = (0, self.base_shape.clone());
         self.iter_breadth_first(start_node).filter(|(index, _shape)| {
             if let Node::Leaf(is_inside) = self.nodes[*index] {
                 is_inside
@@ -98,7 +162,7 @@ where
             .collect()
     }
 
-    fn increase_root_index(bsp_tree: &mut BspTree<F>, root_index: usize) {
+    fn increase_root_index(&mut self, root_index: usize) {
         for node in bsp_tree.nodes.iter_mut() {
             match node {
                 Node::Leaf(_) => (),
@@ -110,38 +174,46 @@ where
         }
     }
 
+    /// prunes all planes not intersecting shape
+    fn pruned_by_shape(&self, shape: ConvexShape<F>) -> BspTree<F> {
+        let mut index_mapping = HashMap::new();
+        let mut pruned_nodes = Vec::new();
+
+        // update child indices
+        let start_node = (0, shape.clone());
+        for (new_index, (old_index, _shape)) in self.iter_breadth_first(start_node).enumerate() {
+            index_mapping.insert(old_index, new_index);
+            pruned_nodes.push(self.nodes[old_index]);
+        }
+
+        // update child indices
+        for node in pruned_nodes.iter_mut() {
+            if let Node::Internal(node) = node {
+                node.front = index_mapping[&node.front];
+                node.back = index_mapping[&node.back];
+            }
+        }
+
+        BspTree {
+            nodes: pruned_nodes,
+            base_shape: shape,
+        }
+    }
+
     pub fn intersect(&mut self, other: BspTree<F>) {
-        // TODO: only insert is inside region in the first place; OR: prune after intersection or add an interior intersection and prune after full
-        // nTODO: https://www.researchgate.net/profile/Ching-Kuang-Shene/publication/222424106_Improved_Binary_Space_Partition_merging/links/59fa7d5b458515d20c7d505a/Improved-Binary-Space-Partition-merging.pdf?origin=publication_detail
         assert![!other.nodes.is_empty()];
 
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
 
         for (index, shape) in leaf_shapes {
-            let base_index = self.nodes.len() - 1;
-            for (index_offset, (other_index, _shape)) in other.iter_breadth_first((0, shape)).enumerate() {
-                let new_node = other.nodes[other_index];
-                match new_node {
-                    Node::Leaf(_) => (),
-                    Node::Internal(mut node) => {
-                        node.front = base_index + index_offset + 1; // TODO: wrong!!
-                        node.back = base_index + index_offset + 2; // TODO: wrong!!
-                    }
-                }
-                if index_offset == 0 {
-                    self.nodes[index] = new_node;
-                } else {
-                    self.nodes.push(new_node);
-                }
+            let mut pruned_tree = other.pruned_by_shape(shape);
+            if pruned_tree.nodes.len() >= 2 {
+                let base_index = self.nodes.len() - 1;
+                pruned_tree.increase_root_index(base_index);
+                self.nodes[index] = pruned_tree.nodes[0]; // insert the root at current leaf location
+                self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
-
-        //for index in self.get_inner_leaf_node_indices().into_iter() {
-        //    let mut insert_tree = other.clone();
-        //    increase_root_index(&mut insert_tree, self.nodes.len() - 1);
-        //    self.nodes[index] = insert_tree.nodes[0]; // insert the root at current leaf location
-        //    self.nodes.extend(insert_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
-        //}
     }
 
     /// !(!self & !other)
