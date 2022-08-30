@@ -170,6 +170,7 @@ where
                 back_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
             }
             // points are inserted twice ince they have 4 planes bordering them
+            // TODO: handle a duplicated point being cut exactly again???
             front_points.push((point, plane_indices));
             back_points.push((point, plane_indices));
         }
