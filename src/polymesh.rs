@@ -36,7 +36,7 @@ impl PolyMesh {
 
     pub fn add_shape<F>(&mut self, shape: &ConvexShape<F>)
     where
-        F: PrimInt + Signed + AsPrimitive<f64>,
+        F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
     {
         let mut planes = HashMap::new();
         for (point, point_planes) in shape.points().iter() {
@@ -58,12 +58,17 @@ impl PolyMesh {
         }
     }
 
-    pub fn add_face<F>(&mut self, plane: Plane<F>, points: Vec<HomPoint<F>>)
+    pub fn add_face<F>(&mut self, plane: Plane<F>, mut points: Vec<HomPoint<F>>)
     where
         F: PrimInt + Signed + AsPrimitive<f64>,
     {
         let base_index = self.vertices.len();
         let n_points = points.len();
+
+        // dedup because poiunt might be inserted into some plane twice
+        // because of how more than 4 planes intersecting the same point is handled in the convex shape datastructure
+        points.sort_by_key(|pt| (pt.x, pt.y, pt.z, pt.w));
+        points.dedup();
 
         if n_points < 3 {
             return;

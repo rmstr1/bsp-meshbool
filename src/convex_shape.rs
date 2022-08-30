@@ -50,7 +50,7 @@ where
 
 impl<F> ConvexShape<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + core::fmt::Debug,
 {
     pub fn new(d: F, z_offset: F) -> ConvexShape<F> {
         let bottom = Plane::<F>::new(F::zero(), F::zero(), -F::one(), -z_offset); // - because offset is inverted due to bottom normal pointing down
@@ -156,6 +156,8 @@ where
         let mut planes = self.planes.clone();
         planes.insert(self.insertion_index, split_plane);
 
+        dbg!(&contact_points);
+
         // for contact_points we can use any one edge, and add the already calculated point,
         // but it is possible that the three planes intersect in a line so we need to check one edge for linear dependence first
         // TODO: use a different edge in front and back; from a plane that is part of the front/back shape (maybe needd to do this after pruning planes???)
@@ -167,6 +169,9 @@ where
                 front_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
                 back_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
             }
+            // points are inserted twice ince they have 4 planes bordering them
+            front_points.push((point, plane_indices));
+            back_points.push((point, plane_indices));
         }
 
         // add new intersection points from intersected edges

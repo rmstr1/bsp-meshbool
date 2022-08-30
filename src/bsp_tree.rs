@@ -9,7 +9,7 @@ type BspIndex = usize;
 #[derive(Copy, Clone, Debug)]
 pub enum Node<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + core::fmt::Debug,
 {
     Internal(Internal<F>),
     Leaf(bool),
@@ -18,7 +18,7 @@ where
 #[derive(Copy, Clone, Debug)]
 pub struct Internal<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + core::fmt::Debug,
 {
     plane: Plane<F>,
     front: BspIndex,
@@ -28,7 +28,7 @@ where
 #[derive(Clone, Debug)]
 pub struct BspTree<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + core::fmt::Debug,
 {
     nodes: Vec<Node<F>>,
     base_shape: ConvexShape<F>,
@@ -36,7 +36,7 @@ where
 
 impl<F> Tree<BspIndex> for BspTree<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + core::fmt::Debug,
 {
     fn children(&self, index: &BspIndex) -> Vec<BspIndex> {
         match self.nodes[*index] {
@@ -48,7 +48,7 @@ where
 
 impl<F> Tree<(BspIndex, ConvexShape<F>)> for BspTree<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + core::fmt::Debug,
 {
     fn children(&self, node: &(BspIndex, ConvexShape<F>)) -> Vec<(BspIndex, ConvexShape<F>)> {
         match self.nodes[node.0] {
@@ -65,7 +65,7 @@ where
 #[derive(Clone, Debug)]
 pub struct ExtendedNode<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + core::fmt::Debug,
 {
     id: BspIndex,
     parent_id: Option<BspIndex>,
@@ -75,7 +75,7 @@ where
 
 impl<F> ExtendedNode<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + core::fmt::Debug,
 {
     pub fn new(id: BspIndex, parent_id: Option<BspIndex>, front_node: bool, shape: ConvexShape<F>) -> ExtendedNode<F> {
         ExtendedNode {
@@ -97,7 +97,7 @@ where
 
 impl<F> Tree<ExtendedNode<F>> for BspTree<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + core::fmt::Debug,
 {
     fn children(&self, node: &ExtendedNode<F>) -> Vec<ExtendedNode<F>> {
         fn _children<F>(
@@ -107,7 +107,7 @@ where
             parent_id: usize,
         ) -> Vec<ExtendedNode<F>>
         where
-            F: PrimInt + Signed,
+            F: PrimInt + Signed + core::fmt::Debug,
         {
             match tree.nodes[check_node_id] {
                 Node::Internal(internal) => match shape.split(internal.plane) {
@@ -127,7 +127,7 @@ where
 
 impl<F> BspTree<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + core::fmt::Debug,
 {
     pub fn new(bb_diameter: F) -> BspTree<F> {
         BspTree {
