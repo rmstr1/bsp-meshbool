@@ -163,7 +163,7 @@ where
     }
 
     fn increase_root_index(&mut self, root_index: usize) {
-        for node in bsp_tree.nodes.iter_mut() {
+        for node in self.nodes.iter_mut() {
             match node {
                 Node::Leaf(_) => (),
                 Node::Internal(node) => {
