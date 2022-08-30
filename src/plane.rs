@@ -20,7 +20,7 @@ where
     F: PrimInt + Signed,
 {
     pub fn new_n_r0(n: (F, F, F), r0: (F, F, F)) -> Plane<F> {
-        let d = -(n.0 * r0.0 + n.1 * r0.1 + n.2 * r0.2); // n dot r0; // TODO: why not *-1 ?
+        let d = -(n.0 * r0.0 + n.1 * r0.1 + n.2 * r0.2); // d = -(n dot r0);
         Plane::new(n.0, n.1, n.2, d)
     }
 
@@ -41,10 +41,11 @@ where
     }
 
     pub fn translate(&mut self, x: F, y: F, z: F) {
-        let d = -(self.a * x + self.b * y + self.c * z); // TODO: why not *-1 ?
+        let d = -(self.a * x + self.b * y + self.c * z);
         self.d = self.d + d;
     }
 
+    /// Returns true if the three planes are linear dependent; false otherwise
     pub fn linear_dependent(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> bool {
         det3(
             p.a, p.b, p.c, //
@@ -53,9 +54,10 @@ where
         ) == F::zero()
     }
 
-    /// returns intersection point in homogenous coordinates, where in general w != 1;
-    /// in order to preserve integer coordinates for further computations
+    /// Returns the intersection point of three planes in homogenous coordinates without normalizing w
     pub fn intersect(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> HomPoint<F> {
+        // Coords are calculated by Cramer's rule, whithout applying the division yet but saving the divisor in the w coordinate
+        //
         // xi = |(np, nq, nr)T|
         // where the ith column is replaced by -(p.d, q.d, r.d)
         let x1 = det3(

@@ -1,12 +1,6 @@
 use crate::plane::Plane;
 use num_traits::{PrimInt, Signed};
 
-/// point in homogenous coordinates
-/// such that classify reduces to sgn(dot(plane, point)) * sgn(w)
-///
-/// Based on:
-/// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
-/// https://arxiv.org/abs/2103.02486
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct HomPoint<F>
 where

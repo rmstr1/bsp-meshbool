@@ -1,4 +1,7 @@
 #![allow(dead_code)] //TODO: rm
+/// Based on:
+/// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
+/// https://arxiv.org/abs/2103.02486
 mod bsp_tree;
 mod convex_shape;
 mod graph_traversal;
