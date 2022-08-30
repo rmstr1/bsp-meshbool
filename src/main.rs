@@ -21,7 +21,7 @@ fn main() {
     let mut rng = thread_rng();
     let mut cs = ConvexShape::<i64>::new(50, -50);
 
-    // problematic:
+    // splitting at same point multiple times:
     // let split_plane = Plane::new_n_r0((1, 1, 1), (0, 50, 0));
     // cs = cs.split(split_plane).unwrap_back();
     // let split_plane = Plane::new_n_r0((0, 1, 1), (0, 50, 0));
@@ -31,12 +31,12 @@ fn main() {
     //let split_plane = Plane::new_n_r0((0, 1, 1), (0, 25, 0));
     //cs = cs.split(split_plane).unwrap_back();
 
-    // TODO: some faces are missing, probably where more than 4 planes intersect the same line?
+    // TODO: some faces still missing! => rework splitting at contact_points
     let r = 50.0;
-    for _ in 0..100 {
+    for _ in 0..1000 {
         let dir = Vec3::random_direction(&mut rng);
         let p = dir * r;
-        let split_plane = Plane::new_n_r0_vec3(dir * 10.0, p);
+        let split_plane = Plane::new_n_r0_vec3(dir * 1000.0, p);
         cs = cs.split(split_plane).unwrap_back();
     }
     println!("finished splittin~~~");
