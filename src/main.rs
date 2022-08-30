@@ -18,7 +18,9 @@ use crate::plane::Plane;
 fn main() {
     let cs = ConvexShape::<i64>::new(100, -50);
 
-    let split_plane = Plane::new_n_r0((1, 1, 1), (0, 50, 0));
+    let mut split_plane = Plane::new_n_r0((1, 1, 1), (0, 25, 10));
+    split_plane.translate(10, -25, -10);
+    split_plane.translate(-10, 50, 0);
     let split_result = cs.split(split_plane);
 
     let a = match split_result {

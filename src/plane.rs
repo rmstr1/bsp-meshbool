@@ -40,6 +40,11 @@ where
         Plane { a, b, c, d }
     }
 
+    pub fn translate(&mut self, x: F, y: F, z: F) {
+        let d = -(self.a * x + self.b * y + self.c * z);
+        self.d = self.d + d;
+    }
+
     pub fn linear_dependent(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> bool {
         det3(
             p.a, p.b, p.c, //
