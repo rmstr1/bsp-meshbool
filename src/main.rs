@@ -1,6 +1,5 @@
 #![allow(dead_code)] //TODO: rm
 mod bsp_tree;
-mod commutative_tuple;
 mod convex_shape;
 mod graph_traversal;
 mod hom_point;
@@ -8,6 +7,7 @@ mod indexed_tree_traversal;
 mod linalg;
 mod plane;
 mod polymesh;
+mod sorted_tuple;
 mod tree_traversal;
 mod vec3;
 
@@ -45,7 +45,7 @@ fn main() {
 
     let mut mesh = polymesh::PolyMesh::new();
     mesh.add_shape(&cs);
-    let _ = mesh.save_obj("./meshes", "test_1");
+    let _ = mesh.save_to_obj("./meshes", "test_1");
     println!("mesh saved!~~~");
 
     //let mut tree = BspTree::new();

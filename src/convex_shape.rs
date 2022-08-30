@@ -1,6 +1,6 @@
-use crate::commutative_tuple::CommutativeTuple;
 use crate::hom_point::HomPoint;
 use crate::plane::Plane;
+use crate::sorted_tuple::SortedTuple;
 use num_traits::{PrimInt, Signed};
 use std::collections::{HashMap, HashSet};
 
@@ -131,15 +131,15 @@ where
             let classify = point.classify(split_plane);
             if classify > F::zero() {
                 // point in positive half space
-                front_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.1));
-                front_edges.insert(CommutativeTuple(plane_indices.1, plane_indices.2));
-                front_edges.insert(CommutativeTuple(plane_indices.2, plane_indices.0));
+                front_edges.insert(SortedTuple::new(plane_indices.0, plane_indices.1));
+                front_edges.insert(SortedTuple::new(plane_indices.1, plane_indices.2));
+                front_edges.insert(SortedTuple::new(plane_indices.2, plane_indices.0));
                 front_points.push((point, plane_indices));
             } else if classify < F::zero() {
                 // point in negative half space
-                back_edges.insert(CommutativeTuple(plane_indices.0, plane_indices.1));
-                back_edges.insert(CommutativeTuple(plane_indices.1, plane_indices.2));
-                back_edges.insert(CommutativeTuple(plane_indices.2, plane_indices.0));
+                back_edges.insert(SortedTuple::new(plane_indices.0, plane_indices.1));
+                back_edges.insert(SortedTuple::new(plane_indices.1, plane_indices.2));
+                back_edges.insert(SortedTuple::new(plane_indices.2, plane_indices.0));
                 back_points.push((point, plane_indices));
             } else {
                 // point is element of split_plane
@@ -182,7 +182,7 @@ where
         }
 
         // add new intersection points from intersected edges
-        for &CommutativeTuple(s1_id, s2_id) in front_edges.intersection(&back_edges) {
+        for &SortedTuple(s1_id, s2_id) in front_edges.intersection(&back_edges) {
             let point = Plane::intersect(planes[&s1_id], planes[&s2_id], split_plane);
             front_points.push((point, (s1_id, s2_id, self.insertion_index)));
             back_points.push((point, (s1_id, s2_id, self.insertion_index)));
