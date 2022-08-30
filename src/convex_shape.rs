@@ -27,6 +27,27 @@ where
     Split(ConvexShape<F>, ConvexShape<F>),
 }
 
+impl<F> SplitResult<F>
+where
+    F: PrimInt + Signed,
+{
+    pub fn unwrap_front(&self) -> &ConvexShape<F> {
+        match self {
+            SplitResult::Front(sr) => sr,
+            SplitResult::Back(_) => panic![],
+            SplitResult::Split(front, _) => front,
+        }
+    }
+
+    pub fn unwrap_back(&self) -> &ConvexShape<F> {
+        match self {
+            SplitResult::Front(_) => panic![],
+            SplitResult::Back(sr) => sr,
+            SplitResult::Split(_, back) => back,
+        }
+    }
+}
+
 impl<F> ConvexShape<F>
 where
     F: PrimInt + Signed,
