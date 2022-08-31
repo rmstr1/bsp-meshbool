@@ -189,6 +189,7 @@ where
         // update child indices with index_mapping
         for node in pruned_nodes.iter_mut() {
             if let Node::Internal(node) = node {
+                // TODO: WRONG! node.front/back could be skipped index!!!!!!
                 node.front = index_mapping[&node.front];
                 node.back = index_mapping[&node.back];
             }
@@ -206,7 +207,7 @@ where
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
 
         for (index, shape) in leaf_shapes {
-            let mut pruned_tree = other.pruned_by_shape(&shape);
+            let mut pruned_tree = other.clone(); //other.pruned_by_shape(&shape); // TODO: prunec
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
@@ -262,7 +263,7 @@ where
         for (_node, shape) in self.iter_inner_leafs_with_shapes() {
             // TODO:: add only inner-outer-transition faces
             polymesh.add_shape(&shape);
-            break;
+            //break;
         }
         polymesh
     }
