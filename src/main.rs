@@ -35,7 +35,8 @@ fn main() {
         let split_plane = Plane::new_n_r0_vec3(dir * 100.0, p);
         tree_2.cut(split_plane);
     }
-    println!("tree_2 finished!~~~");
+    //println!("tree_2 finished!~~~");
+    tree_2.translate(0, 11, 0);
 
     tree_1.subtract(tree_2.clone());
     println!("subtract!~~~");

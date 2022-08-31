@@ -273,13 +273,21 @@ where
         self.intersect(cut_tree);
     }
 
+    pub fn translate(&mut self, x: F, y: F, z: F) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => node.plane.translate(x, y, z),
+                Node::Leaf(_) => (),
+            }
+        }
+    }
+
     /// negate is_inside for all leafs
     pub fn to_poly_mesh(&mut self) -> PolyMesh {
         let mut polymesh = PolyMesh::new();
         for (_node, shape) in self.iter_inner_leafs_with_shapes() {
             // TODO:: add only inner-outer-transition faces
             polymesh.add_shape(&shape);
-            //break;
         }
         polymesh
     }
