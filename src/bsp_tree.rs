@@ -76,33 +76,54 @@ where
 }
 
 #[derive(Copy, Clone, Debug)]
-pub enum ParentId {
+pub enum UpdateParent {
     None,
     Front(BspIndex),
     Back(BspIndex),
+    SingleLeafFront(BspIndex),
+    SingleLeafBack(BspIndex),
 }
 
-impl<F> Tree<(BspIndex, ParentId, ConvexShape<F>)> for BspTree<F>
+impl<F> Tree<(BspIndex, UpdateParent, ConvexShape<F>)> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
-    fn children(&self, node: &(BspIndex, ParentId, ConvexShape<F>)) -> Vec<(BspIndex, ParentId, ConvexShape<F>)> {
+    fn children(
+        &self,
+        node: &(BspIndex, UpdateParent, ConvexShape<F>),
+    ) -> Vec<(BspIndex, UpdateParent, ConvexShape<F>)> {
         fn _children<F>(
             tree: &BspTree<F>,
             check_node_id: BspIndex,
             parent_id: BspIndex,
             shape: &ConvexShape<F>,
-        ) -> Vec<(BspIndex, ParentId, ConvexShape<F>)>
+        ) -> Vec<(BspIndex, UpdateParent, ConvexShape<F>)>
         where
             F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
         {
             match tree.nodes[check_node_id] {
                 Node::Internal(internal) => match shape.split(internal.plane) {
-                    SplitResult::Front(sr) => _children(tree, internal.front, parent_id, &sr), // skip and keep parent_id
-                    SplitResult::Back(sr) => _children(tree, internal.back, parent_id, &sr), // skip and keep parent_id
+                    SplitResult::Front(shape) => {
+                        if let Node::Leaf(_) = tree.nodes[internal.front] {
+                            // the parent cut doeas not hit the shape before a leaf
+                            vec![(internal.front, UpdateParent::SingleLeafFront(parent_id), shape)]
+                        } else {
+                            // skip and keep parent_id
+                            _children(tree, internal.front, parent_id, &shape)
+                        }
+                    }
+                    SplitResult::Back(shape) => {
+                        if let Node::Leaf(_) = tree.nodes[internal.back] {
+                            // the parent cut doeas not hit the shape before a leaf
+                            vec![(internal.back, UpdateParent::SingleLeafBack(parent_id), shape)]
+                        } else {
+                            // skip and keep parent_id
+                            _children(tree, internal.back, parent_id, &shape)
+                        }
+                    }
                     SplitResult::Split(front_shape, back_shape) => vec![
-                        (internal.front, ParentId::Front(parent_id), front_shape),
-                        (internal.back, ParentId::Back(parent_id), back_shape),
+                        (internal.front, UpdateParent::Front(parent_id), front_shape),
+                        (internal.back, UpdateParent::Back(parent_id), back_shape),
                     ],
                 },
                 Node::Leaf(_) => vec![],
@@ -167,20 +188,25 @@ where
         let mut pruned_nodes = Vec::new();
         let mut index_mapping = HashMap::new();
 
-        let start_node = (0, ParentId::None, shape.clone());
-        for (new_index, (old_index, parent_id, _shape)) in self.iter_breadth_first(start_node).enumerate() {
-            pruned_nodes.push(self.nodes[old_index]);
-            index_mapping.insert(old_index, new_index);
-
-            // update parent node with new_index
-            match parent_id {
-                ParentId::Front(parent_id) => {
+        let start_node = (0, UpdateParent::None, shape.clone());
+        for (new_index, (old_index, update_parent, _shape)) in self.iter_breadth_first(start_node).enumerate() {
+            match update_parent {
+                UpdateParent::SingleLeafFront(parent_id) => pruned_nodes[index_mapping[&parent_id]] = Node::Leaf(false), // TODO: is is_inside true / false correct???
+                UpdateParent::SingleLeafBack(parent_id) => pruned_nodes[index_mapping[&parent_id]] = Node::Leaf(true), // TODO: is is_inside true / false correct???
+                UpdateParent::Front(parent_id) => {
+                    pruned_nodes.push(self.nodes[old_index]);
+                    index_mapping.insert(old_index, new_index);
                     pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().front = new_index
                 }
-                ParentId::Back(parent_id) => {
+                UpdateParent::Back(parent_id) => {
+                    pruned_nodes.push(self.nodes[old_index]);
+                    index_mapping.insert(old_index, new_index);
                     pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().back = new_index
                 }
-                ParentId::None => (),
+                UpdateParent::None => {
+                    pruned_nodes.push(self.nodes[old_index]);
+                    index_mapping.insert(old_index, new_index);
+                }
             }
         }
 
@@ -198,14 +224,9 @@ where
         for (index, shape) in leaf_shapes {
             //let mut pruned_tree = other.clone();
             let mut pruned_tree = other.pruned_by_shape(&shape);
-            let dlen = other.nodes.len() - pruned_tree.nodes.len();
-            dbg!(other.nodes.len() - pruned_tree.nodes.len());
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
-                if dlen > 2 {
-                    dbg!(&pruned_tree.nodes);
-                }
                 self.nodes[index] = pruned_tree.nodes[0]; // insert the root at current leaf location
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
