@@ -10,9 +10,9 @@ where
         BreadthFirstIterator::new(self, start_node)
     }
 
-    //fn iter_depth_first(self) -> DepthFirstIterator<Self> {
-    //    DepthFirstIterator::new(self)
-    //}
+    fn iter_depth_first(&self, start_node: TNode) -> DepthFirstIterator<'_, Self, TNode> {
+        DepthFirstIterator::new(self, start_node)
+    }
 }
 
 pub struct BreadthFirstIterator<'a, TGraph, TNode>
@@ -50,37 +50,36 @@ where
     }
 }
 
-/*
-pub struct DepthFirstIterator<TGraph>
+pub struct DepthFirstIterator<'a, TGraph, TNode>
 where
     TGraph: Tree<TNode>,
 {
-    stack: Vec<TGraph>,
+    tree: &'a TGraph,
+    stack: Vec<TNode>,
 }
 
-impl<TGraph> DepthFirstIterator<TGraph>
+impl<'a, TGraph, TNode> DepthFirstIterator<'a, TGraph, TNode>
 where
     TGraph: Tree<TNode>,
 {
-    pub fn new(start_state: TGraph) -> Self {
+    pub fn new(tree: &'a TGraph, start_state: TNode) -> Self {
         let mut stack = Vec::new();
         stack.push(start_state);
-        Self { stack }
+        Self { tree, stack }
     }
 }
 
-impl<TGraph> Iterator for DepthFirstIterator<TGraph>
+impl<'a, TGraph, TNode> Iterator for DepthFirstIterator<'a, TGraph, TNode>
 where
     TGraph: Tree<TNode>,
 {
-    type Item = TGraph;
+    type Item = TNode;
 
     fn next(&mut self) -> Option<Self::Item> {
-        while let Some(state) = self.stack.pop() {
-            self.stack.extend(state.children().into_iter());
-            return Some(state);
+        while let Some(node) = self.stack.pop() {
+            self.stack.extend(self.tree.children(&node).into_iter());
+            return Some(node);
         }
         None
     }
 }
-*/

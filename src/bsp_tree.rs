@@ -98,8 +98,8 @@ where
         {
             match tree.nodes[check_node_id] {
                 Node::Internal(internal) => match shape.split(internal.plane) {
-                    SplitResult::Front(sr) => _children(tree, internal.front, parent_id, shape), // skip and keep parent_id
-                    SplitResult::Back(sr) => _children(tree, internal.back, parent_id, shape), // skip and keep parent_id
+                    SplitResult::Front(sr) => _children(tree, internal.front, parent_id, &sr), // skip and keep parent_id
+                    SplitResult::Back(sr) => _children(tree, internal.back, parent_id, &sr), // skip and keep parent_id
                     SplitResult::Split(front_shape, back_shape) => vec![
                         (internal.front, ParentId::Front(parent_id), front_shape),
                         (internal.back, ParentId::Back(parent_id), back_shape),
@@ -198,10 +198,14 @@ where
         for (index, shape) in leaf_shapes {
             //let mut pruned_tree = other.clone();
             let mut pruned_tree = other.pruned_by_shape(&shape);
+            let dlen = other.nodes.len() - pruned_tree.nodes.len();
             dbg!(other.nodes.len() - pruned_tree.nodes.len());
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
+                if dlen > 2 {
+                    dbg!(&pruned_tree.nodes);
+                }
                 self.nodes[index] = pruned_tree.nodes[0]; // insert the root at current leaf location
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
