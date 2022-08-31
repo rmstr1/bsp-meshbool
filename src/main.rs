@@ -22,19 +22,18 @@ use rand::prelude::*;
 
 fn main() {
     let mut rng = thread_rng();
-    let mut cs = ConvexShape::<i64>::new(50, -50);
+    let mut bsp_tree = BspTree::new(50);
 
     // splitting at same point multiple times:
-    // let split_plane = Plane::new_n_r0((1, 1, 1), (0, 50, 0));
-    // cs = cs.split(split_plane).unwrap_back();
-    // let split_plane = Plane::new_n_r0((0, 1, 1), (0, 50, 0));
-    // cs = cs.split(split_plane).unwrap_back();
-    // ---
-
-    //let split_plane = Plane::new_n_r0((0, 1, 1), (0, 25, 0));
-    //cs = cs.split(split_plane).unwrap_back();
+    let split_plane = Plane::new_n_r0((1, 1, 1), (0, 50, 0));
+    bsp_tree.cut(split_plane);
+    let mesh = bsp_tree.to_poly_mesh();
+    let _ = mesh.save_to_obj("./meshes", "test_1");
+    println!("mesh saved!~~~");
 
     // TODO: some faces still missing! => rework splitting at contact_points
+    /*
+    let mut cs = ConvexShape::<i64>::new(50, -50);
     let r = 50.0;
     for _ in 0..1000 {
         let dir = Vec3::random_direction(&mut rng);
@@ -50,6 +49,8 @@ fn main() {
     mesh.add_shape(&cs);
     let _ = mesh.save_to_obj("./meshes", "test_1");
     println!("mesh saved!~~~");
+
+    */
 
     //let mut tree = BspTree::new();
     //tree.cut(Plane::new(0, 0, 1, 1));

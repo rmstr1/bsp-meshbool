@@ -1,7 +1,8 @@
 use crate::convex_shape::{ConvexShape, SplitResult};
 use crate::indexed_tree_traversal::Tree;
 use crate::plane::Plane;
-use num_traits::{PrimInt, Signed};
+use crate::polymesh::PolyMesh;
+use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::HashMap;
 
 type BspIndex = usize;
@@ -9,7 +10,7 @@ type BspIndex = usize;
 #[derive(Copy, Clone, Debug)]
 pub enum Node<F>
 where
-    F: PrimInt + Signed + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     Internal(Internal<F>),
     Leaf(bool),
@@ -18,7 +19,7 @@ where
 #[derive(Copy, Clone, Debug)]
 pub struct Internal<F>
 where
-    F: PrimInt + Signed + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     plane: Plane<F>,
     front: BspIndex,
@@ -28,7 +29,7 @@ where
 #[derive(Clone, Debug)]
 pub struct BspTree<F>
 where
-    F: PrimInt + Signed + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     nodes: Vec<Node<F>>,
     base_shape: ConvexShape<F>,
@@ -36,7 +37,7 @@ where
 
 impl<F> Tree<BspIndex> for BspTree<F>
 where
-    F: PrimInt + Signed + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     fn children(&self, index: &BspIndex) -> Vec<BspIndex> {
         match self.nodes[*index] {
@@ -48,7 +49,7 @@ where
 
 impl<F> Tree<(BspIndex, ConvexShape<F>)> for BspTree<F>
 where
-    F: PrimInt + Signed + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     fn children(&self, node: &(BspIndex, ConvexShape<F>)) -> Vec<(BspIndex, ConvexShape<F>)> {
         match self.nodes[node.0] {
@@ -65,7 +66,7 @@ where
 #[derive(Clone, Debug)]
 pub struct ExtendedNode<F>
 where
-    F: PrimInt + Signed + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     id: BspIndex,
     parent_id: Option<BspIndex>,
@@ -75,7 +76,7 @@ where
 
 impl<F> ExtendedNode<F>
 where
-    F: PrimInt + Signed + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     pub fn new(id: BspIndex, parent_id: Option<BspIndex>, front_node: bool, shape: ConvexShape<F>) -> ExtendedNode<F> {
         ExtendedNode {
@@ -97,7 +98,7 @@ where
 
 impl<F> Tree<ExtendedNode<F>> for BspTree<F>
 where
-    F: PrimInt + Signed + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     fn children(&self, node: &ExtendedNode<F>) -> Vec<ExtendedNode<F>> {
         fn _children<F>(
@@ -107,7 +108,7 @@ where
             parent_id: usize,
         ) -> Vec<ExtendedNode<F>>
         where
-            F: PrimInt + Signed + core::fmt::Debug,
+            F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
         {
             match tree.nodes[check_node_id] {
                 Node::Internal(internal) => match shape.split(internal.plane) {
@@ -127,11 +128,11 @@ where
 
 impl<F> BspTree<F>
 where
-    F: PrimInt + Signed + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
-    pub fn new(bb_diameter: F) -> BspTree<F> {
+    pub fn new(r_bounding_box: F) -> BspTree<F> {
         BspTree {
-            base_shape: ConvexShape::new(bb_diameter, -bb_diameter / (F::one() + F::one())),
+            base_shape: ConvexShape::new(r_bounding_box, -r_bounding_box),
             nodes: vec![Node::Leaf(true)],
         }
     }
@@ -238,5 +239,28 @@ where
                 Node::Internal(_) => (),
             };
         }
+    }
+
+    pub fn cut(&mut self, cut_plane: Plane<F>) {
+        let mut cut_tree = BspTree::<F>::new(F::one());
+        cut_tree.nodes = vec![
+            Node::Internal(Internal {
+                plane: cut_plane,
+                front: 1,
+                back: 2,
+            }),
+            Node::Leaf(false),
+            Node::Leaf(true),
+        ];
+        self.intersect(cut_tree);
+    }
+
+    /// negate is_inside for all leafs
+    pub fn to_poly_mesh(&mut self) -> PolyMesh {
+        let mut polymesh = PolyMesh::new();
+        for (_node, shape) in self.iter_inner_leafs_with_shapes() {
+            polymesh.add_shape(&shape);
+        }
+        polymesh
     }
 }
