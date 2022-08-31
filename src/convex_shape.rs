@@ -159,9 +159,10 @@ where
         let mut planes = self.planes.clone();
         planes.insert(self.insertion_index, split_plane);
 
-        // for contact_points we can use any one edge, and add the already calculated point,
+        // for contact_points we add all intersections,
         // but it is possible that the three planes intersect in a line so we need to check one edge for linear dependence first
         // TODO: use a different edge in front and back; from a plane that is part of the front/back shape (maybe needd to do this after pruning planes???)
+        // TODO: rework this to produce less points?
         for (point, plane_indices) in contact_points {
             if !Plane::linear_dependent(split_plane, planes[&plane_indices.0], planes[&plane_indices.1]) {
                 front_points.push((point, (plane_indices.0, plane_indices.1, self.insertion_index)));
@@ -171,12 +172,10 @@ where
                 front_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
                 back_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
             }
-            //if !Plane::linear_dependent(split_plane, planes[&plane_indices.2], planes[&plane_indices.0]) {
-            //    front_points.push((point, (plane_indices.2, plane_indices.0, self.insertion_index)));
-            //    back_points.push((point, (plane_indices.2, plane_indices.0, self.insertion_index)));
-            //}
-            // points are inserted twice ince they have 4 planes bordering them
-            // TODO: handle a duplicated point being cut exactly again???
+            if !Plane::linear_dependent(split_plane, planes[&plane_indices.2], planes[&plane_indices.0]) {
+                front_points.push((point, (plane_indices.2, plane_indices.0, self.insertion_index)));
+                back_points.push((point, (plane_indices.2, plane_indices.0, self.insertion_index)));
+            }
             front_points.push((point, plane_indices));
             back_points.push((point, plane_indices));
         }

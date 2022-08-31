@@ -26,6 +26,18 @@ where
     back: BspIndex,
 }
 
+impl<F> Node<F>
+where
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+{
+    pub fn unwrap_internal_mut(&mut self) -> &mut Internal<F> {
+        match self {
+            Node::Internal(node) => node,
+            _ => panic!(),
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct BspTree<F>
 where
@@ -63,8 +75,7 @@ where
     }
 }
 
-/*
-#[derive(Clone, Debug)]
+/*#[derive(Clone, Debug)]
 pub struct ExtendedNode<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
@@ -127,6 +138,43 @@ where
     }
 }*/
 
+#[derive(Copy, Clone, Debug)]
+pub enum ParentId {
+    None,
+    Front(BspIndex),
+    Back(BspIndex),
+}
+
+impl<F> Tree<(BspIndex, ParentId, ConvexShape<F>)> for BspTree<F>
+where
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+{
+    fn children(&self, node: &(BspIndex, ParentId, ConvexShape<F>)) -> Vec<(BspIndex, ParentId, ConvexShape<F>)> {
+        fn _children<F>(
+            tree: &BspTree<F>,
+            check_node_id: BspIndex,
+            parent_id: BspIndex,
+            shape: &ConvexShape<F>,
+        ) -> Vec<(BspIndex, ParentId, ConvexShape<F>)>
+        where
+            F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+        {
+            match tree.nodes[check_node_id] {
+                Node::Internal(internal) => match shape.split(internal.plane) {
+                    SplitResult::Front(sr) => _children(tree, internal.front, parent_id, shape), // skip and keep parent_id
+                    SplitResult::Back(sr) => _children(tree, internal.back, parent_id, shape), // skip and keep parent_id
+                    SplitResult::Split(front_shape, back_shape) => vec![
+                        (internal.front, ParentId::Front(parent_id), front_shape),
+                        (internal.back, ParentId::Back(parent_id), back_shape),
+                    ],
+                },
+                Node::Leaf(_) => vec![],
+            }
+        }
+        _children(self, node.0, node.0, &node.2)
+    }
+}
+
 impl<F> BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
@@ -179,19 +227,23 @@ where
     /// prunes all planes not intersecting shape
     fn pruned_by_shape(&self, shape: &ConvexShape<F>) -> BspTree<F> {
         // prune nodes into pruned_nodes and collect index change into index_mapping
-        let start_node = (0, shape.clone());
-        let (mut pruned_nodes, index_mapping): (Vec<_>, HashMap<_, _>) = self
-            .iter_breadth_first(start_node)
-            .enumerate()
-            .map(|(new_index, (old_index, _shape))| (self.nodes[old_index], (old_index, new_index)))
-            .unzip();
+        let mut pruned_nodes = Vec::new();
+        let mut index_mapping = HashMap::new();
 
-        // update child indices with index_mapping
-        for node in pruned_nodes.iter_mut() {
-            if let Node::Internal(node) = node {
-                // TODO: WRONG! node.front/back could be skipped index!!!!!!
-                node.front = index_mapping[&node.front];
-                node.back = index_mapping[&node.back];
+        let start_node = (0, ParentId::None, shape.clone());
+        for (new_index, (old_index, parent_id, _shape)) in self.iter_breadth_first(start_node).enumerate() {
+            pruned_nodes.push(self.nodes[old_index]);
+            index_mapping.insert(old_index, new_index);
+
+            // update parent node with new_index
+            match parent_id {
+                ParentId::Front(parent_id) => {
+                    pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().front = new_index
+                }
+                ParentId::Back(parent_id) => {
+                    pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().back = new_index
+                }
+                ParentId::None => (),
             }
         }
 
@@ -207,7 +259,9 @@ where
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
 
         for (index, shape) in leaf_shapes {
-            let mut pruned_tree = other.clone(); //other.pruned_by_shape(&shape); // TODO: prunec
+            //let mut pruned_tree = other.clone();
+            let mut pruned_tree = other.pruned_by_shape(&shape);
+            dbg!(other.nodes.len() - pruned_tree.nodes.len());
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
