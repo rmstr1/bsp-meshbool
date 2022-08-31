@@ -75,69 +75,6 @@ where
     }
 }
 
-/*#[derive(Clone, Debug)]
-pub struct ExtendedNode<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
-{
-    id: BspIndex,
-    parent_id: Option<BspIndex>,
-    front_node: bool,
-    shape: ConvexShape<F>,
-}
-
-impl<F> ExtendedNode<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
-{
-    pub fn new(id: BspIndex, parent_id: Option<BspIndex>, front_node: bool, shape: ConvexShape<F>) -> ExtendedNode<F> {
-        ExtendedNode {
-            id,
-            parent_id,
-            front_node,
-            shape,
-        }
-    }
-
-    pub fn front(id: BspIndex, parent_id: Option<BspIndex>, shape: ConvexShape<F>) -> ExtendedNode<F> {
-        ExtendedNode::new(id, parent_id, true, shape)
-    }
-
-    pub fn back(id: BspIndex, parent_id: Option<BspIndex>, shape: ConvexShape<F>) -> ExtendedNode<F> {
-        ExtendedNode::new(id, parent_id, false, shape)
-    }
-}
-
-impl<F> Tree<ExtendedNode<F>> for BspTree<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
-{
-    fn children(&self, node: &ExtendedNode<F>) -> Vec<ExtendedNode<F>> {
-        fn _children<F>(
-            tree: &BspTree<F>,
-            shape: &ConvexShape<F>,
-            check_node_id: usize,
-            parent_id: usize,
-        ) -> Vec<ExtendedNode<F>>
-        where
-            F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
-        {
-            match tree.nodes[check_node_id] {
-                Node::Internal(internal) => match shape.split(internal.plane) {
-                    SplitResult::Front(sr) => _children(tree, &sr, internal.front, parent_id), // skip and keep parent_id
-                    SplitResult::Back(sr) => _children(tree, &sr, internal.back, parent_id), // skip and keep parent_id
-                    SplitResult::Split(front_shape, back_shape) => vec![
-                        ExtendedNode::front(internal.front, Some(parent_id), front_shape),
-                        ExtendedNode::back(internal.back, Some(parent_id), back_shape),
-                    ],
-                },
-                Node::Leaf(_) => vec![],
-            }
-        }
-        _children(self, &node.shape, node.id, node.id)
-    }
-}*/
-
 #[derive(Copy, Clone, Debug)]
 pub enum ParentId {
     None,
