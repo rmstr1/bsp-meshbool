@@ -76,6 +76,55 @@ where
 }
 
 #[derive(Copy, Clone, Debug)]
+pub enum BackFace {
+    None,
+    In,
+    Out,
+    Internal,
+}
+
+impl BackFace {
+    pub fn from_node<F>(node: &Node<F>) -> BackFace
+    where
+        F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    {
+        match node {
+            Node::Internal(_) => BackFace::Internal,
+            Node::Leaf(is_inside) => {
+                if *is_inside {
+                    BackFace::In
+                } else {
+                    BackFace::Out
+                }
+            }
+        }
+    }
+}
+
+impl<F> Tree<(BspIndex, BackFace, ConvexShape<F>)> for BspTree<F>
+where
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+{
+    fn children(&self, node: &(BspIndex, BackFace, ConvexShape<F>)) -> Vec<(BspIndex, BackFace, ConvexShape<F>)> {
+        match self.nodes[node.0] {
+            Node::Internal(internal) => match node.2.split(internal.plane) {
+                SplitResult::Front(sr) => {
+                    self.children(&(internal.front, BackFace::from_node(&self.nodes[internal.back]), sr))
+                } // recursively skip skip non-cutting nodes
+                SplitResult::Back(sr) => {
+                    self.children(&(internal.back, BackFace::from_node(&self.nodes[internal.front]), sr))
+                } // recursively skip skip non-cutting nodes
+                SplitResult::Split(front, back) => vec![
+                    (internal.front, BackFace::from_node(&self.nodes[internal.back]), front),
+                    (internal.back, BackFace::from_node(&self.nodes[internal.front]), back),
+                ],
+            },
+            Node::Leaf(_) => vec![],
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug)]
 pub enum UpdateParent {
     None,
     Front(BspIndex),
