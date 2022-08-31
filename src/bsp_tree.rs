@@ -105,7 +105,7 @@ where
                 Node::Internal(internal) => match shape.split(internal.plane) {
                     SplitResult::Front(shape) => {
                         if let Node::Leaf(_) = tree.nodes[internal.front] {
-                            // the parent cut doeas not hit the shape before a leaf
+                            // no cut starting from the parentid node has hit the shape -> therefore change the parent_id node to a leaf.
                             vec![(internal.front, UpdateParent::SingleLeafFront(parent_id), shape)]
                         } else {
                             // skip and keep parent_id
@@ -114,7 +114,7 @@ where
                     }
                     SplitResult::Back(shape) => {
                         if let Node::Leaf(_) = tree.nodes[internal.back] {
-                            // the parent cut doeas not hit the shape before a leaf
+                            // no cut starting from the parentid node has hit the shape -> therefore change the parent_id node to a leaf.
                             vec![(internal.back, UpdateParent::SingleLeafBack(parent_id), shape)]
                         } else {
                             // skip and keep parent_id
