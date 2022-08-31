@@ -22,14 +22,31 @@ use rand::prelude::*;
 
 fn main() {
     let mut rng = thread_rng();
-    let mut bsp_tree = BspTree::new(50);
 
-    // splitting at same point multiple times:
-    let split_plane = Plane::new_n_r0((1, 1, 1), (0, 50, 0));
-    bsp_tree.cut(split_plane);
-    let mesh = bsp_tree.to_poly_mesh();
-    let _ = mesh.save_to_obj("./meshes", "test_1");
+    let mut tree_1 = BspTree::new(50);
+    //let split_plane = Plane::new_n_r0((1, 1, 1), (0, 25, 0));
+    //tree_1.cut(split_plane);
+    //let split_plane = Plane::new_n_r0((0, 1, 1), (0, 25, 0));
+    //tree_1.cut(split_plane);
+
+    //let mut tree_2 = BspTree::new(50);
+    let r = 50.0;
+    for _ in 0..3 {
+        let dir = Vec3::random_direction(&mut rng);
+        let p = dir * r;
+        let split_plane = Plane::new_n_r0_vec3(dir * 1000.0, p);
+        tree_1.cut(split_plane);
+    }
+
+    //tree_1.subtract(tree_2.clone());
+
+    let mesh_1 = tree_1.to_poly_mesh();
+    let _ = mesh_1.save_to_obj("./meshes", "tree_1");
     println!("mesh saved!~~~");
+
+    /*let mesh_2 = tree_2.to_poly_mesh();
+    let _ = mesh_2.save_to_obj("./meshes", "tree_2");
+    println!("mesh saved!~~~");*/
 
     // TODO: some faces still missing! => rework splitting at contact_points
     /*
@@ -41,6 +58,7 @@ fn main() {
         let split_plane = Plane::new_n_r0_vec3(dir * 1000.0, p);
         cs = cs.split(split_plane).unwrap_back();
     }
+
     println!("finished splittin~~~");
     dbg!(cs.n_points());
     dbg!(cs.n_planes());

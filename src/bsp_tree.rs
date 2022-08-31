@@ -35,7 +35,7 @@ where
     base_shape: ConvexShape<F>,
 }
 
-impl<F> Tree<BspIndex> for BspTree<F>
+/*impl<F> Tree<BspIndex> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
@@ -45,7 +45,7 @@ where
             Node::Leaf(_) => vec![],
         }
     }
-}
+}*/
 
 impl<F> Tree<(BspIndex, ConvexShape<F>)> for BspTree<F>
 where
@@ -63,6 +63,7 @@ where
     }
 }
 
+/*
 #[derive(Clone, Debug)]
 pub struct ExtendedNode<F>
 where
@@ -124,7 +125,7 @@ where
         }
         _children(self, &node.shape, node.id, node.id)
     }
-}
+}*/
 
 impl<F> BspTree<F>
 where
@@ -176,7 +177,7 @@ where
     }
 
     /// prunes all planes not intersecting shape
-    fn pruned_by_shape(&self, shape: ConvexShape<F>) -> BspTree<F> {
+    fn pruned_by_shape(&self, shape: &ConvexShape<F>) -> BspTree<F> {
         // prune nodes into pruned_nodes and collect index change into index_mapping
         let start_node = (0, shape.clone());
         let (mut pruned_nodes, index_mapping): (Vec<_>, HashMap<_, _>) = self
@@ -195,7 +196,7 @@ where
 
         BspTree {
             nodes: pruned_nodes,
-            base_shape: shape,
+            base_shape: shape.clone(),
         }
     }
 
@@ -205,7 +206,7 @@ where
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
 
         for (index, shape) in leaf_shapes {
-            let mut pruned_tree = other.pruned_by_shape(shape);
+            let mut pruned_tree = other.pruned_by_shape(&shape);
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
@@ -259,7 +260,9 @@ where
     pub fn to_poly_mesh(&mut self) -> PolyMesh {
         let mut polymesh = PolyMesh::new();
         for (_node, shape) in self.iter_inner_leafs_with_shapes() {
+            // TODO:: add only inner-outer-transition faces
             polymesh.add_shape(&shape);
+            break;
         }
         polymesh
     }
