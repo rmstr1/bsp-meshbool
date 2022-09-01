@@ -31,7 +31,7 @@ fn main() {
     tree_1.cut(split_plane);
 
     // tree 2
-    let mut tree_2 = BspTree::<i128>::new(100);
+    let mut tree_2 = BspTree::<i128>::new(50);
     let r = 40.0;
     for _ in 0..200 {
         let dir = Vec3::random_direction(&mut rng);
@@ -42,10 +42,10 @@ fn main() {
     println!("tree_2 finished!~~~");
 
     let mut tree_1 = tree_2.clone();
-    tree_1.translate(0, 40, 0);
+    tree_1.translate(0, 30, 0);
 
     // === boolean operations
-    //tree_1.negate();
+    // tree_1.negate();
     tree_1.union(tree_2.clone());
 
     // TODO: ops on negated tree dont work properly

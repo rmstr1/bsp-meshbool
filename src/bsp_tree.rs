@@ -36,6 +36,20 @@ where
             _ => panic!(),
         }
     }
+
+    pub fn is_leaf_inside(&self) -> bool {
+        match self {
+            Node::Leaf(is_inside) => *is_inside,
+            _ => false,
+        }
+    }
+
+    pub fn is_leaf_outside(&self) -> bool {
+        match self {
+            Node::Leaf(is_inside) => !is_inside,
+            _ => false,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -309,10 +323,17 @@ where
             }
         }
 
-        let tree = BspTree {
+        let mut tree = BspTree {
             nodes: pruned_nodes,
             bounding_shape: shape.clone(),
         };
+
+        let prune_diff = self.nodes.len() - tree.nodes.len();
+        dbg!(prune_diff);
+        tree.merge_suboptimal_nodes();
+        if prune_diff > 0 {
+            tree = tree.pruned_by_shape(shape);
+        }
 
         tree
     }
@@ -329,6 +350,10 @@ where
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
+        dbg!("++++++++++++++");
+        self.merge_suboptimal_nodes();
+        *self = self.pruned_by_shape(&self.bounding_shape);
+        //self.
     }
 
     /// !(!self & !other)
@@ -422,13 +447,18 @@ where
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, true);
                     }
                 } else {
-                    if is_inside && self.all_leafs_outside(sibling_mapping[&plane_id]) {
+                    if is_inside && self.nodes[sibling_mapping[&plane_id]].is_leaf_outside() {
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                    } else if !is_inside && self.all_leafs_inside(sibling_mapping[&plane_id]) {
+                    } else if (!is_inside) && self.nodes[sibling_mapping[&plane_id]].is_leaf_inside() {
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
-                    } else {
-                        // dont add face
                     }
+
+                    //if is_inside && self.all_leafs_outside(sibling_mapping[&plane_id]) {
+                    //    polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
+                    //} else if (!is_inside) && self.all_leafs_inside(sibling_mapping[&plane_id]) {
+                    //    polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
+                    //}
+
                     //match (this_node, self.nodes[sibling_mapping[&plane_id]]) {
                     //    (Node::Leaf(true), Node::Leaf(false)) => {
                     //        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
