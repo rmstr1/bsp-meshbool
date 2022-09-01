@@ -76,10 +76,11 @@ where
     type Item = TNode;
 
     fn next(&mut self) -> Option<Self::Item> {
-        while let Some(node) = self.stack.pop() {
+        if let Some(node) = self.stack.pop() {
             self.stack.extend(self.tree.children(&node).into_iter());
-            return Some(node);
+            Some(node)
+        } else {
+            None
         }
-        None
     }
 }
