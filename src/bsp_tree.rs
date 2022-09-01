@@ -211,7 +211,7 @@ where
 
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
-        self.iter_breadth_first(start_node).filter(|(index, _shape)| {
+        self.iter_depth_first(start_node).filter(|(index, _shape)| {
             if let Node::Leaf(true) = self.nodes[*index] {
                 true
             } else {
@@ -224,7 +224,7 @@ where
         &self,
     ) -> impl Iterator<Item = (bool, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> + '_ {
         let start_node = (0, HashMap::new(), self.bounding_shape.clone());
-        self.iter_breadth_first(start_node)
+        self.iter_depth_first(start_node)
             .filter_map(|(index, sibling_mapping, shape)| {
                 if let Node::Leaf(is_inside) = self.nodes[index] {
                     Some((is_inside, sibling_mapping, shape))
@@ -236,7 +236,7 @@ where
 
     fn all_leafs_in_out(&self, index: BspIndex, inside: bool) -> bool {
         let start_node = index;
-        self.iter_breadth_first(start_node)
+        self.iter_depth_first(start_node)
             .filter_map(|index| {
                 if let Node::Leaf(is_inside) = self.nodes[index] {
                     Some(is_inside)
@@ -275,7 +275,7 @@ where
 
         let start_node = (0, UpdateParent::None, shape.clone());
         let mut new_index = 0;
-        for (old_index, update_parent, _shape) in self.iter_breadth_first(start_node) {
+        for (old_index, update_parent, _shape) in self.iter_depth_first(start_node) {
             match update_parent {
                 UpdateParent::None => {
                     index_mapping.insert(old_index, new_index);
