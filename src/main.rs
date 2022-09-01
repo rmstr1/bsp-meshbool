@@ -26,7 +26,9 @@ fn main() {
     let mut tree_1 = BspTree::<i128>::new(50);
     let split_plane = Plane::new_n_r0((1, 1, 1), (0, 0, 0));
     tree_1.cut(split_plane);
-    let split_plane = Plane::new_n_r0((1, 0, 0), (20, 0, 0));
+    let split_plane = Plane::new_n_r0((1, 0, 0), (0, 0, 0)); // TODO: usually? problematic!!
+
+    //let split_plane = Plane::new_n_r0((1, 0, 0), (20, 0, 0)); // TODO: sometimes? problematic
     tree_1.cut(split_plane);
 
     let mut tree_2 = BspTree::<i128>::new(50);
