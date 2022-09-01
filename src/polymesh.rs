@@ -23,35 +23,12 @@ impl PolyMesh {
         }
     }
 
-    pub fn add_shape<F>(&mut self, shape: &ConvexShape<F>)
+    pub fn add_shape_old<F>(&mut self, shape: &ConvexShape<F>)
     where
         F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
     {
-        let mut planes = HashMap::new();
-
-        for (point, point_planes) in shape.points().iter() {
-            planes
-                .entry(point_planes.0)
-                .and_modify(|points: &mut Vec<_>| points.push(*point))
-                .or_insert(vec![*point]);
-            planes
-                .entry(point_planes.1)
-                .and_modify(|points: &mut Vec<_>| points.push(*point))
-                .or_insert(vec![*point]);
-            planes
-                .entry(point_planes.2)
-                .and_modify(|points: &mut Vec<_>| points.push(*point))
-                .or_insert(vec![*point]);
-        }
-
-        let shape_center: Vec3<f64> = shape
-            .points()
-            .iter()
-            .map(|(pt, _)| Vec3::new(pt.x.as_(), pt.y.as_(), pt.z.as_()) / pt.w.as_())
-            .fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + v)
-            / shape.points().len().as_();
-
-        for (plane_id, points) in planes.into_iter() {
+        let shape_center = shape.calc_center_f64();
+        for (plane_id, points) in shape.get_faces() {
             self.add_face(*shape.plane(plane_id), points, shape_center);
         }
     }

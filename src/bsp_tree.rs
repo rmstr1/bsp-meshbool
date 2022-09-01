@@ -1,4 +1,4 @@
-use crate::convex_shape::{ConvexShape, SplitResult};
+use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
 use crate::indexed_tree_traversal::Tree;
 use crate::plane::Plane;
 use crate::polymesh::PolyMesh;
@@ -75,49 +75,33 @@ where
     }
 }
 
-#[derive(Copy, Clone, Debug)]
-pub enum BackFace {
-    None,
-    In,
-    Out,
-    Internal,
-}
-
-impl BackFace {
-    pub fn from_node<F>(node: &Node<F>) -> BackFace
-    where
-        F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
-    {
-        match node {
-            Node::Internal(_) => BackFace::Internal,
-            Node::Leaf(is_inside) => {
-                if *is_inside {
-                    BackFace::In
-                } else {
-                    BackFace::Out
-                }
-            }
-        }
-    }
-}
-
-impl<F> Tree<(BspIndex, BackFace, ConvexShape<F>)> for BspTree<F>
+// TODO: add backface to each plane!!!
+impl<F> Tree<(BspIndex, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
-    fn children(&self, node: &(BspIndex, BackFace, ConvexShape<F>)) -> Vec<(BspIndex, BackFace, ConvexShape<F>)> {
-        match self.nodes[node.0] {
-            Node::Internal(internal) => match node.2.split(internal.plane) {
-                SplitResult::Front(sr) => {
-                    self.children(&(internal.front, BackFace::from_node(&self.nodes[internal.back]), sr))
-                } // recursively skip skip non-cutting nodes
-                SplitResult::Back(sr) => {
-                    self.children(&(internal.back, BackFace::from_node(&self.nodes[internal.front]), sr))
-                } // recursively skip skip non-cutting nodes
-                SplitResult::Split(front, back) => vec![
-                    (internal.front, BackFace::from_node(&self.nodes[internal.back]), front),
-                    (internal.back, BackFace::from_node(&self.nodes[internal.front]), back),
-                ],
+    fn children(
+        &self,
+        node: &(BspIndex, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>),
+    ) -> Vec<(BspIndex, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> {
+        let (node_id, sibling_mapping, shape) = node;
+        match self.nodes[*node_id] {
+            Node::Internal(internal) => match shape.split(internal.plane) {
+                SplitResult::Front(sr) => self.children(&(internal.front, sibling_mapping.clone(), sr)), // recursively skip non-cutting nodes
+                SplitResult::Back(sr) => self.children(&(internal.back, sibling_mapping.clone(), sr)), // recursively skip non-cutting nodes
+                SplitResult::Split(front, back) => {
+                    let plane_id = shape.last_inserted_plane_index();
+                    let mut front_sibling_mapping = sibling_mapping.clone();
+                    front_sibling_mapping.insert(plane_id, internal.back);
+
+                    let mut back_sibling_mapping = sibling_mapping.clone();
+                    back_sibling_mapping.insert(plane_id, internal.front);
+
+                    vec![
+                        (internal.front, front_sibling_mapping, front),
+                        (internal.back, back_sibling_mapping, back),
+                    ]
+                }
             },
             Node::Leaf(_) => vec![],
         }
@@ -208,15 +192,18 @@ where
         })
     }
 
-    pub fn get_inner_leaf_node_indices(&mut self) -> Vec<BspIndex> {
-        self.nodes
-            .iter()
-            .enumerate()
-            .filter_map(|(index, node)| match node {
-                Node::Leaf(is_inside) if *is_inside => Some(index),
-                _ => None,
+    pub fn iter_leafs_with_sibling_mapping_and_shapes(
+        &self,
+    ) -> impl Iterator<Item = (BspIndex, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> + '_ {
+        let start_node = (0, HashMap::new(), self.base_shape.clone());
+        self.iter_breadth_first(start_node)
+            .filter(|(index, _sibling_mapping, _shape)| {
+                if let Node::Leaf(_) = self.nodes[*index] {
+                    true
+                } else {
+                    false
+                }
             })
-            .collect()
     }
 
     fn increase_root_index(&mut self, root_index: usize) {
@@ -331,12 +318,37 @@ where
         }
     }
 
-    /// negate is_inside for all leafs
+    pub fn to_poly_mesh_old(&mut self) -> PolyMesh {
+        let mut polymesh = PolyMesh::new();
+        for (_node_id, shape) in self.iter_inner_leafs_with_shapes() {
+            // TODO:: add only inner-outer-transition faces
+            polymesh.add_shape_old(&shape);
+        }
+        polymesh
+    }
+
     pub fn to_poly_mesh(&mut self) -> PolyMesh {
         let mut polymesh = PolyMesh::new();
-        for (_node, shape) in self.iter_inner_leafs_with_shapes() {
-            // TODO:: add only inner-outer-transition faces
-            polymesh.add_shape(&shape);
+        for (node_id, sibling_mapping, shape) in self.iter_leafs_with_sibling_mapping_and_shapes() {
+            let shape_center = shape.calc_center_f64();
+            for (plane_id, points) in shape.get_faces() {
+                // only add nodes in out/in transition to mesh
+                if sibling_mapping.get(&plane_id).is_none() {
+                    dbg!(&sibling_mapping);
+                    dbg!(&plane_id);
+                    dbg!(node_id);
+                    continue;
+                }
+                match (self.nodes[node_id], self.nodes[sibling_mapping[&plane_id]]) {
+                    (Node::Leaf(true), Node::Leaf(false)) => {
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center)
+                    }
+                    (Node::Leaf(false), Node::Leaf(true)) => {
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center)
+                    }
+                    _ => (),
+                }
+            }
         }
         polymesh
     }

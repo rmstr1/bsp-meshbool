@@ -1,10 +1,11 @@
 use crate::hom_point::HomPoint;
 use crate::plane::Plane;
 use crate::sorted_tuple::SortedTuple;
-use num_traits::{PrimInt, Signed};
+use crate::vec3::Vec3;
+use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::{HashMap, HashSet};
 
-type PlaneIndex = usize;
+pub type PlaneIndex = usize;
 type PointEntry<F> = (HomPoint<F>, (PlaneIndex, PlaneIndex, PlaneIndex));
 
 #[derive(Clone, Debug, Default)]
@@ -50,7 +51,7 @@ where
 
 impl<F> ConvexShape<F>
 where
-    F: PrimInt + Signed + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     pub fn new(r: F, z_offset: F) -> ConvexShape<F> {
         let o = F::zero();
@@ -115,6 +116,10 @@ where
 
     pub fn plane(&self, index: PlaneIndex) -> &Plane<F> {
         &self.planes[&index]
+    }
+
+    pub fn last_inserted_plane_index(&self) -> PlaneIndex {
+        self.insertion_index.checked_sub(1).unwrap()
     }
 
     /// splits self by split_plane into (Option<front>, Option<back>)
@@ -206,5 +211,32 @@ where
             .flat_map(|(_, (s1_id, s2_id, s3_id))| [s1_id, s2_id, s3_id])
             .collect();
         self.planes.retain(|k, _| keep_indices.contains(k));
+    }
+
+    pub fn get_faces(&self) -> HashMap<PlaneIndex, Vec<HomPoint<F>>> {
+        let mut faces = HashMap::new();
+        for (point, point_planes) in self.points().iter() {
+            faces
+                .entry(point_planes.0)
+                .and_modify(|points: &mut Vec<_>| points.push(*point))
+                .or_insert(vec![*point]);
+            faces
+                .entry(point_planes.1)
+                .and_modify(|points: &mut Vec<_>| points.push(*point))
+                .or_insert(vec![*point]);
+            faces
+                .entry(point_planes.2)
+                .and_modify(|points: &mut Vec<_>| points.push(*point))
+                .or_insert(vec![*point]);
+        }
+        faces
+    }
+
+    pub fn calc_center_f64(&self) -> Vec3<f64> {
+        self.points()
+            .iter()
+            .map(|(pt, _)| Vec3::new(pt.x.as_(), pt.y.as_(), pt.z.as_()) / pt.w.as_())
+            .fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + v)
+            / self.points().len().as_()
     }
 }
