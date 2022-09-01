@@ -33,31 +33,38 @@ fn main() {
     tree_1.cut(split_plane);
 
     let mut tree_2 = BspTree::<i128>::new(50);
-    let r = 40.0;
+
+    let split_plane = Plane::new(101, 235, 966, -52000);
+    tree_2.cut(split_plane);
+
+    let r = 52.0;
     for _ in 0..100 {
         let dir = Vec3::random_direction(&mut rng);
         let p = dir * r;
         let split_plane = Plane::new_n_r0_vec3(dir * 100.0, p);
         tree_2.cut(split_plane);
     }
-    //println!("tree_2 finished!~~~");
-    tree_2.translate(0, 10, 0);
+    println!("tree_2 finished!~~~");
+    //tree_2.translate(0, 10, 0);
+    dbg!(tree_2.size());
 
     tree_1.subtract(tree_2.clone());
     println!("subtract!~~~");
-
+    dbg!(tree_1.size());
+    //
     let mesh_1 = tree_1.to_poly_mesh();
     let _ = mesh_1.save_to_obj("./meshes", "tree_1");
     println!("mesh_1 saved!~~~");
-
+    //
     tree_1.merge_suboptimal_nodes();
     let mesh_1_msn = tree_1.to_poly_mesh();
     let _ = mesh_1_msn.save_to_obj("./meshes", "tree_1_msn");
     println!("mesh_1_msn saved!~~~");
 
-    let split_plane = Plane::new_n_r0((1, 0, 0), (0, 0, 0)); // TODO: sometimes? problematic
-    tree_2.cut(split_plane);
+    //let split_plane = Plane::new_n_r0((1, 0, 0), (0, 0, 0)); // TODO: sometimes? problematic
+    //tree_2.cut(split_plane);
 
+    tree_2.merge_suboptimal_nodes();
     let mesh_2 = tree_2.to_poly_mesh();
     let _ = mesh_2.save_to_obj("./meshes", "tree_2");
     println!("mesh_2 saved!~~~");

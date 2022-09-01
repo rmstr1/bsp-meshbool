@@ -47,18 +47,6 @@ where
     bounding_shape: ConvexShape<F>,
 }
 
-/*impl<F> Tree<BspIndex> for BspTree<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
-{
-    fn children(&self, index: &BspIndex) -> Vec<BspIndex> {
-        match self.nodes[*index] {
-            Node::Internal(internal) => vec![internal.front, internal.back],
-            Node::Leaf(_) => vec![],
-        }
-    }
-}*/
-
 impl<F> Tree<(BspIndex, ConvexShape<F>)> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
@@ -66,8 +54,8 @@ where
     fn children(&self, node: &(BspIndex, ConvexShape<F>)) -> Vec<(BspIndex, ConvexShape<F>)> {
         match self.nodes[node.0] {
             Node::Internal(internal) => match node.1.split(internal.plane) {
-                SplitResult::Front(sr) => self.children(&(internal.front, sr)), // recursively skip skip non-cutting nodes
-                SplitResult::Back(sr) => self.children(&(internal.back, sr)), // recursively skip skip non-cutting nodes
+                SplitResult::Front(sr) => vec![(internal.front, sr)],
+                SplitResult::Back(sr) => vec![(internal.back, sr)],
                 SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
             },
             Node::Leaf(_) => vec![],
@@ -87,8 +75,8 @@ where
         let (node_id, sibling_mapping, shape) = node;
         match self.nodes[*node_id] {
             Node::Internal(internal) => match shape.split(internal.plane) {
-                SplitResult::Front(sr) => self.children(&(internal.front, sibling_mapping.clone(), sr)), // recursively skip non-cutting nodes
-                SplitResult::Back(sr) => self.children(&(internal.back, sibling_mapping.clone(), sr)), // recursively skip non-cutting nodes
+                SplitResult::Front(sr) => vec![(internal.front, sibling_mapping.clone(), sr)],
+                SplitResult::Back(sr) => vec![(internal.back, sibling_mapping.clone(), sr)],
                 SplitResult::Split(front, back) => {
                     let plane_id = shape.last_cutting_plane_index();
                     let mut front_sibling_mapping = sibling_mapping.clone();
@@ -257,10 +245,9 @@ where
         assert![!other.nodes.is_empty()];
 
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
-
         for (index, shape) in leaf_shapes {
             //let mut pruned_tree = other.clone();
-            let mut pruned_tree = other.pruned_by_shape(&shape);
+            let mut pruned_tree = other.pruned_by_shape(&shape); // TODO: fix this too!!!!
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
