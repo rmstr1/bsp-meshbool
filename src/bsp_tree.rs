@@ -117,6 +117,7 @@ pub enum UpdateParent {
     SingleLeafBack(BspIndex),
 }
 
+/// for pruning iteration; UpdateParent is what needs to be done to the parent node to correctly connect the new tree
 impl<F> Tree<(BspIndex, UpdateParent, ConvexShape<F>)> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
@@ -355,7 +356,6 @@ where
                 }
             }
         }
-        dbg!(self.nodes.len());
         polymesh
     }
 }
