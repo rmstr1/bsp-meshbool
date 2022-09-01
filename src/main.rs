@@ -39,13 +39,15 @@ fn main() {
         let split_plane = Plane::new_n_r0_vec3(dir * 100.0, p);
         tree_2.cut(split_plane);
     }
-
-    //let mut tree_1 = tree_2.clone();
-    //tree_1.translate(0, 40, 0);
     println!("tree_2 finished!~~~");
 
+    let mut tree_1 = tree_2.clone();
+    tree_1.translate(0, 40, 0);
+
     // === boolean operations
+    //tree_1.negate();
     tree_1.union(tree_2.clone());
+
     // TODO: ops on negated tree dont work properly
     // TODO: union op does not work correctly
     println!("boolean ops finished!~~~");

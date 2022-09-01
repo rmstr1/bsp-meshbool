@@ -145,7 +145,7 @@ pub enum UpdateParent {
     None,
     Front(BspIndex),
     Back(BspIndex),
-    SingleLeaf(BspIndex, bool),
+    Replace(BspIndex),
 }
 
 /// for pruning iteration; UpdateParent is what needs to be done to the parent node to correctly connect the new tree
@@ -169,23 +169,31 @@ where
             match tree.nodes[check_node_id] {
                 Node::Internal(internal) => match shape.split(internal.plane) {
                     SplitResult::Front(front) => {
-                        if let Node::Leaf(is_inside) = tree.nodes[internal.front] {
-                            vec![(internal.front, UpdateParent::SingleLeaf(parent_id, is_inside), front)]
+                        if let Node::Leaf(_) = tree.nodes[internal.front] {
+                            vec![(internal.front, UpdateParent::Replace(parent_id), front)]
                         } else {
                             _children(tree, internal.front, parent_id, &front)
                         }
                     }
                     SplitResult::Back(back) => {
-                        if let Node::Leaf(is_inside) = tree.nodes[internal.back] {
-                            vec![(internal.back, UpdateParent::SingleLeaf(parent_id, is_inside), back)]
+                        if let Node::Leaf(_) = tree.nodes[internal.back] {
+                            vec![(internal.back, UpdateParent::Replace(parent_id), back)]
                         } else {
                             _children(tree, internal.back, parent_id, &back)
                         }
                     }
-                    SplitResult::Split(front, back) => vec![
-                        (internal.front, UpdateParent::Front(parent_id), front),
-                        (internal.back, UpdateParent::Back(parent_id), back),
-                    ],
+                    SplitResult::Split(front, back) => {
+                        if parent_id == check_node_id {
+                            vec![
+                                (internal.front, UpdateParent::Front(parent_id), front),
+                                (internal.back, UpdateParent::Back(parent_id), back),
+                            ]
+                        } else {
+                            // Some non-splitting nodes were between parent_id and check_node_id; therefore merge them
+                            vec![(check_node_id, UpdateParent::Replace(parent_id), shape.clone())]
+                            // NOTE: this node is re-run!
+                        }
+                    }
                 },
                 Node::Leaf(_) => vec![],
             }
@@ -275,7 +283,7 @@ where
 
         let start_node = (0, UpdateParent::None, shape.clone());
         let mut new_index = 0;
-        for (old_index, update_parent, _shape) in self.iter_depth_first(start_node) {
+        for (old_index, update_parent, _shape) in self.iter_breadth_first(start_node) {
             match update_parent {
                 UpdateParent::None => {
                     index_mapping.insert(old_index, new_index);
@@ -294,23 +302,17 @@ where
                     pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().back = new_index;
                     new_index += 1;
                 }
-                UpdateParent::SingleLeaf(parent_id, is_inside) => {
-                    pruned_nodes[index_mapping[&parent_id]] = Node::Leaf(is_inside)
+                UpdateParent::Replace(parent_id) => {
+                    pruned_nodes[index_mapping[&parent_id]] = self.nodes[old_index];
+                    index_mapping.insert(old_index, index_mapping[&parent_id]); // point from old_index to the replaced index
                 }
             }
         }
 
-        let mut tree = BspTree {
+        let tree = BspTree {
             nodes: pruned_nodes,
             bounding_shape: shape.clone(),
         };
-
-        tree.merge_suboptimal_nodes();
-        let prune_diff = self.nodes.len() - tree.nodes.len();
-        dbg!(prune_diff);
-        if prune_diff > 0 {
-            tree = tree.pruned_by_shape(&shape.clone());
-        }
 
         tree
     }
@@ -319,8 +321,7 @@ where
         assert![!other.nodes.is_empty()];
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
         for (index, shape) in leaf_shapes {
-            let mut pruned_tree = other.clone();
-            //let mut pruned_tree = other.pruned_by_shape(&shape); // TODO: still seems wrong!!!!
+            let mut pruned_tree = other.pruned_by_shape(&shape);
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
