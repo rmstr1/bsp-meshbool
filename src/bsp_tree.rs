@@ -54,8 +54,8 @@ where
     fn children(&self, node: &(BspIndex, ConvexShape<F>)) -> Vec<(BspIndex, ConvexShape<F>)> {
         match self.nodes[node.0] {
             Node::Internal(internal) => match node.1.split(internal.plane) {
-                SplitResult::Front(sr) => vec![(internal.front, sr)],
-                SplitResult::Back(sr) => vec![(internal.back, sr)],
+                SplitResult::Front(shape) => vec![(internal.front, shape)],
+                SplitResult::Back(shape) => vec![(internal.back, shape)],
                 SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
             },
             Node::Leaf(_) => vec![],
@@ -75,8 +75,8 @@ where
         let (node_id, sibling_mapping, shape) = node;
         match self.nodes[*node_id] {
             Node::Internal(internal) => match shape.split(internal.plane) {
-                SplitResult::Front(sr) => vec![(internal.front, sibling_mapping.clone(), sr)],
-                SplitResult::Back(sr) => vec![(internal.back, sibling_mapping.clone(), sr)],
+                SplitResult::Front(shape) => vec![(internal.front, sibling_mapping.clone(), shape)],
+                SplitResult::Back(shape) => vec![(internal.back, sibling_mapping.clone(), shape)],
                 SplitResult::Split(front, back) => {
                     let plane_id = shape.last_cutting_plane_index();
                     let mut front_sibling_mapping = sibling_mapping.clone();
@@ -247,11 +247,10 @@ where
 
     pub fn intersect(&mut self, other: BspTree<F>) {
         assert![!other.nodes.is_empty()];
-
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
         for (index, shape) in leaf_shapes {
-            //let mut pruned_tree = other.clone();
-            let mut pruned_tree = other.pruned_by_shape(&shape); // TODO: fix this too!!!!
+            let mut pruned_tree = other.clone();
+            //let mut pruned_tree = other.pruned_by_shape(&shape); // TODO: still seems wrong!!!!
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
@@ -278,8 +277,6 @@ where
     /// negate is_inside for all leafs
     pub fn negate(&mut self) {
         for node in self.nodes.iter_mut() {
-            //(node.b, node.c) = (node.c, node.b);
-            //(node.front, node.back) = (node.back, node.front);
             match node {
                 Node::Leaf(is_inside) => *is_inside = !*is_inside,
                 Node::Internal(_) => (),
@@ -308,15 +305,6 @@ where
                 Node::Leaf(_) => (),
             }
         }
-    }
-
-    pub fn to_poly_mesh_old(&self) -> PolyMesh {
-        let mut polymesh = PolyMesh::new();
-        for (_node_id, shape) in self.iter_inner_leafs_with_shapes() {
-            // TODO:: add only inner-outer-transition faces
-            polymesh.add_shape_old(&shape);
-        }
-        polymesh
     }
 
     pub fn merge_suboptimal_nodes(&mut self) {

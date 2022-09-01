@@ -27,7 +27,7 @@ fn main() {
     let mut tree_1 = BspTree::<i128>::new(50);
     let split_plane = Plane::new_n_r0((1, 1, 1), (0, 0, 0));
     tree_1.cut(split_plane);
-    let split_plane = Plane::new_n_r0((1, 0, 0), (0, 0, 0));
+    let split_plane = Plane::new_n_r0((12, 1, 0), (0, 0, 0));
     tree_1.cut(split_plane);
 
     // tree 2
@@ -39,20 +39,24 @@ fn main() {
         let split_plane = Plane::new_n_r0_vec3(dir * 100.0, p);
         tree_2.cut(split_plane);
     }
+
+    let mut tree_1 = tree_2.clone();
+    tree_1.translate(0, 50, 0);
     //tree_2.translate(0, 10, 0);
     println!("tree_2 finished!~~~");
 
     // === boolean operations
-    tree_1.subtract(tree_2.clone());
-    // ===
-
-    //
+    //tree_1.negate();
+    tree_1.union(tree_2.clone());
+    // TODO: union op does not seem to work correctly
     println!("boolean ops finished!~~~");
+    // ===
 
     dbg!(tree_1.size());
     dbg!(tree_2.size());
 
     // save to obj
+    tree_1.merge_suboptimal_nodes();
     let mesh_1 = tree_1.to_poly_mesh();
     let _ = mesh_1.save_to_obj("./meshes", "tree_1");
     println!("mesh_1 saved!~~~");

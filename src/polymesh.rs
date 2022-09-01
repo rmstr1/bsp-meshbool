@@ -22,7 +22,7 @@ impl PolyMesh {
         }
     }
 
-    pub fn add_shape_old<F>(&mut self, shape: &ConvexShape<F>)
+    pub fn add_single_convex_shape<F>(&mut self, shape: &ConvexShape<F>)
     where
         F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
     {
