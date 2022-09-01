@@ -37,6 +37,13 @@ where
         }
     }
 
+    pub fn is_internal(&self) -> bool {
+        match self {
+            Node::Internal(_) => true,
+            _ => false,
+        }
+    }
+
     pub fn is_leaf_inside(&self) -> bool {
         match self {
             Node::Leaf(is_inside) => *is_inside,
@@ -81,25 +88,24 @@ where
         let (node_id, shape) = node;
         match self.nodes[*node_id] {
             Node::Internal(internal) => match shape.split(internal.plane) {
-                //SplitResult::Front(front) => vec![(internal.front, front)],
-                //SplitResult::Back(back) => vec![(internal.back, back)],
-                SplitResult::Front(front) => {
-                    if let Node::Leaf(_) = self.nodes[internal.front] {
-                        vec![(internal.front, front)]
-                    } else {
-                        // TODO: is this needed??
-                        self.children(&(internal.front, front))
-                    }
-                }
-                SplitResult::Back(back) => {
-                    if let Node::Leaf(_) = self.nodes[internal.back] {
-                        vec![(internal.back, back)]
-                    } else {
-                        // TODO: is this needed??
-                        self.children(&(internal.back, back))
-                    }
-                }
-
+                SplitResult::Front(front) => vec![(internal.front, front)],
+                SplitResult::Back(back) => vec![(internal.back, back)],
+                //SplitResult::Front(front) => {
+                //    if let Node::Leaf(_) = self.nodes[internal.front] {
+                //        vec![(internal.front, front)]
+                //    } else {
+                //        // TODO: is this needed??
+                //        self.children(&(internal.front, front))
+                //    }
+                //}
+                //SplitResult::Back(back) => {
+                //    if let Node::Leaf(_) = self.nodes[internal.back] {
+                //        vec![(internal.back, back)]
+                //    } else {
+                //        // TODO: is this needed??
+                //        self.children(&(internal.back, back))
+                //    }
+                //}
                 SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
             },
             Node::Leaf(_) => vec![],
@@ -107,41 +113,31 @@ where
     }
 }
 
+type SiblingMapping = HashMap<PlaneIndex, (BspIndex, BspIndex)>;
+
 /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
-impl<F> Tree<(BspIndex, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> for BspTree<F>
+impl<F> Tree<(BspIndex, SiblingMapping, ConvexShape<F>)> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     fn children(
         &self,
-        node: &(BspIndex, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>),
-    ) -> Vec<(BspIndex, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> {
+        node: &(BspIndex, SiblingMapping, ConvexShape<F>),
+    ) -> Vec<(BspIndex, SiblingMapping, ConvexShape<F>)> {
         let (node_id, sibling_mapping, shape) = node;
         match self.nodes[*node_id] {
             Node::Internal(internal) => match shape.split(internal.plane) {
-                SplitResult::Front(shape) => vec![(internal.front, sibling_mapping.clone(), shape)],
-                SplitResult::Back(shape) => vec![(internal.back, sibling_mapping.clone(), shape)],
-                //SplitResult::Front(front) => {
-                //    let plane_id = shape.last_cutting_plane_index();
-                //    let mut front_sibling_mapping = sibling_mapping.clone();
-                //    front_sibling_mapping.insert(plane_id, internal.back);
-                //    vec![(internal.front, front_sibling_mapping, front)]
-                //}
-                //SplitResult::Back(back) => {
-                //    let plane_id = shape.last_cutting_plane_index();
-                //    let mut back_sibling_mapping = sibling_mapping.clone();
-                //    back_sibling_mapping.insert(plane_id, internal.front);
-                //    vec![(internal.back, back_sibling_mapping, back)]
-                //}
-                //SplitResult::Front(front) => self.children(&(internal.front, sibling_mapping.clone(), front)),
-                //SplitResult::Back(back) => self.children(&(internal.back, sibling_mapping.clone(), back)),
+                //SplitResult::Front(shape) => vec![(internal.front, sibling_mapping.clone(), shape)],
+                //SplitResult::Back(shape) => vec![(internal.back, sibling_mapping.clone(), shape)],
+                SplitResult::Front(front) => panic!(), // should be pruned before?? //self.children(&(internal.front, sibling_mapping.clone(), front)),
+                SplitResult::Back(back) => panic!(), // should be pruned before?? //self.children(&(internal.back, sibling_mapping.clone(), back)),
                 SplitResult::Split(front, back) => {
                     let plane_id = shape.last_cutting_plane_index();
                     let mut front_sibling_mapping = sibling_mapping.clone();
-                    front_sibling_mapping.insert(plane_id, internal.back);
+                    front_sibling_mapping.insert(plane_id, (*node_id, internal.back));
 
                     let mut back_sibling_mapping = sibling_mapping.clone();
-                    back_sibling_mapping.insert(plane_id, internal.front);
+                    back_sibling_mapping.insert(plane_id, (*node_id, internal.front));
 
                     vec![
                         (internal.front, front_sibling_mapping, front),
@@ -203,9 +199,9 @@ where
                                 (internal.back, UpdateParent::Back(parent_id), back),
                             ]
                         } else {
-                            // Some non-splitting nodes were between parent_id and check_node_id; therefore merge them
+                            // Some non-splitting nodes were between parent_id and check_node_id; therefore replace parent_id with this node
                             vec![(check_node_id, UpdateParent::Replace(parent_id), shape.clone())]
-                            // NOTE: this node is re-run!
+                            // NOTE: split() is called again on this note in a later iteration!
                         }
                     }
                 },
@@ -233,7 +229,7 @@ where
 
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
-        self.iter_depth_first(start_node).filter(|(index, _shape)| {
+        self.iter_breadth_first(start_node).filter(|(index, _shape)| {
             if let Node::Leaf(true) = self.nodes[*index] {
                 true
             } else {
@@ -244,9 +240,9 @@ where
 
     pub fn iter_leafs_with_sibling_mapping_and_shapes(
         &self,
-    ) -> impl Iterator<Item = (bool, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> + '_ {
+    ) -> impl Iterator<Item = (bool, SiblingMapping, ConvexShape<F>)> + '_ {
         let start_node = (0, HashMap::new(), self.bounding_shape.clone());
-        self.iter_depth_first(start_node)
+        self.iter_breadth_first(start_node)
             .filter_map(|(index, sibling_mapping, shape)| {
                 if let Node::Leaf(is_inside) = self.nodes[index] {
                     Some((is_inside, sibling_mapping, shape))
@@ -259,7 +255,7 @@ where
     fn all_leafs_in_out(&self, index: BspIndex, inside: bool) -> bool {
         let start_node = index;
         let filtered: Vec<_> = self
-            .iter_depth_first(start_node)
+            .iter_breadth_first(start_node)
             .filter_map(|index| {
                 if let Node::Leaf(is_inside) = self.nodes[index] {
                     Some(is_inside)
@@ -334,6 +330,7 @@ where
         dbg!(prune_diff);
         tree.merge_suboptimal_nodes();
         if prune_diff > 0 {
+            println!("prune again!!??");
             tree = tree.pruned_by_shape(shape);
         }
 
@@ -342,6 +339,7 @@ where
 
     pub fn intersect(&mut self, other: BspTree<F>) {
         assert![!other.nodes.is_empty()];
+        *self = self.pruned_by_shape(&self.bounding_shape);
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
         for (index, shape) in leaf_shapes {
             let mut pruned_tree = other.pruned_by_shape(&shape);
@@ -449,28 +447,26 @@ where
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, true);
                     }
                 } else {
-                    // TODO: Use this?
-                    //if is_inside && self.nodes[sibling_mapping[&plane_id]].is_leaf_outside() {
+                    let (parent_index, sibling_index) = sibling_mapping[&plane_id];
+                    let sibling = self.nodes[sibling_index];
+                    let parent = self.nodes[parent_index];
+                    // TODO: Use this because we already pruned all the shapes???
+                    //if is_inside && sibling.is_leaf_outside() {
                     //    polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                    //} else if (!is_inside) && self.nodes[sibling_mapping[&plane_id]].is_leaf_inside() {
+                    //} else if !is_inside && sibling.is_leaf_inside() {
                     //    polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
                     //}
 
-                    if is_inside && self.all_leafs_outside(sibling_mapping[&plane_id]) {
+                    /*if is_inside && self.all_leafs_outside(sibling_index) {
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                    } else if (!is_inside) && self.all_leafs_inside(sibling_mapping[&plane_id]) {
+                    } else if !is_inside && self.all_leafs_inside(sibling_index) {
+                        // TODO: self.all_leafs_inside(sibling_index) or fully enclosed??
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
+                    } else */
+                    if is_inside && sibling.is_internal() {
+                        // TODO: cut face against sibling subtree???? !!!!
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
                     }
-
-                    //match (this_node, self.nodes[sibling_mapping[&plane_id]]) {
-                    //    (Node::Leaf(true), Node::Leaf(false)) => {
-                    //        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                    //    }
-                    //    (Node::Leaf(false), Node::Leaf(true)) => {
-                    //        polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
-                    //    }
-                    //    _ => (),
-                    //}
                 }
             }
         }
