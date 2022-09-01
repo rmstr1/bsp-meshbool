@@ -44,7 +44,7 @@ where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     nodes: Vec<Node<F>>,
-    base_shape: ConvexShape<F>,
+    bounding_shape: ConvexShape<F>,
 }
 
 /*impl<F> Tree<BspIndex> for BspTree<F>
@@ -75,7 +75,7 @@ where
     }
 }
 
-// TODO: add backface to each plane!!!
+/// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
 impl<F> Tree<(BspIndex, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
@@ -90,7 +90,7 @@ where
                 SplitResult::Front(sr) => self.children(&(internal.front, sibling_mapping.clone(), sr)), // recursively skip non-cutting nodes
                 SplitResult::Back(sr) => self.children(&(internal.back, sibling_mapping.clone(), sr)), // recursively skip non-cutting nodes
                 SplitResult::Split(front, back) => {
-                    let plane_id = shape.last_inserted_plane_index();
+                    let plane_id = shape.last_cutting_plane_index();
                     let mut front_sibling_mapping = sibling_mapping.clone();
                     front_sibling_mapping.insert(plane_id, internal.back);
 
@@ -172,7 +172,7 @@ where
 {
     pub fn new(r_bounding_box: F) -> BspTree<F> {
         BspTree {
-            base_shape: ConvexShape::new(r_bounding_box, -r_bounding_box),
+            bounding_shape: ConvexShape::new(r_bounding_box, -r_bounding_box),
             nodes: vec![Node::Leaf(true)],
         }
     }
@@ -182,7 +182,7 @@ where
     }
 
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
-        let start_node = (0, self.base_shape.clone());
+        let start_node = (0, self.bounding_shape.clone());
         self.iter_breadth_first(start_node).filter(|(index, _shape)| {
             if let Node::Leaf(is_inside) = self.nodes[*index] {
                 is_inside
@@ -195,7 +195,7 @@ where
     pub fn iter_leafs_with_sibling_mapping_and_shapes(
         &self,
     ) -> impl Iterator<Item = (BspIndex, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> + '_ {
-        let start_node = (0, HashMap::new(), self.base_shape.clone());
+        let start_node = (0, HashMap::new(), self.bounding_shape.clone());
         self.iter_breadth_first(start_node)
             .filter(|(index, _sibling_mapping, _shape)| {
                 if let Node::Leaf(_) = self.nodes[*index] {
@@ -248,7 +248,7 @@ where
 
         BspTree {
             nodes: pruned_nodes,
-            base_shape: shape.clone(),
+            bounding_shape: shape.clone(),
         }
     }
 
@@ -318,7 +318,7 @@ where
         }
     }
 
-    pub fn to_poly_mesh_old(&mut self) -> PolyMesh {
+    pub fn to_poly_mesh_old(&self) -> PolyMesh {
         let mut polymesh = PolyMesh::new();
         for (_node_id, shape) in self.iter_inner_leafs_with_shapes() {
             // TODO:: add only inner-outer-transition faces
@@ -327,29 +327,35 @@ where
         polymesh
     }
 
-    pub fn to_poly_mesh(&mut self) -> PolyMesh {
+    pub fn to_poly_mesh(&self) -> PolyMesh {
         let mut polymesh = PolyMesh::new();
         for (node_id, sibling_mapping, shape) in self.iter_leafs_with_sibling_mapping_and_shapes() {
             let shape_center = shape.calc_center_f64();
+
+            let this_node = self.nodes[node_id];
+
             for (plane_id, points) in shape.get_faces() {
                 // only add nodes in out/in transition to mesh
-                if sibling_mapping.get(&plane_id).is_none() {
-                    dbg!(&sibling_mapping);
-                    dbg!(&plane_id);
-                    dbg!(node_id);
-                    continue;
-                }
-                match (self.nodes[node_id], self.nodes[sibling_mapping[&plane_id]]) {
-                    (Node::Leaf(true), Node::Leaf(false)) => {
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center)
+                if plane_id < self.bounding_shape.n_planes() {
+                    // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
+                    if let Node::Leaf(true) = this_node {
+                        // same as Node::Leaf(true), Node::Leaf(false), since outside of bounding box == false
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true);
                     }
-                    (Node::Leaf(false), Node::Leaf(true)) => {
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center)
+                } else {
+                    match (this_node, self.nodes[sibling_mapping[&plane_id]]) {
+                        (Node::Leaf(true), Node::Leaf(false)) => {
+                            polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
+                        }
+                        (Node::Leaf(false), Node::Leaf(true)) => {
+                            polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
+                        }
+                        _ => (),
                     }
-                    _ => (),
                 }
             }
         }
+        dbg!(self.nodes.len());
         polymesh
     }
 }

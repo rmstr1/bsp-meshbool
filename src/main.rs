@@ -26,6 +26,8 @@ fn main() {
     let mut tree_1 = BspTree::<i128>::new(50);
     let split_plane = Plane::new_n_r0((1, 1, 1), (0, 0, 0));
     tree_1.cut(split_plane);
+    let split_plane = Plane::new_n_r0((1, 0, 0), (20, 0, 0));
+    tree_1.cut(split_plane);
 
     let mut tree_2 = BspTree::<i128>::new(50);
     let r = 40.0;
@@ -36,7 +38,7 @@ fn main() {
         tree_2.cut(split_plane);
     }
     //println!("tree_2 finished!~~~");
-    tree_2.translate(0, 11, 0);
+    tree_2.translate(0, 10, 0);
 
     tree_1.subtract(tree_2.clone());
     println!("subtract!~~~");

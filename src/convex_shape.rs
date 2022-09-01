@@ -118,8 +118,8 @@ where
         &self.planes[&index]
     }
 
-    pub fn last_inserted_plane_index(&self) -> PlaneIndex {
-        self.insertion_index.checked_sub(1).unwrap()
+    pub fn last_cutting_plane_index(&self) -> PlaneIndex {
+        self.insertion_index
     }
 
     /// splits self by split_plane into (Option<front>, Option<back>)
@@ -168,21 +168,21 @@ where
         // but it is possible that the three planes intersect in a line so we need to check one edge for linear dependence first
         // TODO: use a different edge in front and back; from a plane that is part of the front/back shape (maybe needd to do this after pruning planes???)
         // TODO: rework this to produce less points?
-        for (point, plane_indices) in contact_points {
-            if !Plane::linear_dependent(split_plane, planes[&plane_indices.0], planes[&plane_indices.1]) {
-                front_points.push((point, (plane_indices.0, plane_indices.1, self.insertion_index)));
-                back_points.push((point, (plane_indices.0, plane_indices.1, self.insertion_index)));
+        for (point, s_ids) in contact_points {
+            if !Plane::linear_dependent(split_plane, planes[&s_ids.0], planes[&s_ids.1]) {
+                front_points.push((point, (s_ids.0, s_ids.1, self.insertion_index)));
+                back_points.push((point, (s_ids.0, s_ids.1, self.insertion_index)));
             }
-            if !Plane::linear_dependent(split_plane, planes[&plane_indices.1], planes[&plane_indices.2]) {
-                front_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
-                back_points.push((point, (plane_indices.1, plane_indices.2, self.insertion_index)));
+            if !Plane::linear_dependent(split_plane, planes[&s_ids.1], planes[&s_ids.2]) {
+                front_points.push((point, (s_ids.1, s_ids.2, self.insertion_index)));
+                back_points.push((point, (s_ids.1, s_ids.2, self.insertion_index)));
             }
-            if !Plane::linear_dependent(split_plane, planes[&plane_indices.2], planes[&plane_indices.0]) {
-                front_points.push((point, (plane_indices.2, plane_indices.0, self.insertion_index)));
-                back_points.push((point, (plane_indices.2, plane_indices.0, self.insertion_index)));
+            if !Plane::linear_dependent(split_plane, planes[&s_ids.2], planes[&s_ids.0]) {
+                front_points.push((point, (s_ids.2, s_ids.0, self.insertion_index)));
+                back_points.push((point, (s_ids.2, s_ids.0, self.insertion_index)));
             }
-            front_points.push((point, plane_indices));
-            back_points.push((point, plane_indices));
+            front_points.push((point, s_ids));
+            back_points.push((point, s_ids));
         }
 
         // add new intersection points from intersected edges
@@ -210,7 +210,7 @@ where
             .iter()
             .flat_map(|(_, (s1_id, s2_id, s3_id))| [s1_id, s2_id, s3_id])
             .collect();
-        self.planes.retain(|k, _| keep_indices.contains(k));
+        self.planes.retain(|plane_id, _| keep_indices.contains(plane_id));
     }
 
     pub fn get_faces(&self) -> HashMap<PlaneIndex, Vec<HomPoint<F>>> {

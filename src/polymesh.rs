@@ -29,16 +29,21 @@ impl PolyMesh {
     {
         let shape_center = shape.calc_center_f64();
         for (plane_id, points) in shape.get_faces() {
-            self.add_face(*shape.plane(plane_id), points, shape_center);
+            self.add_face(*shape.plane(plane_id), points, shape_center, true);
         }
     }
 
-    pub fn add_face<F>(&mut self, plane: Plane<F>, mut points: Vec<HomPoint<F>>, shape_center: Vec3<f64>)
-    where
+    pub fn add_face<F>(
+        &mut self,
+        face: Plane<F>,
+        mut points: Vec<HomPoint<F>>,
+        shape_center: Vec3<f64>,
+        facing_out: bool,
+    ) where
         F: PrimInt + Signed + AsPrimitive<f64>,
     {
-        // dedup because poiunt might be inserted into some plane twice
-        // because of how more than 4 planes intersecting the same point is handled in the convex shape datastructure
+        // dedup because poiunt might be inserted into some face twice
+        // because of how more than 4 faces intersecting the same point is handled in the convex shape datastructure
         points.sort_by_key(|pt| (pt.x, pt.y, pt.z, pt.w));
         points.dedup();
 
@@ -58,8 +63,12 @@ impl PolyMesh {
         let face_center = verts.iter().fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + *v) / verts.len().as_();
         let v_zero = (verts[0] - face_center).normalize();
 
-        let mut face_normal = Vec3::new(plane.a.as_(), plane.b.as_(), plane.c.as_()).normalize();
+        let mut face_normal = Vec3::new(face.a.as_(), face.b.as_(), face.c.as_()).normalize();
         if face_normal.dot(verts[0] - shape_center) < 0.0 {
+            face_normal = face_normal * -1.0;
+        }
+        if !facing_out {
+            // if !facing_out the face faces towards the shape_center and the normal has to be flipped
             face_normal = face_normal * -1.0;
         }
 
