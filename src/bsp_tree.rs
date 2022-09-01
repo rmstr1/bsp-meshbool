@@ -81,25 +81,25 @@ where
         let (node_id, shape) = node;
         match self.nodes[*node_id] {
             Node::Internal(internal) => match shape.split(internal.plane) {
-                SplitResult::Front(front) => vec![(internal.front, front)],
-                SplitResult::Back(back) => vec![(internal.back, back)],
-                //SplitResult::Front(front) => {
-                //    if let Node::Leaf(_) = self.nodes[internal.front] {
-                //        vec![(internal.front, front)]
-                //    } else {
-                //        // TODO: is this needed??
-                //        self.children(&(internal.front, front))
-                //    }
-                //}
-                //SplitResult::Back(back) => {
-                //    if let Node::Leaf(_) = self.nodes[internal.back] {
-                //        vec![(internal.back, back)]
-                //    } else {
-                //        // TODO: is this needed??
-                //        self.children(&(internal.back, back))
-                //    }
-                //}
-                //
+                //SplitResult::Front(front) => vec![(internal.front, front)],
+                //SplitResult::Back(back) => vec![(internal.back, back)],
+                SplitResult::Front(front) => {
+                    if let Node::Leaf(_) = self.nodes[internal.front] {
+                        vec![(internal.front, front)]
+                    } else {
+                        // TODO: is this needed??
+                        self.children(&(internal.front, front))
+                    }
+                }
+                SplitResult::Back(back) => {
+                    if let Node::Leaf(_) = self.nodes[internal.back] {
+                        vec![(internal.back, back)]
+                    } else {
+                        // TODO: is this needed??
+                        self.children(&(internal.back, back))
+                    }
+                }
+
                 SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
             },
             Node::Leaf(_) => vec![],
@@ -258,7 +258,8 @@ where
 
     fn all_leafs_in_out(&self, index: BspIndex, inside: bool) -> bool {
         let start_node = index;
-        self.iter_depth_first(start_node)
+        let filtered: Vec<_> = self
+            .iter_depth_first(start_node)
             .filter_map(|index| {
                 if let Node::Leaf(is_inside) = self.nodes[index] {
                     Some(is_inside)
@@ -266,7 +267,8 @@ where
                     None
                 }
             })
-            .all(|is_inside| is_inside == inside)
+            .collect();
+        !filtered.is_empty() && filtered.into_iter().all(|is_inside| is_inside == inside)
     }
 
     pub fn all_leafs_inside(&self, index: BspIndex) -> bool {
@@ -447,17 +449,18 @@ where
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, true);
                     }
                 } else {
-                    if is_inside && self.nodes[sibling_mapping[&plane_id]].is_leaf_outside() {
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                    } else if (!is_inside) && self.nodes[sibling_mapping[&plane_id]].is_leaf_inside() {
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
-                    }
-
-                    //if is_inside && self.all_leafs_outside(sibling_mapping[&plane_id]) {
+                    // TODO: Use this?
+                    //if is_inside && self.nodes[sibling_mapping[&plane_id]].is_leaf_outside() {
                     //    polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                    //} else if (!is_inside) && self.all_leafs_inside(sibling_mapping[&plane_id]) {
+                    //} else if (!is_inside) && self.nodes[sibling_mapping[&plane_id]].is_leaf_inside() {
                     //    polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
                     //}
+
+                    if is_inside && self.all_leafs_outside(sibling_mapping[&plane_id]) {
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
+                    } else if (!is_inside) && self.all_leafs_inside(sibling_mapping[&plane_id]) {
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
+                    }
 
                     //match (this_node, self.nodes[sibling_mapping[&plane_id]]) {
                     //    (Node::Leaf(true), Node::Leaf(false)) => {
