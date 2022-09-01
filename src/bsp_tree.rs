@@ -328,6 +328,36 @@ where
         polymesh
     }
 
+    pub fn merge_suboptimal_nodes(&mut self) {
+        println!("mergeing suboptimal nodes~~~");
+        let mut merged_n_nodes = 0;
+        loop {
+            let merge_nodes: Vec<_> = self
+                .nodes
+                .iter()
+                .enumerate()
+                .filter_map(|(node_id, node)| match node {
+                    Node::Internal(internal) => match (self.nodes[internal.front], self.nodes[internal.back]) {
+                        (Node::Leaf(true), Node::Leaf(true)) => Some((node_id, true)),
+                        (Node::Leaf(false), Node::Leaf(false)) => Some((node_id, true)),
+                        _ => None,
+                    },
+                    Node::Leaf(_) => None,
+                })
+                .collect();
+
+            if merge_nodes.len() == 0 {
+                break;
+            }
+
+            merged_n_nodes += merge_nodes.len();
+            for (node_id, is_inside) in merge_nodes {
+                self.nodes[node_id] = Node::Leaf(is_inside)
+            }
+        }
+        dbg!(merged_n_nodes);
+    }
+
     pub fn to_poly_mesh(&self) -> PolyMesh {
         let mut polymesh = PolyMesh::new();
         for (node_id, sibling_mapping, shape) in self.iter_leafs_with_sibling_mapping_and_shapes() {

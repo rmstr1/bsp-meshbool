@@ -26,9 +26,10 @@ fn main() {
     let mut tree_1 = BspTree::<i128>::new(50);
     let split_plane = Plane::new_n_r0((1, 1, 1), (0, 0, 0));
     tree_1.cut(split_plane);
-    let split_plane = Plane::new_n_r0((1, 0, 0), (0, 0, 0)); // TODO: usually? problematic!!
 
-    //let split_plane = Plane::new_n_r0((1, 0, 0), (20, 0, 0)); // TODO: sometimes? problematic
+    //let split_plane = Plane::new_n_r0((1, 0, 0), (0, 0, 0)); // TODO: usually? problematic!!
+    //
+    let split_plane = Plane::new_n_r0((1, 0, 0), (20, 0, 0)); // TODO: sometimes? problematic
     tree_1.cut(split_plane);
 
     let mut tree_2 = BspTree::<i128>::new(50);
@@ -48,6 +49,14 @@ fn main() {
     let mesh_1 = tree_1.to_poly_mesh();
     let _ = mesh_1.save_to_obj("./meshes", "tree_1");
     println!("mesh_1 saved!~~~");
+
+    tree_1.merge_suboptimal_nodes();
+    let mesh_1_msn = tree_1.to_poly_mesh();
+    let _ = mesh_1_msn.save_to_obj("./meshes", "tree_1_msn");
+    println!("mesh_1_msn saved!~~~");
+
+    let split_plane = Plane::new_n_r0((1, 0, 0), (0, 0, 0)); // TODO: sometimes? problematic
+    tree_2.cut(split_plane);
 
     let mesh_2 = tree_2.to_poly_mesh();
     let _ = mesh_2.save_to_obj("./meshes", "tree_2");
