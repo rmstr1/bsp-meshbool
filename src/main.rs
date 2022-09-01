@@ -40,14 +40,14 @@ fn main() {
         tree_2.cut(split_plane);
     }
 
-    let mut tree_1 = tree_2.clone();
-    tree_1.translate(0, 40, 0);
-    //tree_2.translate(0, 10, 0);
+    //let mut tree_1 = tree_2.clone();
+    //tree_1.translate(0, 40, 0);
     println!("tree_2 finished!~~~");
 
     // === boolean operations
-    tree_1.subtract(tree_2.clone());
-    // TODO: union op does not seem to work correctly
+    tree_1.union(tree_2.clone());
+    // TODO: ops on negated tree dont work properly
+    // TODO: union op does not work correctly
     println!("boolean ops finished!~~~");
     // ===
 

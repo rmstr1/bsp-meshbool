@@ -212,12 +212,26 @@ where
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
         self.iter_breadth_first(start_node).filter(|(index, _shape)| {
-            if let Node::Leaf(is_inside) = self.nodes[*index] {
-                is_inside
+            if let Node::Leaf(true) = self.nodes[*index] {
+                true
             } else {
                 false
             }
         })
+    }
+
+    pub fn iter_leafs_with_sibling_mapping_and_shapes(
+        &self,
+    ) -> impl Iterator<Item = (bool, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> + '_ {
+        let start_node = (0, HashMap::new(), self.bounding_shape.clone());
+        self.iter_breadth_first(start_node)
+            .filter_map(|(index, sibling_mapping, shape)| {
+                if let Node::Leaf(is_inside) = self.nodes[index] {
+                    Some((is_inside, sibling_mapping, shape))
+                } else {
+                    None
+                }
+            })
     }
 
     fn all_leafs_in_out(&self, index: BspIndex, inside: bool) -> bool {
@@ -239,20 +253,6 @@ where
 
     pub fn all_leafs_outside(&self, index: BspIndex) -> bool {
         self.all_leafs_in_out(index, false)
-    }
-
-    pub fn iter_leafs_with_sibling_mapping_and_shapes(
-        &self,
-    ) -> impl Iterator<Item = (BspIndex, HashMap<PlaneIndex, BspIndex>, ConvexShape<F>)> + '_ {
-        let start_node = (0, HashMap::new(), self.bounding_shape.clone());
-        self.iter_breadth_first(start_node)
-            .filter(|(index, _sibling_mapping, _shape)| {
-                if let Node::Leaf(_) = self.nodes[*index] {
-                    true
-                } else {
-                    false
-                }
-            })
     }
 
     fn increase_root_index(&mut self, root_index: usize) {
@@ -409,28 +409,24 @@ where
 
     pub fn to_poly_mesh(&self) -> PolyMesh {
         let mut polymesh = PolyMesh::new();
-        for (node_id, sibling_mapping, shape) in self.iter_leafs_with_sibling_mapping_and_shapes() {
+        for (is_inside, sibling_mapping, shape) in self.iter_leafs_with_sibling_mapping_and_shapes() {
             let shape_center = shape.calc_center_f64();
-
-            let this_node = self.nodes[node_id];
 
             for (plane_id, points) in shape.get_faces() {
                 // only add nodes in out/in transition to mesh
                 if plane_id < self.bounding_shape.n_planes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                    if let Node::Leaf(true) = this_node {
+                    if is_inside {
                         // same as Node::Leaf(true), Node::Leaf(false), since outside of bounding box == false
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, true);
                     }
                 } else {
-                    match this_node {
-                        Node::Leaf(true) if self.all_leafs_outside(sibling_mapping[&plane_id]) => {
-                            polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                        }
-                        Node::Leaf(false) if self.all_leafs_inside(sibling_mapping[&plane_id]) => {
-                            polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
-                        }
-                        _ => (),
+                    if is_inside && self.all_leafs_outside(sibling_mapping[&plane_id]) {
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
+                    } else if !is_inside && self.all_leafs_inside(sibling_mapping[&plane_id]) {
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
+                    } else {
+                        // dont add face
                     }
                     //match (this_node, self.nodes[sibling_mapping[&plane_id]]) {
                     //    (Node::Leaf(true), Node::Leaf(false)) => {
