@@ -80,11 +80,13 @@ impl PolyMesh {
         });
 
         self.vertices.extend(&verts);
-        for tri_offset in 0..=(verts.len() - 3) {
-            // TODO: minimum weight triangulation?
-            let fi = base_index + tri_offset;
-            self.faces.push(vec![base_index, fi + 1, fi + 2]);
-        }
+        self.faces.push((base_index..base_index + verts.len()).collect());
+        // TODO: triangulate / triangulatw with minimum edge length??
+        //for tri_offset in 0..=(verts.len() - 3) {
+        //    // TODO: minimum weight triangulation?
+        //    let fi = base_index + tri_offset;
+        //    self.faces.push(vec![base_index, fi + 1, fi + 2]);
+        //}
     }
 
     pub fn save_to_obj(&self, save_dir: &str, filename: &str) -> Result<()> {
