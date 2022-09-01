@@ -3,7 +3,6 @@ use crate::hom_point::HomPoint;
 use crate::plane::Plane;
 use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
-use std::collections::HashMap;
 use std::fs;
 use std::io::{Result, Write};
 
