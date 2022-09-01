@@ -101,8 +101,7 @@ pub enum UpdateParent {
     None,
     Front(BspIndex),
     Back(BspIndex),
-    SingleLeafFront(BspIndex),
-    SingleLeafBack(BspIndex),
+    SingleLeaf(BspIndex, bool),
 }
 
 /// for pruning iteration; UpdateParent is what needs to be done to the parent node to correctly connect the new tree
@@ -126,18 +125,18 @@ where
             match tree.nodes[check_node_id] {
                 Node::Internal(internal) => match shape.split(internal.plane) {
                     SplitResult::Front(shape) => {
-                        if let Node::Leaf(_) = tree.nodes[internal.front] {
+                        if let Node::Leaf(is_inside) = tree.nodes[internal.front] {
                             // no cut starting from the parentid node has hit the shape -> therefore change the parent_id node to a leaf.
-                            vec![(internal.front, UpdateParent::SingleLeafFront(parent_id), shape)]
+                            vec![(internal.front, UpdateParent::SingleLeaf(parent_id, is_inside), shape)]
                         } else {
                             // skip and keep parent_id
                             _children(tree, internal.front, parent_id, &shape)
                         }
                     }
                     SplitResult::Back(shape) => {
-                        if let Node::Leaf(_) = tree.nodes[internal.back] {
+                        if let Node::Leaf(is_inside) = tree.nodes[internal.back] {
                             // no cut starting from the parentid node has hit the shape -> therefore change the parent_id node to a leaf.
-                            vec![(internal.back, UpdateParent::SingleLeafBack(parent_id), shape)]
+                            vec![(internal.back, UpdateParent::SingleLeaf(parent_id, is_inside), shape)]
                         } else {
                             // skip and keep parent_id
                             _children(tree, internal.back, parent_id, &shape)
@@ -214,23 +213,28 @@ where
         let mut index_mapping = HashMap::new();
 
         let start_node = (0, UpdateParent::None, shape.clone());
-        for (new_index, (old_index, update_parent, _shape)) in self.iter_breadth_first(start_node).enumerate() {
+        let mut new_index = 0;
+        for (old_index, update_parent, _shape) in self.iter_breadth_first(start_node) {
             match update_parent {
-                UpdateParent::SingleLeafFront(parent_id) => pruned_nodes[index_mapping[&parent_id]] = Node::Leaf(false), // TODO: is is_inside true / false correct???
-                UpdateParent::SingleLeafBack(parent_id) => pruned_nodes[index_mapping[&parent_id]] = Node::Leaf(true), // TODO: is is_inside true / false correct???
+                UpdateParent::SingleLeaf(parent_id, is_inside) => {
+                    pruned_nodes[index_mapping[&parent_id]] = Node::Leaf(is_inside)
+                }
                 UpdateParent::Front(parent_id) => {
                     pruned_nodes.push(self.nodes[old_index]);
                     index_mapping.insert(old_index, new_index);
-                    pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().front = new_index
+                    pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().front = new_index;
+                    new_index += 1;
                 }
                 UpdateParent::Back(parent_id) => {
                     pruned_nodes.push(self.nodes[old_index]);
                     index_mapping.insert(old_index, new_index);
-                    pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().back = new_index
+                    pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().back = new_index;
+                    new_index += 1;
                 }
                 UpdateParent::None => {
                     pruned_nodes.push(self.nodes[old_index]);
                     index_mapping.insert(old_index, new_index);
+                    new_index += 1;
                 }
             }
         }
