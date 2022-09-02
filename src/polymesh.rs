@@ -62,14 +62,17 @@ impl PolyMesh {
         let face_center = verts.iter().fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + *v) / verts.len().as_();
         let v_zero = (verts[0] - face_center).normalize();
 
+        // ---- face normal adjustments; TODO: move this out of this function
         let mut face_normal = Vec3::new(face.a.as_(), face.b.as_(), face.c.as_()).normalize();
         if face_normal.dot(verts[0] - shape_center) < 0.0 {
+            // if !face_normal faces inside the shape, flip it
             face_normal = face_normal * -1.0;
         }
         if !facing_out {
             // if !facing_out the face faces towards the shape_center and the normal has to be flipped
             face_normal = face_normal * -1.0;
         }
+        // -----
 
         let angle_fn = move |v| v_zero.cross(v).dot(face_normal).atan2(v_zero.dot(v));
 

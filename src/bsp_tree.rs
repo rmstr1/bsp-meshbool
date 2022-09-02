@@ -44,6 +44,13 @@ where
         }
     }
 
+    fn is_leaf(&self) -> bool {
+        match self {
+            Node::Leaf(_) => true,
+            _ => false,
+        }
+    }
+
     fn is_leaf_inside(&self) -> bool {
         match self {
             Node::Leaf(is_inside) => *is_inside,
@@ -232,6 +239,27 @@ where
 
     pub fn size(&self) -> usize {
         self.nodes.len()
+    }
+
+    pub fn iter_leafs_at(&self, index: BspIndex) -> impl Iterator<Item = BspIndex> + '_ {
+        self.iter_breadth_first(index)
+            .filter(|index| self.nodes[*index].is_leaf())
+    }
+
+    pub fn iter_inner_leafs_at(&self, index: BspIndex) -> impl Iterator<Item = BspIndex> + '_ {
+        self.iter_breadth_first(index)
+            .filter(|index| self.nodes[*index].is_leaf_inside())
+    }
+
+    pub fn iter_outer_leafs_at(&self, index: BspIndex) -> impl Iterator<Item = BspIndex> + '_ {
+        self.iter_breadth_first(index)
+            .filter(|index| self.nodes[*index].is_leaf_outside())
+    }
+
+    pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
+        let start_node = (0, self.bounding_shape.clone());
+        self.iter_breadth_first(start_node)
+            .filter(|(index, _shape)| self.nodes[*index].is_leaf())
     }
 
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
@@ -450,6 +478,9 @@ where
 
     pub fn to_poly_mesh(&self) -> PolyMesh {
         let mut polymesh = PolyMesh::new();
+
+        let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
+
         for (is_inside, sibling_mapping, shape) in self.iter_leafs_with_sibling_mapping_and_shapes() {
             let shape_center = shape.calc_center_f64();
 
@@ -459,7 +490,7 @@ where
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     if is_inside {
                         // same as Node::Leaf(true), Node::Leaf(false), since outside of bounding box == false
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true);
+                        //polymesh.add_face(*shape.plane(plane_id), points, shape_center, true);
                     }
                 } else {
                     let (parent_index, sibling_index) = sibling_mapping[&plane_id];
@@ -472,14 +503,48 @@ where
                     //    polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
                     //}
 
-                    if is_inside && self.all_leafs_outside(sibling_index) {
+                    /*if is_inside && sibling.is_leaf_outside() {
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                    } else if !is_inside && self.all_leafs_inside(sibling_index) {
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
-                    } else if is_inside && sibling.is_internal() {
-                        // TODO: cut face against sibling subtree???? !!!!
-                        //polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
+                    } else*/
+                    if is_inside
+                    /*&& sibling.is_internal()*/
+                    {
+                        // all leafs in the sibling tree that contain this plane must be ---outer--- leafs
+                        if self
+                            .iter_breadth_first(sibling_index)
+                            .filter(|leaf_id| {
+                                leaf_shapes_cache
+                                    .get(&leaf_id)
+                                    .map(|shape| shape.contains_plane_id(plane_id))
+                                    .unwrap_or(false)
+                            })
+                            .all(|leaf_id| self.nodes[leaf_id].is_leaf_outside())
+                        {
+                            polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
+                        }
                     }
+                    /*else if !is_inside && sibling.is_leaf_inside() {
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
+                    }*/
+                    else if !is_inside
+                    /*&& sibling.is_internal()*/
+                    {
+                        // all leafs in the sibling tree that contain this plane must be ---inner--- leafs
+                        if self
+                            .iter_breadth_first(sibling_index)
+                            .filter(|leaf_id| {
+                                leaf_shapes_cache
+                                    .get(&leaf_id)
+                                    .map(|shape| shape.contains_plane_id(plane_id))
+                                    .unwrap_or(false)
+                            })
+                            .all(|leaf_id| self.nodes[leaf_id].is_leaf_inside())
+                        {
+                            polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
+                        }
+                    }
+                    // TODO: cut face against sibling subtree???? !!!!
+                    //polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
                 }
             }
         }

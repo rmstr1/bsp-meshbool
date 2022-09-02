@@ -97,6 +97,10 @@ where
         &self.planes[&index]
     }
 
+    pub fn contains_plane_id(&self, index: PlaneIndex) -> bool {
+        self.planes.contains_key(&index)
+    }
+
     pub fn last_cutting_plane_index(&self) -> PlaneIndex {
         self.insertion_index
     }
