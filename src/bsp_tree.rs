@@ -366,7 +366,8 @@ where
             bounding_shape: shape.clone(),
         };
 
-        //let prune_diff = self.nodes.len() - tree.nodes.len();
+        let pruned_n_nodes = self.nodes.len() - tree.nodes.len();
+        dbg!(pruned_n_nodes);
         //tree.merge_suboptimal_end_nodes();
         //if prune_diff > 0 {
         //    tree = tree.pruned_by_shape(shape);
@@ -380,7 +381,7 @@ where
         *self = self.pruned_by_shape(&self.bounding_shape);
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
         for (index, shape) in leaf_shapes {
-            let mut pruned_tree = other.pruned_by_shape(&shape);
+            let mut pruned_tree = other.clone(); //pruning here leads to wrong leaf in/outside :(((((((( TODO: FIX for perf pruned_by_shape(&shape);
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
@@ -388,8 +389,8 @@ where
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
-        //self.merge_suboptimal_end_nodes();
         self.prune();
+        self.merge_suboptimal_end_nodes();
     }
 
     /// !(!self & !other)
@@ -444,6 +445,9 @@ where
                 Node::Leaf(_) => (),
             }
         }
+        // TODO: !! check if translate outside of bb breaks some stuff...;
+        // should we not allow it, or re-cut this tree?
+        self.prune(); // TODO: rm for perf and disallow move out and disallow??
     }
 
     /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
@@ -457,7 +461,7 @@ where
                 .filter_map(|(node_id, node)| match node {
                     Node::Internal(internal) => match (self.nodes[internal.front], self.nodes[internal.back]) {
                         (Node::Leaf(true), Node::Leaf(true)) => Some((node_id, true)),
-                        (Node::Leaf(false), Node::Leaf(false)) => Some((node_id, true)),
+                        (Node::Leaf(false), Node::Leaf(false)) => Some((node_id, false)),
                         _ => None,
                     },
                     Node::Leaf(_) => None,
@@ -468,12 +472,13 @@ where
                 break;
             }
 
+            //TODO: perf: iter only merge_nodes in next iteration
             merged_n_nodes += merge_nodes.len();
             for (node_id, is_inside) in merge_nodes {
                 self.nodes[node_id] = Node::Leaf(is_inside)
             }
         }
-        //dbg!(merged_n_nodes);
+        dbg!(merged_n_nodes);
     }
 
     pub fn to_poly_mesh(&self) -> PolyMesh {
@@ -490,22 +495,12 @@ where
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     if is_inside {
                         // same as Node::Leaf(true), Node::Leaf(false), since outside of bounding box == false
-                        //polymesh.add_face(*shape.plane(plane_id), points, shape_center, true);
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true);
                     }
                 } else {
                     let (parent_index, sibling_index) = sibling_mapping[&plane_id];
                     let sibling = self.nodes[sibling_index];
                     let parent = self.nodes[parent_index];
-                    // TODO: Use this because we already pruned all the shapes???
-                    //if is_inside && sibling.is_leaf_outside() {
-                    //    polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                    //} else if !is_inside && sibling.is_leaf_inside() {
-                    //    polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
-                    //}
-
-                    /*if is_inside && sibling.is_leaf_outside() {
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                    } else*/
                     if is_inside
                     /*&& sibling.is_internal()*/
                     {
@@ -522,14 +517,10 @@ where
                         {
                             polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
                         }
-                    }
-                    /*else if !is_inside && sibling.is_leaf_inside() {
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
-                    }*/
-                    else if !is_inside
+                    } else if !is_inside
                     /*&& sibling.is_internal()*/
                     {
-                        // all leafs in the sibling tree that contain this plane must be ---inner--- leafs
+                        // all leafs in the sibling tree that contain this plane must be ---outer--- leafs
                         if self
                             .iter_breadth_first(sibling_index)
                             .filter(|leaf_id| {
