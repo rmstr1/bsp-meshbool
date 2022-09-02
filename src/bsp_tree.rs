@@ -225,7 +225,7 @@ where
 {
     pub fn new(r_bounding_box: F) -> BspTree<F> {
         BspTree {
-            bounding_shape: ConvexShape::new(r_bounding_box, -r_bounding_box),
+            bounding_shape: ConvexShape::bounding_box(r_bounding_box, -r_bounding_box),
             nodes: vec![Node::Leaf(true)],
         }
     }

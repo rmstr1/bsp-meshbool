@@ -32,16 +32,16 @@ impl<F> ConvexShape<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
-    pub fn new(r: F, z_offset: F) -> ConvexShape<F> {
-        let o = F::zero();
-        let i = F::one();
+    pub fn bounding_box(r: F, z_offset: F) -> ConvexShape<F> {
+        let _0 = F::zero();
+        let _1 = F::one();
 
-        let bottom = Plane::<F>::new_n_r0((o, o, -i), (o, o, z_offset)); // bottom at z = z_offset,
-        let top = Plane::<F>::new_n_r0((o, o, i), (o, o, (r + r) + z_offset));
-        let left = Plane::<F>::new_n_r0((-i, o, o), (-r, o, o));
-        let right = Plane::<F>::new_n_r0((i, o, o), (r, o, o));
-        let back = Plane::<F>::new_n_r0((o, -i, o), (o, -r, o));
-        let front = Plane::<F>::new_n_r0((o, i, o), (o, r, o));
+        let bottom = Plane::<F>::new_n_r0((_0, _0, -_1), (_0, _0, z_offset)); // bottom at z = z_offset,
+        let top = Plane::<F>::new_n_r0((_0, _0, _1), (_0, _0, (r + r) + z_offset));
+        let left = Plane::<F>::new_n_r0((-_1, _0, _0), (-r, _0, _0));
+        let right = Plane::<F>::new_n_r0((_1, _0, _0), (r, _0, _0));
+        let back = Plane::<F>::new_n_r0((_0, -_1, _0), (_0, -r, _0));
+        let front = Plane::<F>::new_n_r0((_0, _1, _0), (_0, r, _0));
 
         let planes: HashMap<_, _> = vec![bottom, top, left, right, back, front]
             .into_iter()
@@ -69,7 +69,7 @@ where
         }
     }
 
-    fn from(
+    fn new(
         insertion_index: PlaneIndex,
         planes: HashMap<PlaneIndex, Plane<F>>,
         points: Vec<PointEntry<F>>,
@@ -179,8 +179,8 @@ where
         }
 
         // construct new shapes; todo: reuse self more efficiently
-        let mut front = ConvexShape::from(self.insertion_index + 1, planes.clone(), front_points);
-        let mut back = ConvexShape::from(self.insertion_index + 1, planes, back_points);
+        let mut front = ConvexShape::new(self.insertion_index + 1, planes.clone(), front_points);
+        let mut back = ConvexShape::new(self.insertion_index + 1, planes, back_points);
 
         // planes that dont show up as part of any intersection point can be pruned;
         front.prune_planes();
@@ -239,7 +239,7 @@ where
             .map(|(index, faces)| {
                 (
                     index,
-                    ConvexShape::from(self.insertion_index, self.planes.clone(), faces),
+                    ConvexShape::new(self.insertion_index, self.planes.clone(), faces),
                 )
             })
             .collect()
