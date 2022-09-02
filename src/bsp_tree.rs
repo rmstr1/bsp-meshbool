@@ -454,9 +454,9 @@ where
                     //}
 
                     if is_inside && self.all_leafs_outside(sibling_index) {
-                        //polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
                     } else if !is_inside && self.all_leafs_inside(sibling_index) {
-                        //polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
+                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
                     } else if is_inside && sibling.is_internal() {
                         // TODO: cut face against sibling subtree???? !!!!
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)

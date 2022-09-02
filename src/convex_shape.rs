@@ -122,6 +122,13 @@ where
         self.insertion_index
     }
 
+    pub fn cut_polygon_by_shape(&self, split_plane: Plane<F>, polygon_points: Vec<HomPoint<F>>) -> Vec<HomPoint<F>> {
+        //TODO: split against points, return new polygon
+        unimplemented!();
+        let mut back_points = Vec::new();
+        back_points
+    }
+
     /// splits self by split_plane into (Option<front>, Option<back>)
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should ever be exposed by the api
     pub fn split(&self, split_plane: Plane<F>) -> SplitResult<F> {
@@ -230,6 +237,33 @@ where
                 .or_insert(vec![*point]);
         }
         faces
+    }
+
+    pub fn get_faces_as_shapes(&self) -> HashMap<PlaneIndex, ConvexShape<F>> {
+        let mut faces = HashMap::new();
+        for (point, point_planes) in self.points().iter() {
+            faces
+                .entry(point_planes.0)
+                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
+                .or_insert(vec![(*point, *point_planes)]);
+            faces
+                .entry(point_planes.1)
+                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
+                .or_insert(vec![(*point, *point_planes)]);
+            faces
+                .entry(point_planes.2)
+                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
+                .or_insert(vec![(*point, *point_planes)]);
+        }
+        faces
+            .into_iter()
+            .map(|(index, faces)| {
+                (
+                    index,
+                    ConvexShape::from(self.insertion_index, self.planes.clone(), faces),
+                )
+            })
+            .collect()
     }
 
     pub fn calc_center_f64(&self) -> Vec3<f64> {
