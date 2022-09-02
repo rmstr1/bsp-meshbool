@@ -44,8 +44,9 @@ fn main() {
     tree_1.translate(0, 30, 0);
 
     // === boolean operations
-    // tree_1.negate();
-    tree_1.union(tree_2.clone());
+    tree_1.negate();
+    tree_1.intersect(tree_2.clone());
+    //tree_1.union(tree_2.clone());
     //let mut tree_3 = tree_2.clone();
     //tree_3.translate(15, 15, 0);
     //tree_1.subtract(tree_3.clone());

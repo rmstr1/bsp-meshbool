@@ -88,8 +88,8 @@ where
         let (node_id, shape) = node;
         match self.nodes[*node_id] {
             Node::Internal(internal) => match shape.split(internal.plane) {
-                SplitResult::Front(front) => vec![(internal.front, front)],
-                SplitResult::Back(back) => vec![(internal.back, back)],
+                SplitResult::Front(front) => panic!(), //vec![(internal.front, front)],
+                SplitResult::Back(back) => panic!(),   //vec![(internal.back, back)],
                 //SplitResult::Front(front) => {
                 //    if let Node::Leaf(_) = self.nodes[internal.front] {
                 //        vec![(internal.front, front)]
@@ -311,6 +311,11 @@ where
         }
     }
 
+    /// removes all non-cuttiong nodes
+    pub fn prune(&mut self) {
+        *self = self.pruned_by_shape(&self.bounding_shape);
+    }
+
     /// prunes all planes not intersecting shape
     fn pruned_by_shape(&self, shape: &ConvexShape<F>) -> BspTree<F> {
         // prune nodes into pruned_nodes and collect index change into index_mapping
@@ -351,7 +356,7 @@ where
         };
 
         //let prune_diff = self.nodes.len() - tree.nodes.len();
-        tree.merge_suboptimal_nodes();
+        //tree.merge_suboptimal_nodes();
         //if prune_diff > 0 {
         //    tree = tree.pruned_by_shape(shape);
         //}
@@ -372,8 +377,8 @@ where
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
-        self.merge_suboptimal_nodes();
-        *self = self.pruned_by_shape(&self.bounding_shape);
+        //self.merge_suboptimal_nodes();
+        self.prune();
         //self.
     }
 
@@ -396,9 +401,15 @@ where
         for node in self.nodes.iter_mut() {
             match node {
                 Node::Leaf(is_inside) => *is_inside = !*is_inside,
-                Node::Internal(_) => (),
+                Node::Internal(internal) => {
+                    //internal.plane.a = -internal.plane.a;
+                    //internal.plane.b = -internal.plane.b;
+                    //internal.plane.c = -internal.plane.c;
+                    //(internal.front, internal.back) = (internal.back, internal.front)
+                }
             };
         }
+        //*self = self.pruned_by_shape(&self.bounding_shape);
     }
 
     pub fn cut(&mut self, cut_plane: Plane<F>) {
@@ -483,7 +494,7 @@ where
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
                     } else if is_inside && sibling.is_internal() {
                         // TODO: cut face against sibling subtree???? !!!!
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
+                        //polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
                     }
                 }
             }
