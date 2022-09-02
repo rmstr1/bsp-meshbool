@@ -15,7 +15,6 @@ mod tree_traversal;
 mod vec3;
 
 use crate::bsp_tree::BspTree;
-use crate::convex_shape::{ConvexShape, SplitResult};
 use crate::plane::Plane;
 use crate::vec3::Vec3;
 use rand::prelude::*;

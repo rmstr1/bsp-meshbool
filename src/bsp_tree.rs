@@ -113,6 +113,30 @@ where
     }
 }
 
+// iter with sibling ref
+impl<F> Tree<(BspIndex, Option<BspIndex>, ConvexShape<F>)> for BspTree<F>
+where
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+{
+    fn children(
+        &self,
+        node: &(BspIndex, Option<BspIndex>, ConvexShape<F>),
+    ) -> Vec<(BspIndex, Option<BspIndex>, ConvexShape<F>)> {
+        let (node_id, _sibling_index, shape) = node;
+        match self.nodes[*node_id] {
+            Node::Internal(internal) => match shape.split(internal.plane) {
+                SplitResult::Front(_) => panic!(),
+                SplitResult::Back(_) => panic!(),
+                SplitResult::Split(front, back) => vec![
+                    (internal.front, Some(internal.back), front),
+                    (internal.back, Some(internal.front), back),
+                ],
+            },
+            Node::Leaf(_) => vec![],
+        }
+    }
+}
+
 type SiblingMapping = HashMap<PlaneIndex, (BspIndex, BspIndex)>;
 
 /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
