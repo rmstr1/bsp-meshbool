@@ -326,13 +326,11 @@ where
             bounding_shape: shape.clone(),
         };
 
-        let prune_diff = self.nodes.len() - tree.nodes.len();
-        dbg!(prune_diff);
+        //let prune_diff = self.nodes.len() - tree.nodes.len();
         tree.merge_suboptimal_nodes();
-        if prune_diff > 0 {
-            println!("prune again!!??");
-            tree = tree.pruned_by_shape(shape);
-        }
+        //if prune_diff > 0 {
+        //    tree = tree.pruned_by_shape(shape);
+        //}
 
         tree
     }
@@ -350,7 +348,6 @@ where
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
-        dbg!("++++++++++++++");
         self.merge_suboptimal_nodes();
         *self = self.pruned_by_shape(&self.bounding_shape);
         //self.
@@ -404,7 +401,6 @@ where
     }
 
     pub fn merge_suboptimal_nodes(&mut self) {
-        println!("mergeing suboptimal nodes~~~");
         let mut merged_n_nodes = 0;
         loop {
             let merge_nodes: Vec<_> = self
@@ -430,7 +426,7 @@ where
                 self.nodes[node_id] = Node::Leaf(is_inside)
             }
         }
-        dbg!(merged_n_nodes);
+        //dbg!(merged_n_nodes);
     }
 
     pub fn to_poly_mesh(&self) -> PolyMesh {
@@ -457,13 +453,11 @@ where
                     //    polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
                     //}
 
-                    /*if is_inside && self.all_leafs_outside(sibling_index) {
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
+                    if is_inside && self.all_leafs_outside(sibling_index) {
+                        //polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
                     } else if !is_inside && self.all_leafs_inside(sibling_index) {
-                        // TODO: self.all_leafs_inside(sibling_index) or fully enclosed??
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
-                    } else */
-                    if is_inside && sibling.is_internal() {
+                        //polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
+                    } else if is_inside && sibling.is_internal() {
                         // TODO: cut face against sibling subtree???? !!!!
                         polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
                     }

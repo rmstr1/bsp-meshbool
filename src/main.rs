@@ -47,6 +47,9 @@ fn main() {
     // === boolean operations
     // tree_1.negate();
     tree_1.union(tree_2.clone());
+    //let mut tree_3 = tree_2.clone();
+    //tree_3.translate(15, 15, 0);
+    //tree_1.subtract(tree_3.clone());
 
     // TODO: ops on negated tree dont work properly
     // TODO: union op does not work correctly
