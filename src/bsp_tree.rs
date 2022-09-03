@@ -51,6 +51,13 @@ where
         }
     }
 
+    fn is_leaf_at_side(&self, at_side: bool) -> bool {
+        match self {
+            Node::Leaf(is_inside) => *is_inside == at_side,
+            _ => false,
+        }
+    }
+
     fn is_leaf_inside(&self) -> bool {
         match self {
             Node::Leaf(is_inside) => *is_inside,
@@ -489,53 +496,62 @@ where
         for (is_inside, sibling_mapping, shape) in self.iter_leafs_with_sibling_mapping_and_shapes() {
             let shape_center = shape.calc_center_f64();
 
-            for (plane_id, points) in shape.get_faces() {
+            for (plane_id, face_points) in shape.get_faces() {
                 // only add nodes in out/in transition to mesh
                 if plane_id < self.bounding_shape.n_planes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     if is_inside {
                         // same as Node::Leaf(true), Node::Leaf(false), since outside of bounding box == false
-                        polymesh.add_face(*shape.plane(plane_id), points, shape_center, true);
+                        polymesh.add_face(*shape.plane(plane_id), face_points, shape_center, true);
                     }
                 } else {
                     let (parent_index, sibling_index) = sibling_mapping[&plane_id];
                     let sibling = self.nodes[sibling_index];
                     let parent = self.nodes[parent_index];
-                    if is_inside
-                    /*&& sibling.is_internal()*/
+                    //if is_inside {
+                    // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
+                    if self
+                        .iter_breadth_first(sibling_index)
+                        .filter(|node_id| {
+                            // filter all nodes that are leafs, contain the plane[plane_id] and intersect the currently tested face
+                            leaf_shapes_cache
+                                .get(&node_id)
+                                .map(|shape| {
+                                    shape.contains_plane_id(plane_id)
+                                        && shape
+                                            .get_polygon_shape_from_plane_index(plane_id)
+                                            .unwrap()
+                                            .polygon_collides_with_point_set(&face_points, plane_id)
+                                })
+                                .unwrap_or(false)
+                        })
+                        .all(|leaf_id| self.nodes[leaf_id].is_leaf_at_side(!is_inside))
                     {
-                        // all leafs in the sibling tree that contain this plane must be ---outer--- leafs
+                        polymesh.add_face(*shape.plane(plane_id), face_points, shape_center, is_inside)
+                    }
+                    /*
+                    //} else if !is_inside {
+                        // all leafs in the sibling tree that contain this face must be ---outer--- leafs
                         if self
                             .iter_breadth_first(sibling_index)
-                            .filter(|leaf_id| {
+                            .filter(|node_id| {
                                 leaf_shapes_cache
-                                    .get(&leaf_id)
-                                    .map(|shape| shape.contains_plane_id(plane_id))
-                                    .unwrap_or(false)
-                            })
-                            .all(|leaf_id| self.nodes[leaf_id].is_leaf_outside())
-                        {
-                            polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
-                        }
-                    } else if !is_inside
-                    /*&& sibling.is_internal()*/
-                    {
-                        // all leafs in the sibling tree that contain this plane must be ---outer--- leafs
-                        if self
-                            .iter_breadth_first(sibling_index)
-                            .filter(|leaf_id| {
-                                leaf_shapes_cache
-                                    .get(&leaf_id)
-                                    .map(|shape| shape.contains_plane_id(plane_id))
+                                    .get(&node_id)
+                                    .map(|shape| {
+                                        shape.contains_plane_id(plane_id)
+                                            && shape
+                                                .get_polygon_shape_from_plane_index(plane_id)
+                                                .unwrap()
+                                                .collides_with_point_set(&face_points)
+                                    })
                                     .unwrap_or(false)
                             })
                             .all(|leaf_id| self.nodes[leaf_id].is_leaf_inside())
                         {
-                            polymesh.add_face(*shape.plane(plane_id), points, shape_center, false)
+                            polymesh.add_face(*shape.plane(plane_id), face_points, shape_center, false)
                         }
-                    }
-                    // TODO: cut face against sibling subtree???? !!!!
-                    //polymesh.add_face(*shape.plane(plane_id), points, shape_center, true)
+                    }*/
+                    // TODO: or cut face against sibling subtree???? !!!!
                 }
             }
         }

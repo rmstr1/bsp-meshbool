@@ -28,6 +28,19 @@ where
     Split(ConvexShape<F>, ConvexShape<F>),
 }
 
+impl<F> SplitResult<F>
+where
+    F: PrimInt + Signed,
+{
+    pub fn is_split(&self) -> bool {
+        if let SplitResult::Split(_, _) = self {
+            true
+        } else {
+            false
+        }
+    }
+}
+
 impl<F> ConvexShape<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
@@ -222,31 +235,52 @@ where
         faces
     }
 
-    pub fn get_faces_as_shapes(&self) -> HashMap<PlaneIndex, ConvexShape<F>> {
-        let mut faces = HashMap::new();
-        for (point, point_planes) in self.points().iter() {
-            faces
-                .entry(point_planes.0)
-                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
-                .or_insert(vec![(*point, *point_planes)]);
-            faces
-                .entry(point_planes.1)
-                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
-                .or_insert(vec![(*point, *point_planes)]);
-            faces
-                .entry(point_planes.2)
-                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
-                .or_insert(vec![(*point, *point_planes)]);
+    pub fn get_polygon_shape_from_plane_index(&self, plane_index: PlaneIndex) -> Option<ConvexShape<F>> {
+        if self.planes.get(&plane_index).is_none() {
+            return None;
         }
-        faces
-            .into_iter()
-            .map(|(index, faces)| {
-                (
-                    index,
-                    ConvexShape::new(self.insertion_index, self.planes.clone(), faces),
-                )
+        let points = self
+            .points
+            .iter()
+            .filter(|(_, (s1_id, s2_id, s3_id))| {
+                *s1_id == plane_index || *s2_id == plane_index || *s3_id == plane_index
             })
-            .collect()
+            .copied()
+            .collect();
+        let mut polygon = ConvexShape::new(self.insertion_index, self.planes.clone(), points);
+        polygon.prune_planes();
+        Some(polygon)
+    }
+
+    /// test collision by testing for a separating axis
+    /// Note: shapes that share the same plane count as non-colliding.
+    /// Note: intersect always returns false when self is degenerate (0-volume)
+    /// Note: this test is ONLY for when self is a polygon and other_points lie on the same plane as this polygon(=polygon_plane)
+    pub fn polygon_collides_with_point_set(&self, other_points: &[HomPoint<F>], polygon_plane: PlaneIndex) -> bool {
+        // collision if it does not contain any plane that separates self.points and other_points
+        !self.planes.iter().any(|(plane_id, plane)| {
+            if *plane_id == polygon_plane {
+                return false;
+            }
+            // classify the first point not on the plane; all other points of self are on this side since self is convex.
+            let a = self
+                .points
+                .iter()
+                .find_map(|(point, _)| {
+                    let classify = point.classify(*plane);
+                    if classify != F::zero() {
+                        Some(classify)
+                    } else {
+                        None
+                    }
+                })
+                .unwrap_or(F::zero());
+            // check if all other_points are either on- or on the other side of the plane
+            other_points
+                .iter()
+                .map(|point| point.classify(*plane))
+                .all(|classify| classify == F::zero() || classify != a)
+        })
     }
 
     pub fn calc_center_f64(&self) -> Vec3<f64> {
