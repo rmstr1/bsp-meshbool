@@ -496,38 +496,34 @@ where
         for (is_inside, sibling_mapping, shape) in self.iter_leafs_with_sibling_mapping_and_shapes() {
             let shape_center = shape.calc_center_f64();
 
-            for (plane_id, face_points) in shape.get_faces() {
+            for (plane_id, face_polygon) in shape.get_face_polygons() {
                 // only add nodes in out/in transition to mesh
                 if plane_id < self.bounding_shape.n_planes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     if is_inside {
                         // same as Node::Leaf(true), Node::Leaf(false), since outside of bounding box == false
-                        polymesh.add_face(*shape.plane(plane_id), face_points, shape_center, true);
+                        polymesh.add_face(*shape.plane(plane_id), face_polygon.hom_points(), shape_center, true);
                     }
                 } else {
                     let (parent_index, sibling_index) = sibling_mapping[&plane_id];
-                    let sibling = self.nodes[sibling_index];
-                    let parent = self.nodes[parent_index];
-                    //if is_inside {
-                    // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
-                    if self
-                        .iter_breadth_first(sibling_index)
-                        .filter(|node_id| {
+                    if !is_inside {
+                        // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
+                        for out_shape in self.iter_breadth_first(sibling_index).filter_map(|node_id| {
                             // filter all nodes that are leafs, contain the plane[plane_id] and intersect the currently tested face
-                            leaf_shapes_cache
-                                .get(&node_id)
-                                .map(|shape| {
-                                    shape.contains_plane_id(plane_id)
-                                        && shape
-                                            .get_polygon_shape_from_plane_index(plane_id)
-                                            .unwrap()
-                                            .polygon_collides_with_point_set(&face_points, plane_id)
-                                })
-                                .unwrap_or(false)
-                        })
-                        .all(|leaf_id| self.nodes[leaf_id].is_leaf_at_side(!is_inside))
-                    {
-                        polymesh.add_face(*shape.plane(plane_id), face_points, shape_center, is_inside)
+                            leaf_shapes_cache.get(&node_id).and_then(|shape| {
+                                if self.nodes[node_id].is_leaf_inside() && shape.contains_plane_id(plane_id) {
+                                    Some(shape)
+                                } else {
+                                    None
+                                }
+                            })
+                        }) {
+                            let out_polygon = out_shape.get_polygon_shape_from_plane_index(plane_id).unwrap();
+                            if let Some(cut_face) = out_polygon.cut_polygon_on_plane(&face_polygon, plane_id) {
+                                polymesh.add_face(*shape.plane(plane_id), cut_face.hom_points(), shape_center, false)
+                            }
+                            // TODO: cut faces against sibling leaf nodes and add polygon to mesh
+                        }
                     }
                     /*
                     //} else if !is_inside {
@@ -551,7 +547,6 @@ where
                             polymesh.add_face(*shape.plane(plane_id), face_points, shape_center, false)
                         }
                     }*/
-                    // TODO: or cut face against sibling subtree???? !!!!
                 }
             }
         }

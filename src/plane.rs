@@ -40,6 +40,10 @@ where
         Plane { a, b, c, d }
     }
 
+    pub fn inverted(&self) -> Plane<F> {
+        Plane::new(-self.a, -self.b, -self.c, self.d)
+    }
+
     pub fn translate(&mut self, x: F, y: F, z: F) {
         let d = -(self.a * x + self.b * y + self.c * z);
         self.d = self.d + d;

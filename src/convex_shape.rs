@@ -39,6 +39,14 @@ where
             false
         }
     }
+
+    pub fn back(self) -> Option<ConvexShape<F>> {
+        match self {
+            SplitResult::Front(_front) => None,
+            SplitResult::Back(back) => Some(back),
+            SplitResult::Split(_front, back) => Some(back),
+        }
+    }
 }
 
 impl<F> ConvexShape<F>
@@ -104,6 +112,10 @@ where
 
     pub fn points(&self) -> &Vec<PointEntry<F>> {
         &self.points
+    }
+
+    pub fn hom_points(&self) -> Vec<HomPoint<F>> {
+        self.points.iter().map(|(point, _)| *point).collect()
     }
 
     pub fn plane(&self, index: PlaneIndex) -> &Plane<F> {
@@ -235,6 +247,32 @@ where
         faces
     }
 
+    pub fn get_face_polygons(&self) -> HashMap<PlaneIndex, ConvexShape<F>> {
+        let mut faces = HashMap::new();
+        for (point, point_planes) in self.points().iter() {
+            faces
+                .entry(point_planes.0)
+                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
+                .or_insert(vec![(*point, *point_planes)]);
+            faces
+                .entry(point_planes.1)
+                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
+                .or_insert(vec![(*point, *point_planes)]);
+            faces
+                .entry(point_planes.2)
+                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
+                .or_insert(vec![(*point, *point_planes)]);
+        }
+        faces
+            .into_iter()
+            .map(|(plane_id, points)| {
+                let mut shape = ConvexShape::new(self.insertion_index, self.planes.clone(), points);
+                shape.prune_planes();
+                (plane_id, shape)
+            })
+            .collect()
+    }
+
     pub fn get_polygon_shape_from_plane_index(&self, plane_index: PlaneIndex) -> Option<ConvexShape<F>> {
         if self.planes.get(&plane_index).is_none() {
             return None;
@@ -258,29 +296,60 @@ where
     /// Note: this test is ONLY for when self is a polygon and other_points lie on the same plane as this polygon(=polygon_plane)
     pub fn polygon_collides_with_point_set(&self, other_points: &[HomPoint<F>], polygon_plane: PlaneIndex) -> bool {
         // collision if it does not contain any plane that separates self.points and other_points
-        !self.planes.iter().any(|(plane_id, plane)| {
-            if *plane_id == polygon_plane {
-                return false;
-            }
-            // classify the first point not on the plane; all other points of self are on this side since self is convex.
-            let a = self
-                .points
-                .iter()
-                .find_map(|(point, _)| {
-                    let classify = point.classify(*plane);
-                    if classify != F::zero() {
-                        Some(classify)
-                    } else {
-                        None
-                    }
-                })
-                .unwrap_or(F::zero());
-            // check if all other_points are either on- or on the other side of the plane
-            other_points
-                .iter()
-                .map(|point| point.classify(*plane))
-                .all(|classify| classify == F::zero() || classify != a)
-        })
+        !self
+            .planes
+            .iter()
+            .filter(|(plane_id, _plane)| **plane_id != polygon_plane)
+            .any(|(_plane_id, plane)| {
+                // classify the first point not on the plane; all other points of self are on this side since self is convex.
+                let a = self
+                    .points
+                    .iter()
+                    .find_map(|(point, _)| {
+                        let classify = point.classify(*plane);
+                        if classify != F::zero() {
+                            Some(classify)
+                        } else {
+                            None
+                        }
+                    })
+                    .unwrap_or(F::zero());
+                // check if all other_points are either on- or on the other side of the plane
+                other_points
+                    .iter()
+                    .map(|point| point.classify(*plane))
+                    .all(|classify| classify == F::zero() || classify != a)
+            })
+    }
+
+    /// cut polygons that ie on the same polygon_plane
+    pub fn cut_polygon_on_plane(&self, other: &ConvexShape<F>, polygon_plane: PlaneIndex) -> Option<ConvexShape<F>> {
+        let a_polygon = self.get_polygon_shape_from_plane_index(polygon_plane)?;
+        let mut b_polygon = other.get_polygon_shape_from_plane_index(polygon_plane)?;
+
+        // generate outwards facing planes for a_polygon:
+        let a_outwards_facing_planes = a_polygon
+            .planes
+            .iter()
+            .filter(|(plane_id, _plane)| **plane_id != polygon_plane)
+            .map(|(_plane_id, plane)| {
+                if a_polygon
+                    .points
+                    .iter()
+                    .any(|(point, _)| point.classify(*plane) > F::zero())
+                {
+                    // other points of this convex shape are in front of the plane, therefore invert the plane so its normal is pointing out of the shape
+                    plane.inverted()
+                } else {
+                    *plane
+                }
+            });
+
+        for plane in a_outwards_facing_planes {
+            b_polygon = b_polygon.split(plane).back()?
+        }
+
+        Some(b_polygon)
     }
 
     pub fn calc_center_f64(&self) -> Vec3<f64> {
