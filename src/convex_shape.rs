@@ -130,13 +130,6 @@ where
         self.insertion_index
     }
 
-    pub fn cut_polygon_by_shape(&self, split_plane: Plane<F>, polygon_points: Vec<HomPoint<F>>) -> Vec<HomPoint<F>> {
-        //TODO: split against points, return new polygon
-        unimplemented!();
-        let mut back_points = Vec::new();
-        back_points
-    }
-
     /// splits self by split_plane into (Option<front>, Option<back>)
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should ever be exposed by the api
     pub fn split(&self, split_plane: Plane<F>) -> SplitResult<F> {
@@ -323,17 +316,23 @@ where
     }
 
     /// cut polygons that ie on the same polygon_plane
-    pub fn cut_polygon_on_plane(&self, other: &ConvexShape<F>, polygon_plane: PlaneIndex) -> Option<ConvexShape<F>> {
-        let a_polygon = self.get_polygon_shape_from_plane_index(polygon_plane)?;
-        let mut b_polygon = other.get_polygon_shape_from_plane_index(polygon_plane)?;
+    pub fn cut_by_polygon_on_plane(&self, other: &ConvexShape<F>, polygon_plane: PlaneIndex) -> Option<ConvexShape<F>> {
+        let mut self_polygon = self.get_polygon_shape_from_plane_index(polygon_plane)?;
+        if self_polygon.n_points() < 3 {
+            return None;
+        }
+        let other_polygon = other.get_polygon_shape_from_plane_index(polygon_plane)?;
+        if other_polygon.n_points() < 3 {
+            return None;
+        }
 
-        // generate outwards facing planes for a_polygon:
-        let a_outwards_facing_planes = a_polygon
+        // generate outwards facing planes for self_polygon:
+        let other_outwards_facing_planes = other_polygon
             .planes
             .iter()
             .filter(|(plane_id, _plane)| **plane_id != polygon_plane)
             .map(|(_plane_id, plane)| {
-                if a_polygon
+                if other_polygon
                     .points
                     .iter()
                     .any(|(point, _)| point.classify(*plane) > F::zero())
@@ -345,11 +344,11 @@ where
                 }
             });
 
-        for plane in a_outwards_facing_planes {
-            b_polygon = b_polygon.split(plane).back()?
+        for plane in other_outwards_facing_planes {
+            self_polygon = self_polygon.split(plane).back()?
         }
 
-        Some(b_polygon)
+        Some(self_polygon)
     }
 
     pub fn calc_center_f64(&self) -> Vec3<f64> {

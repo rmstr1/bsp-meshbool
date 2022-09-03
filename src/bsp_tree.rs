@@ -518,11 +518,11 @@ where
                                 }
                             })
                         }) {
+                            // cut face polygon against sibling leaf polygons in same plane and add the resulting polygons.
                             let out_polygon = out_shape.get_polygon_shape_from_plane_index(plane_id).unwrap();
-                            if let Some(cut_face) = out_polygon.cut_polygon_on_plane(&face_polygon, plane_id) {
+                            if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&out_polygon, plane_id) {
                                 polymesh.add_face(*shape.plane(plane_id), cut_face.hom_points(), shape_center, false)
                             }
-                            // TODO: cut faces against sibling leaf nodes and add polygon to mesh
                         }
                     }
                     /*
