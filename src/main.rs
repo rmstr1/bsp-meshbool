@@ -1,4 +1,4 @@
-#![allow(dead_code)] //TODO: rm
+//#![allow(dead_code)] //TODO: rm
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486
@@ -42,27 +42,22 @@ fn main() {
     tree_1.translate(0, 30, 0);
 
     // === boolean operations
-
-    // ---
     // problematic when pruning during merge
     tree_1.negate();
     tree_1.intersect(tree_2.clone());
+    //tree_1.union(tree_2.clone());
     // ---
 
-    //tree_1.union(tree_2.clone());
     let mut tree_3 = tree_2.clone();
     tree_3.translate(15, 15, 0);
     tree_1.union(tree_3.clone());
 
-    //tree_1.union(tree_2.clone());
     let mut tree_3 = tree_2.clone();
     tree_3.translate(-15, -15, 0);
     tree_1.subtract(tree_3.clone());
 
-    // TODO: ops on negated tree dont work properly
-    // TODO: union op does not work correctly
     println!("boolean ops finished!~~~");
-    // ===
+    // ==============================
 
     dbg!(tree_1.size());
     dbg!(tree_2.size());

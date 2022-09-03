@@ -128,7 +128,7 @@ where
     }
 }
 
-type SiblingMapping = HashMap<PlaneIndex, (BspIndex, BspIndex)>;
+type SiblingMapping = HashMap<PlaneIndex, BspIndex>;
 
 /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
 impl<F> Tree<(BspIndex, SiblingMapping, ConvexShape<F>)> for BspTree<F>
@@ -147,10 +147,10 @@ where
                 SplitResult::Split(front, back) => {
                     let plane_id = shape.last_cutting_plane_index();
                     let mut front_sibling_mapping = sibling_mapping.clone();
-                    front_sibling_mapping.insert(plane_id, (*node_id, internal.back));
+                    front_sibling_mapping.insert(plane_id, internal.back);
 
                     let mut back_sibling_mapping = sibling_mapping.clone();
-                    back_sibling_mapping.insert(plane_id, (*node_id, internal.front));
+                    back_sibling_mapping.insert(plane_id, internal.front);
 
                     vec![
                         (internal.front, front_sibling_mapping, front),
@@ -241,21 +241,6 @@ where
         self.nodes.len()
     }
 
-    pub fn iter_leafs_at(&self, index: BspIndex) -> impl Iterator<Item = BspIndex> + '_ {
-        self.iter_breadth_first(index)
-            .filter(|index| self.nodes[*index].is_leaf())
-    }
-
-    pub fn iter_inner_leafs_at(&self, index: BspIndex) -> impl Iterator<Item = BspIndex> + '_ {
-        self.iter_breadth_first(index)
-            .filter(|index| self.nodes[*index].is_leaf_inside())
-    }
-
-    pub fn iter_outer_leafs_at(&self, index: BspIndex) -> impl Iterator<Item = BspIndex> + '_ {
-        self.iter_breadth_first(index)
-            .filter(|index| self.nodes[*index].is_leaf_outside())
-    }
-
     pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
         self.iter_breadth_first(start_node)
@@ -285,29 +270,6 @@ where
                     None
                 }
             })
-    }
-
-    fn all_leafs_in_out(&self, index: BspIndex, inside: bool) -> bool {
-        let start_node = index;
-        let filtered: Vec<_> = self
-            .iter_breadth_first(start_node)
-            .filter_map(|index| {
-                if let Node::Leaf(is_inside) = self.nodes[index] {
-                    Some(is_inside)
-                } else {
-                    None
-                }
-            })
-            .collect();
-        !filtered.is_empty() && filtered.into_iter().all(|is_inside| is_inside == inside)
-    }
-
-    fn all_leafs_inside(&self, index: BspIndex) -> bool {
-        self.all_leafs_in_out(index, true)
-    }
-
-    fn all_leafs_outside(&self, index: BspIndex) -> bool {
-        self.all_leafs_in_out(index, false)
     }
 
     fn increase_root_index(&mut self, root_index: usize) {
@@ -367,11 +329,7 @@ where
         };
 
         let pruned_n_nodes = self.nodes.len() - tree.nodes.len();
-        dbg!(pruned_n_nodes);
-        //tree.merge_suboptimal_end_nodes();
-        //if prune_diff > 0 {
-        //    tree = tree.pruned_by_shape(shape);
-        //}
+        //dbg!(pruned_n_nodes);
 
         tree
     }
@@ -381,8 +339,9 @@ where
         *self = self.pruned_by_shape(&self.bounding_shape);
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
         for (index, shape) in leaf_shapes {
-            let mut pruned_tree = other.clone(); //pruning here leads to wrong leaf in/outside :(((((((( TODO: FIX for perf pruned_by_shape(&shape);
-                                                 //let mut pruned_tree = other.pruned_by_shape(&shape);
+            //pruning here leads to wrong leaf in/outside :(((((((( TODO: FIX for perf
+            //let mut pruned_tree = other.pruned_by_shape(&shape);
+            let mut pruned_tree = other.clone();
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
@@ -409,17 +368,11 @@ where
     }
 
     /// negate is_inside for all leafs
-    /// /// TODO: this seems to break stuff :(((
     pub fn negate(&mut self) {
         for node in self.nodes.iter_mut() {
             match node {
                 Node::Leaf(is_inside) => *is_inside = !*is_inside,
-                Node::Internal(internal) => {
-                    //internal.plane.a = -internal.plane.a;
-                    //internal.plane.b = -internal.plane.b;
-                    //internal.plane.c = -internal.plane.c;
-                    //(internal.front, internal.back) = (internal.back, internal.front)
-                }
+                Node::Internal(_) => {}
             };
         }
     }
@@ -445,9 +398,6 @@ where
                 Node::Leaf(_) => (),
             }
         }
-        // TODO: !! check if translate outside of bb breaks some stuff...;
-        // should we not allow it, or re-cut this tree?
-        self.prune(); // TODO: rm for perf and disallow move out and disallow??
     }
 
     /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
@@ -478,7 +428,7 @@ where
                 self.nodes[node_id] = Node::Leaf(is_inside)
             }
         }
-        dbg!(merged_n_nodes);
+        //dbg!(merged_n_nodes);
     }
 
     pub fn to_poly_mesh(&self) -> PolyMesh {
@@ -490,15 +440,13 @@ where
             let shape_center = shape.calc_center_f64();
 
             for (plane_id, face_polygon) in shape.get_face_polygons() {
-                // only add nodes in out/in transition to mesh
                 if plane_id < self.bounding_shape.n_planes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     if is_inside {
-                        // same as Node::Leaf(true), Node::Leaf(false), since outside of bounding box == false
                         polymesh.add_face(*shape.plane(plane_id), face_polygon.hom_points(), shape_center, true);
                     }
                 } else {
-                    let (parent_index, sibling_index) = sibling_mapping[&plane_id];
+                    let sibling_index = sibling_mapping[&plane_id];
                     if is_inside {
                         // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
                         for sibling_leaf_shape in self.iter_breadth_first(sibling_index).filter_map(|node_id| {

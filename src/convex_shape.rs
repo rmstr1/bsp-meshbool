@@ -32,14 +32,6 @@ impl<F> SplitResult<F>
 where
     F: PrimInt + Signed,
 {
-    pub fn is_split(&self) -> bool {
-        if let SplitResult::Split(_, _) = self {
-            true
-        } else {
-            false
-        }
-    }
-
     pub fn back(self) -> Option<ConvexShape<F>> {
         match self {
             SplitResult::Front(_front) => None,
@@ -239,7 +231,7 @@ where
         }
         faces
             .into_iter()
-            .map(|(plane_id, mut points)| {
+            .map(|(plane_id, points)| {
                 let mut shape = ConvexShape::new(self.insertion_index, self.planes.clone(), points);
                 shape.prune_planes();
                 (plane_id, shape)
@@ -251,7 +243,7 @@ where
         if self.planes.get(&plane_index).is_none() {
             return None;
         }
-        let mut points: Vec<_> = self
+        let points: Vec<_> = self
             .points
             .iter()
             .filter(|(_, (s1_id, s2_id, s3_id))| {
@@ -268,6 +260,7 @@ where
     /// Note: shapes that share the same plane count as non-colliding.
     /// Note: intersect always returns false when self is degenerate (0-volume)
     /// Note: this test is ONLY for when self is a polygon and other_points lie on the same plane as this polygon(=polygon_plane)
+    /// TODO: refactor into polygon struce
     pub fn polygon_collides_with_point_set(&self, other_points: &[HomPoint<F>], polygon_plane: PlaneIndex) -> bool {
         // collision if it does not contain any plane that separates self.points and other_points
         !self
@@ -297,6 +290,7 @@ where
     }
 
     /// cut polygons that ie on the same polygon_plane
+    /// TODO: refactor into polygon struce
     pub fn cut_by_polygon_on_plane(&self, other: &ConvexShape<F>, polygon_plane: PlaneIndex) -> Option<ConvexShape<F>> {
         let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane)?;
         let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane)?;
