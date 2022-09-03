@@ -382,6 +382,7 @@ where
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
         for (index, shape) in leaf_shapes {
             let mut pruned_tree = other.clone(); //pruning here leads to wrong leaf in/outside :(((((((( TODO: FIX for perf pruned_by_shape(&shape);
+                                                 //let mut pruned_tree = other.pruned_by_shape(&shape);
             if pruned_tree.nodes.len() >= 2 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);

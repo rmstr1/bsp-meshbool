@@ -1,5 +1,5 @@
 use crate::convex_shape::ConvexShape;
-use crate::hom_point::{self, HomPoint};
+use crate::hom_point::HomPoint;
 use crate::plane::Plane;
 use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
