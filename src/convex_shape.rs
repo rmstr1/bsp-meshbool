@@ -239,7 +239,7 @@ where
         }
         faces
             .into_iter()
-            .map(|(plane_id, points)| {
+            .map(|(plane_id, mut points)| {
                 let mut shape = ConvexShape::new(self.insertion_index, self.planes.clone(), points);
                 shape.prune_planes();
                 (plane_id, shape)
@@ -251,7 +251,7 @@ where
         if self.planes.get(&plane_index).is_none() {
             return None;
         }
-        let points = self
+        let mut points: Vec<_> = self
             .points
             .iter()
             .filter(|(_, (s1_id, s2_id, s3_id))| {
@@ -298,15 +298,8 @@ where
 
     /// cut polygons that ie on the same polygon_plane
     pub fn cut_by_polygon_on_plane(&self, other: &ConvexShape<F>, polygon_plane: PlaneIndex) -> Option<ConvexShape<F>> {
-        // TODO: if other polygon is inside self then cutting is wrong!
         let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane)?;
-        if self_polygon.n_points() < 3 {
-            return None;
-        }
         let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane)?;
-        if other_polygon.n_points() < 3 {
-            return None;
-        }
 
         // generate outwards facing planes for self_polygon:
         let other_outwards_facing_planes = other_polygon
@@ -319,7 +312,8 @@ where
                     .iter()
                     .any(|(point, _)| point.classify(*plane) > F::zero())
                 {
-                    // other points of this convex shape are in front of the plane, therefore invert the plane so its normal is pointing out of the shape
+                    // other points of this convex shape are in front of the plane,
+                    // therefore invert the plane so its normal is pointing out of the shape
                     plane.inverted()
                 } else {
                     *plane

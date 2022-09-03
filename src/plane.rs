@@ -41,7 +41,7 @@ where
     }
 
     pub fn inverted(&self) -> Plane<F> {
-        Plane::new(-self.a, -self.b, -self.c, self.d)
+        Plane::new(-self.a, -self.b, -self.c, -self.d)
     }
 
     pub fn translate(&mut self, x: F, y: F, z: F) {

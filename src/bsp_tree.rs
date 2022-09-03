@@ -422,7 +422,6 @@ where
                 }
             };
         }
-        //*self = self.pruned_by_shape(&self.bounding_shape);
     }
 
     pub fn cut(&mut self, cut_plane: Plane<F>) {
@@ -500,12 +499,12 @@ where
                     }
                 } else {
                     let (parent_index, sibling_index) = sibling_mapping[&plane_id];
-                    if !is_inside {
+                    if is_inside {
                         // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
                         for sibling_leaf_shape in self.iter_breadth_first(sibling_index).filter_map(|node_id| {
                             // filter all nodes that are leafs, contain the plane[plane_id] and intersect the currently tested face
                             leaf_shapes_cache.get(&node_id).and_then(|shape| {
-                                if self.nodes[node_id].is_leaf_inside() && shape.contains_plane_id(plane_id) {
+                                if self.nodes[node_id].is_leaf_outside() && shape.contains_plane_id(plane_id) {
                                     Some(shape)
                                 } else {
                                     None
@@ -515,32 +514,10 @@ where
                             // cut face polygon against sibling leaf polygons in same plane and add the resulting polygons.
                             let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
                             if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
-                                polymesh.add_face(*shape.plane(plane_id), cut_face.hom_points(), shape_center, false)
+                                polymesh.add_face(*shape.plane(plane_id), cut_face.hom_points(), shape_center, true)
                             }
                         }
                     }
-                    /*
-                    //} else if !is_inside {
-                        // all leafs in the sibling tree that contain this face must be ---outer--- leafs
-                        if self
-                            .iter_breadth_first(sibling_index)
-                            .filter(|node_id| {
-                                leaf_shapes_cache
-                                    .get(&node_id)
-                                    .map(|shape| {
-                                        shape.contains_plane_id(plane_id)
-                                            && shape
-                                                .get_polygon_shape_from_plane_index(plane_id)
-                                                .unwrap()
-                                                .collides_with_point_set(&face_points)
-                                    })
-                                    .unwrap_or(false)
-                            })
-                            .all(|leaf_id| self.nodes[leaf_id].is_leaf_inside())
-                        {
-                            polymesh.add_face(*shape.plane(plane_id), face_points, shape_center, false)
-                        }
-                    }*/
                 }
             }
         }

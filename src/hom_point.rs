@@ -1,7 +1,7 @@
 use crate::plane::Plane;
 use num_traits::{PrimInt, Signed};
 
-#[derive(Copy, Clone, Debug, Default, PartialEq)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct HomPoint<F>
 where
     F: PrimInt + Signed,
