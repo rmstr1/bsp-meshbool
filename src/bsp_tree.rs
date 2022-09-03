@@ -51,23 +51,16 @@ where
         }
     }
 
-    fn is_leaf_at_side(&self, at_side: bool) -> bool {
-        match self {
-            Node::Leaf(is_inside) => *is_inside == at_side,
-            _ => false,
-        }
-    }
-
     fn is_leaf_inside(&self) -> bool {
         match self {
-            Node::Leaf(is_inside) => *is_inside,
+            Node::Leaf(true) => true,
             _ => false,
         }
     }
 
     fn is_leaf_outside(&self) -> bool {
         match self {
-            Node::Leaf(is_inside) => !is_inside,
+            Node::Leaf(false) => true,
             _ => false,
         }
     }

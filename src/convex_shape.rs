@@ -298,6 +298,7 @@ where
 
     /// cut polygons that ie on the same polygon_plane
     pub fn cut_by_polygon_on_plane(&self, other: &ConvexShape<F>, polygon_plane: PlaneIndex) -> Option<ConvexShape<F>> {
+        // TODO: if other polygon is inside self then cutting is wrong!
         let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane)?;
         if self_polygon.n_points() < 3 {
             return None;
