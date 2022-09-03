@@ -221,25 +221,6 @@ where
         self.planes.retain(|plane_id, _| keep_indices.contains(plane_id));
     }
 
-    pub fn get_faces(&self) -> HashMap<PlaneIndex, Vec<HomPoint<F>>> {
-        let mut faces = HashMap::new();
-        for (point, point_planes) in self.points().iter() {
-            faces
-                .entry(point_planes.0)
-                .and_modify(|points: &mut Vec<_>| points.push(*point))
-                .or_insert(vec![*point]);
-            faces
-                .entry(point_planes.1)
-                .and_modify(|points: &mut Vec<_>| points.push(*point))
-                .or_insert(vec![*point]);
-            faces
-                .entry(point_planes.2)
-                .and_modify(|points: &mut Vec<_>| points.push(*point))
-                .or_insert(vec![*point]);
-        }
-        faces
-    }
-
     pub fn get_face_polygons(&self) -> HashMap<PlaneIndex, ConvexShape<F>> {
         let mut faces = HashMap::new();
         for (point, point_planes) in self.points().iter() {
@@ -266,7 +247,7 @@ where
             .collect()
     }
 
-    pub fn get_polygon_shape_from_plane_index(&self, plane_index: PlaneIndex) -> Option<ConvexShape<F>> {
+    pub fn get_face_polygon_from_plane_index(&self, plane_index: PlaneIndex) -> Option<ConvexShape<F>> {
         if self.planes.get(&plane_index).is_none() {
             return None;
         }
@@ -317,11 +298,11 @@ where
 
     /// cut polygons that ie on the same polygon_plane
     pub fn cut_by_polygon_on_plane(&self, other: &ConvexShape<F>, polygon_plane: PlaneIndex) -> Option<ConvexShape<F>> {
-        let mut self_polygon = self.get_polygon_shape_from_plane_index(polygon_plane)?;
+        let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane)?;
         if self_polygon.n_points() < 3 {
             return None;
         }
-        let other_polygon = other.get_polygon_shape_from_plane_index(polygon_plane)?;
+        let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane)?;
         if other_polygon.n_points() < 3 {
             return None;
         }

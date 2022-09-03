@@ -508,7 +508,7 @@ where
                     let (parent_index, sibling_index) = sibling_mapping[&plane_id];
                     if !is_inside {
                         // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
-                        for out_shape in self.iter_breadth_first(sibling_index).filter_map(|node_id| {
+                        for sibling_leaf_shape in self.iter_breadth_first(sibling_index).filter_map(|node_id| {
                             // filter all nodes that are leafs, contain the plane[plane_id] and intersect the currently tested face
                             leaf_shapes_cache.get(&node_id).and_then(|shape| {
                                 if self.nodes[node_id].is_leaf_inside() && shape.contains_plane_id(plane_id) {
@@ -519,8 +519,8 @@ where
                             })
                         }) {
                             // cut face polygon against sibling leaf polygons in same plane and add the resulting polygons.
-                            let out_polygon = out_shape.get_polygon_shape_from_plane_index(plane_id).unwrap();
-                            if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&out_polygon, plane_id) {
+                            let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
+                            if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
                                 polymesh.add_face(*shape.plane(plane_id), cut_face.hom_points(), shape_center, false)
                             }
                         }

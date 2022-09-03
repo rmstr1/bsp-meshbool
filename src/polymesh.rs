@@ -1,5 +1,5 @@
 use crate::convex_shape::ConvexShape;
-use crate::hom_point::HomPoint;
+use crate::hom_point::{self, HomPoint};
 use crate::plane::Plane;
 use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
@@ -27,8 +27,8 @@ impl PolyMesh {
         F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
     {
         let shape_center = shape.calc_center_f64();
-        for (plane_id, points) in shape.get_faces() {
-            self.add_face(*shape.plane(plane_id), points, shape_center, true);
+        for (plane_id, face_polygon) in shape.get_face_polygons() {
+            self.add_face(*shape.plane(plane_id), face_polygon.hom_points(), shape_center, true);
         }
     }
 
