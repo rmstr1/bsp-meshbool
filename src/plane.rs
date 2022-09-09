@@ -1,5 +1,5 @@
-use crate::hom_point::HomPoint;
 use crate::linalg::det3;
+use crate::point::Point;
 use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, Float, PrimInt, Signed};
 
@@ -59,7 +59,7 @@ where
     }
 
     /// Returns the intersection point of three planes in homogenous coordinates without normalizing w
-    pub fn intersect(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> HomPoint<F> {
+    pub fn intersect(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> Point<F> {
         // Coords are calculated by Cramer's rule, whithout applying the division yet but saving the divisor in the w coordinate
         //
         // xi = |(np, nq, nr)T|
@@ -84,6 +84,6 @@ where
             q.a, q.b, q.c, //
             r.a, r.b, r.c,
         );
-        HomPoint::new(x1, x2, x3, x4)
+        Point::new(x1, x2, x3, x4)
     }
 }

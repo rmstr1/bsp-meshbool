@@ -5,7 +5,7 @@ use crate::polymesh::PolyMesh;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::HashMap;
 
-type BspIndex = usize;
+type NodeIndex = usize;
 
 #[derive(Copy, Clone, Debug)]
 enum Node<F>
@@ -22,8 +22,8 @@ where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     plane: Plane<F>,
-    front: BspIndex,
-    back: BspIndex,
+    front: NodeIndex,
+    back: NodeIndex,
 }
 
 impl<F> Node<F>
@@ -45,10 +45,7 @@ where
     }
 
     fn is_leaf(&self) -> bool {
-        match self {
-            Node::Leaf(_) => true,
-            _ => false,
-        }
+        !self.is_internal()
     }
 
     fn is_leaf_inside(&self) -> bool {
@@ -75,11 +72,11 @@ where
     bounding_shape: ConvexShape<F>,
 }
 
-impl<F> Tree<BspIndex> for BspTree<F>
+impl<F> Tree<NodeIndex> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
-    fn children(&self, node: &BspIndex) -> Vec<BspIndex> {
+    fn children(&self, node: &NodeIndex) -> Vec<NodeIndex> {
         match self.nodes[*node] {
             Node::Internal(internal) => vec![internal.front, internal.back],
             Node::Leaf(_) => vec![],
@@ -87,11 +84,11 @@ where
     }
 }
 
-impl<F> Tree<(BspIndex, ConvexShape<F>)> for BspTree<F>
+impl<F> Tree<(NodeIndex, ConvexShape<F>)> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
-    fn children(&self, node: &(BspIndex, ConvexShape<F>)) -> Vec<(BspIndex, ConvexShape<F>)> {
+    fn children(&self, node: &(NodeIndex, ConvexShape<F>)) -> Vec<(NodeIndex, ConvexShape<F>)> {
         let (node_id, shape) = node;
         match self.nodes[*node_id] {
             Node::Internal(internal) => match shape.split(internal.plane) {
@@ -105,14 +102,14 @@ where
 }
 
 // iter with sibling ref
-impl<F> Tree<(BspIndex, Option<BspIndex>, ConvexShape<F>)> for BspTree<F>
+impl<F> Tree<(NodeIndex, Option<NodeIndex>, ConvexShape<F>)> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     fn children(
         &self,
-        node: &(BspIndex, Option<BspIndex>, ConvexShape<F>),
-    ) -> Vec<(BspIndex, Option<BspIndex>, ConvexShape<F>)> {
+        node: &(NodeIndex, Option<NodeIndex>, ConvexShape<F>),
+    ) -> Vec<(NodeIndex, Option<NodeIndex>, ConvexShape<F>)> {
         let (node_id, _sibling_index, shape) = node;
         match self.nodes[*node_id] {
             Node::Internal(internal) => match shape.split(internal.plane) {
@@ -128,17 +125,17 @@ where
     }
 }
 
-type SiblingMapping = HashMap<PlaneIndex, BspIndex>;
+type SiblingMapping = HashMap<PlaneIndex, NodeIndex>;
 
 /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
-impl<F> Tree<(BspIndex, SiblingMapping, ConvexShape<F>)> for BspTree<F>
+impl<F> Tree<(NodeIndex, SiblingMapping, ConvexShape<F>)> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     fn children(
         &self,
-        node: &(BspIndex, SiblingMapping, ConvexShape<F>),
-    ) -> Vec<(BspIndex, SiblingMapping, ConvexShape<F>)> {
+        node: &(NodeIndex, SiblingMapping, ConvexShape<F>),
+    ) -> Vec<(NodeIndex, SiblingMapping, ConvexShape<F>)> {
         let (node_id, sibling_mapping, shape) = node;
         match self.nodes[*node_id] {
             Node::Internal(internal) => match shape.split(internal.plane) {
@@ -166,26 +163,26 @@ where
 #[derive(Copy, Clone, Debug)]
 pub enum UpdateParent {
     None,
-    Front(BspIndex),
-    Back(BspIndex),
-    Replace(BspIndex),
+    Front(NodeIndex),
+    Back(NodeIndex),
+    Replace(NodeIndex),
 }
 
 /// for pruning iteration; UpdateParent is what needs to be done to the parent node to correctly connect the new tree
-impl<F> Tree<(BspIndex, UpdateParent, ConvexShape<F>)> for BspTree<F>
+impl<F> Tree<(NodeIndex, UpdateParent, ConvexShape<F>)> for BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
     fn children(
         &self,
-        node: &(BspIndex, UpdateParent, ConvexShape<F>),
-    ) -> Vec<(BspIndex, UpdateParent, ConvexShape<F>)> {
+        node: &(NodeIndex, UpdateParent, ConvexShape<F>),
+    ) -> Vec<(NodeIndex, UpdateParent, ConvexShape<F>)> {
         fn _children<F>(
             tree: &BspTree<F>,
-            check_node_id: BspIndex,
-            parent_id: BspIndex,
+            check_node_id: NodeIndex,
+            parent_id: NodeIndex,
             shape: &ConvexShape<F>,
-        ) -> Vec<(BspIndex, UpdateParent, ConvexShape<F>)>
+        ) -> Vec<(NodeIndex, UpdateParent, ConvexShape<F>)>
         where
             F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
         {
@@ -241,13 +238,13 @@ where
         self.nodes.len()
     }
 
-    pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
+    pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
         self.iter_breadth_first(start_node)
             .filter(|(index, _shape)| self.nodes[*index].is_leaf())
     }
 
-    pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (BspIndex, ConvexShape<F>)> + '_ {
+    pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
         self.iter_breadth_first(start_node).filter(|(index, _shape)| {
             if let Node::Leaf(true) = self.nodes[*index] {
@@ -284,19 +281,20 @@ where
         }
     }
 
-    /// removes all non-cuttiong nodes
-    pub fn prune(&mut self) {
-        *self = self.pruned_by_shape(&self.bounding_shape);
+    /// collapses all non-cuttiong nodes
+    pub fn collapse_non_cutting_nodes(&mut self) {
+        *self = self.collapse_nodes_by_shape(&self.bounding_shape);
     }
 
-    /// prunes all planes not intersecting shape
-    fn pruned_by_shape(&self, shape: &ConvexShape<F>) -> BspTree<F> {
-        // prune nodes into pruned_nodes and collect index change into index_mapping
+    /// collapses all non-cutting nodes wrt. the input shape
+    fn collapse_nodes_by_shape(&self, shape: &ConvexShape<F>) -> BspTree<F> {
         let mut pruned_nodes = Vec::new();
         let mut index_mapping = HashMap::new(); // index mapping from old to new index
 
         let start_node = (0, UpdateParent::None, shape.clone());
         let mut new_index = 0;
+
+        // collapse_non_cutting_nodes nodes into pruned_nodes and collect index change into index_mapping
         for (old_index, update_parent, _shape) in self.iter_breadth_first(start_node) {
             match update_parent {
                 UpdateParent::None => {
@@ -328,9 +326,6 @@ where
             bounding_shape: shape.clone(),
         };
 
-        let pruned_n_nodes = self.nodes.len() - tree.nodes.len();
-        //dbg!(pruned_n_nodes);
-
         tree
     }
 
@@ -338,7 +333,7 @@ where
         assert![!other.nodes.is_empty()];
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
         for (index, shape) in leaf_shapes {
-            let mut pruned_tree = other.pruned_by_shape(&shape);
+            let mut pruned_tree = other.collapse_nodes_by_shape(&shape);
             if pruned_tree.nodes.len() >= 1 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
@@ -346,8 +341,8 @@ where
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
-        self.prune();
         self.merge_suboptimal_end_nodes();
+        self.collapse_non_cutting_nodes();
     }
 
     /// !(!self & !other)
@@ -399,7 +394,6 @@ where
 
     /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
     pub fn merge_suboptimal_end_nodes(&mut self) {
-        let mut merged_n_nodes = 0;
         loop {
             let merge_nodes: Vec<_> = self
                 .nodes
@@ -420,12 +414,10 @@ where
             }
 
             //TODO: perf: iter only merge_nodes in next iteration
-            merged_n_nodes += merge_nodes.len();
             for (node_id, is_inside) in merge_nodes {
                 self.nodes[node_id] = Node::Leaf(is_inside)
             }
         }
-        //dbg!(merged_n_nodes);
     }
 
     pub fn to_poly_mesh(&self) -> PolyMesh {

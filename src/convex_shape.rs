@@ -1,12 +1,12 @@
-use crate::hom_point::HomPoint;
 use crate::plane::Plane;
+use crate::point::Point;
 use crate::sorted_tuple::SortedTuple;
 use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::{HashMap, HashSet};
 
 pub type PlaneIndex = usize;
-type PointEntry<F> = (HomPoint<F>, (PlaneIndex, PlaneIndex, PlaneIndex));
+type PointEntry<F> = (Point<F>, (PlaneIndex, PlaneIndex, PlaneIndex));
 
 #[derive(Clone, Debug, Default)]
 pub struct ConvexShape<F>
@@ -106,7 +106,7 @@ where
         &self.points
     }
 
-    pub fn hom_points(&self) -> Vec<HomPoint<F>> {
+    pub fn hom_points(&self) -> Vec<Point<F>> {
         self.points.iter().map(|(point, _)| *point).collect()
     }
 
@@ -261,7 +261,7 @@ where
     /// Note: intersect always returns false when self is degenerate (0-volume)
     /// Note: this test is ONLY for when self is a polygon and other_points lie on the same plane as this polygon(=polygon_plane)
     /// TODO: refactor into polygon struce
-    pub fn polygon_collides_with_point_set(&self, other_points: &[HomPoint<F>], polygon_plane: PlaneIndex) -> bool {
+    pub fn polygon_collides_with_point_set(&self, other_points: &[Point<F>], polygon_plane: PlaneIndex) -> bool {
         // collision if it does not contain any plane that separates self.points and other_points
         !self
             .planes

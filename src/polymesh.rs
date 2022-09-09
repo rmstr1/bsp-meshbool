@@ -1,6 +1,6 @@
 use crate::convex_shape::ConvexShape;
-use crate::hom_point::HomPoint;
 use crate::plane::Plane;
+use crate::point::Point;
 use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::fs;
@@ -32,13 +32,8 @@ impl PolyMesh {
         }
     }
 
-    pub fn add_face<F>(
-        &mut self,
-        face: Plane<F>,
-        mut points: Vec<HomPoint<F>>,
-        shape_center: Vec3<f64>,
-        facing_out: bool,
-    ) where
+    pub fn add_face<F>(&mut self, face: Plane<F>, mut points: Vec<Point<F>>, shape_center: Vec3<f64>, facing_out: bool)
+    where
         F: PrimInt + Signed + AsPrimitive<f64>,
     {
         // dedup because poiunt might be inserted into some face twice

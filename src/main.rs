@@ -4,10 +4,10 @@
 /// https://arxiv.org/abs/2103.02486
 mod bsp_tree;
 mod convex_shape;
-mod hom_point;
 mod indexed_tree_traversal;
 mod linalg;
 mod plane;
+mod point;
 mod polymesh;
 mod sorted_tuple;
 mod vec3;
