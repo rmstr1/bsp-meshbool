@@ -245,6 +245,10 @@ where
         self.nodes.get(index)
     }
 
+    pub fn iter_subtree_at(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+        self.iter_depth_first(index)
+    }
+
     pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
         self.iter_depth_first(start_node)

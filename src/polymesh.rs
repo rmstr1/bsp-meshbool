@@ -1,5 +1,4 @@
 use crate::bsp_tree::BspTree;
-use crate::indexed_tree_traversal::Tree;
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::vec3::Vec3;
@@ -99,7 +98,7 @@ impl PolyMesh {
                     let sibling_index = sibling_mapping[&plane_id];
                     if is_inside {
                         // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
-                        for sibling_leaf_shape in tree.iter_depth_first(sibling_index).filter_map(|node_id| {
+                        for sibling_leaf_shape in tree.iter_subtree_at(sibling_index).filter_map(|node_id| {
                             // filter all nodes that are leafs, contain the plane[plane_id] and intersect the currently tested face
                             leaf_shapes_cache.get(&node_id).and_then(|shape| {
                                 if tree.node(node_id).unwrap().is_leaf_outside() && shape.contains_plane_id(plane_id) {
