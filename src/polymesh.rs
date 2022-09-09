@@ -1,8 +1,10 @@
-use crate::convex_shape::ConvexShape;
+use crate::bsp_tree::BspTree;
+use crate::indexed_tree_traversal::Tree;
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
+use std::collections::HashMap;
 use std::fs;
 use std::io::{Result, Write};
 
@@ -19,16 +21,6 @@ impl PolyMesh {
         PolyMesh {
             vertices: Vec::new(),
             faces: Vec::new(),
-        }
-    }
-
-    pub fn add_single_convex_shape<F>(&mut self, shape: &ConvexShape<F>)
-    where
-        F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
-    {
-        let shape_center = shape.calc_center_f64();
-        for (plane_id, face_polygon) in shape.get_face_polygons() {
-            self.add_face(*shape.plane(plane_id), face_polygon.hom_points(), shape_center, true);
         }
     }
 
@@ -84,6 +76,50 @@ impl PolyMesh {
         //    let fi = base_index + tri_offset;
         //    self.faces.push(vec![base_index, fi + 1, fi + 2]);
         //}
+    }
+
+    pub fn from_bsp_tree<F>(tree: &BspTree<F>) -> PolyMesh
+    where
+        F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    {
+        let mut polymesh = PolyMesh::new();
+
+        let leaf_shapes_cache: HashMap<_, _> = tree.iter_leafs_with_shapes().collect();
+
+        for (is_inside, sibling_mapping, shape) in tree.iter_leafs_with_sibling_mapping_and_shapes() {
+            let shape_center = shape.calc_center_f64();
+
+            for (plane_id, face_polygon) in shape.get_face_polygons() {
+                if plane_id < tree.bounding_shape().n_planes() {
+                    // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
+                    if is_inside {
+                        polymesh.add_face(*shape.plane(plane_id), face_polygon.hom_points(), shape_center, true);
+                    }
+                } else {
+                    let sibling_index = sibling_mapping[&plane_id];
+                    if is_inside {
+                        // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
+                        for sibling_leaf_shape in tree.iter_depth_first(sibling_index).filter_map(|node_id| {
+                            // filter all nodes that are leafs, contain the plane[plane_id] and intersect the currently tested face
+                            leaf_shapes_cache.get(&node_id).and_then(|shape| {
+                                if tree.node(node_id).unwrap().is_leaf_outside() && shape.contains_plane_id(plane_id) {
+                                    Some(shape)
+                                } else {
+                                    None
+                                }
+                            })
+                        }) {
+                            // cut face polygon against sibling leaf polygons in same plane and add the resulting polygons.
+                            let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
+                            if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
+                                polymesh.add_face(*shape.plane(plane_id), cut_face.hom_points(), shape_center, true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        polymesh
     }
 
     pub fn save_to_obj(&self, save_dir: &str, filename: &str) -> Result<()> {

@@ -1,14 +1,13 @@
 use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
 use crate::indexed_tree_traversal::Tree;
 use crate::plane::Plane;
-use crate::polymesh::PolyMesh;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::HashMap;
 
-type NodeIndex = usize;
+pub type NodeIndex = usize;
 
 #[derive(Copy, Clone, Debug)]
-enum Node<F>
+pub enum Node<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
@@ -17,7 +16,7 @@ where
 }
 
 #[derive(Copy, Clone, Debug)]
-struct Internal<F>
+pub struct Internal<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
 {
@@ -37,25 +36,25 @@ where
         }
     }
 
-    fn is_internal(&self) -> bool {
+    pub fn is_internal(&self) -> bool {
         match self {
             Node::Internal(_) => true,
             _ => false,
         }
     }
 
-    fn is_leaf(&self) -> bool {
+    pub fn is_leaf(&self) -> bool {
         !self.is_internal()
     }
 
-    fn is_leaf_inside(&self) -> bool {
+    pub fn is_leaf_inside(&self) -> bool {
         match self {
             Node::Leaf(true) => true,
             _ => false,
         }
     }
 
-    fn is_leaf_outside(&self) -> bool {
+    pub fn is_leaf_outside(&self) -> bool {
         match self {
             Node::Leaf(false) => true,
             _ => false,
@@ -238,15 +237,23 @@ where
         self.nodes.len()
     }
 
+    pub fn bounding_shape(&self) -> &ConvexShape<F> {
+        &self.bounding_shape
+    }
+
+    pub fn node(&self, index: NodeIndex) -> Option<&Node<F>> {
+        self.nodes.get(index)
+    }
+
     pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
-        self.iter_breadth_first(start_node)
+        self.iter_depth_first(start_node)
             .filter(|(index, _shape)| self.nodes[*index].is_leaf())
     }
 
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
-        self.iter_breadth_first(start_node).filter(|(index, _shape)| {
+        self.iter_depth_first(start_node).filter(|(index, _shape)| {
             if let Node::Leaf(true) = self.nodes[*index] {
                 true
             } else {
@@ -259,7 +266,7 @@ where
         &self,
     ) -> impl Iterator<Item = (bool, SiblingMapping, ConvexShape<F>)> + '_ {
         let start_node = (0, HashMap::new(), self.bounding_shape.clone());
-        self.iter_breadth_first(start_node)
+        self.iter_depth_first(start_node)
             .filter_map(|(index, sibling_mapping, shape)| {
                 if let Node::Leaf(is_inside) = self.nodes[index] {
                     Some((is_inside, sibling_mapping, shape))
@@ -269,15 +276,31 @@ where
             })
     }
 
-    fn increase_root_index(&mut self, root_index: usize) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Leaf(_) => (),
-                Node::Internal(node) => {
-                    node.front += root_index;
-                    node.back += root_index;
-                }
-            };
+    /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
+    pub fn merge_suboptimal_leafs(&mut self) {
+        loop {
+            let merge_nodes: Vec<_> = self
+                .nodes
+                .iter()
+                .enumerate()
+                .filter_map(|(node_id, node)| match node {
+                    Node::Internal(internal) => match (self.nodes[internal.front], self.nodes[internal.back]) {
+                        (Node::Leaf(true), Node::Leaf(true)) => Some((node_id, true)),
+                        (Node::Leaf(false), Node::Leaf(false)) => Some((node_id, false)),
+                        _ => None,
+                    },
+                    Node::Leaf(_) => None,
+                })
+                .collect();
+
+            if merge_nodes.len() == 0 {
+                break;
+            }
+
+            //TODO: perf: iter only merge_nodes in next iteration
+            for (node_id, is_inside) in merge_nodes {
+                self.nodes[node_id] = Node::Leaf(is_inside)
+            }
         }
     }
 
@@ -295,7 +318,7 @@ where
         let mut new_index = 0;
 
         // collapse_non_cutting_nodes nodes into pruned_nodes and collect index change into index_mapping
-        for (old_index, update_parent, _shape) in self.iter_breadth_first(start_node) {
+        for (old_index, update_parent, _shape) in self.iter_depth_first(start_node) {
             match update_parent {
                 UpdateParent::None => {
                     index_mapping.insert(old_index, new_index);
@@ -329,6 +352,19 @@ where
         tree
     }
 
+    fn increase_root_index(&mut self, root_index: usize) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Leaf(_) => (),
+                Node::Internal(node) => {
+                    node.front += root_index;
+                    node.back += root_index;
+                }
+            };
+        }
+    }
+
+    /// computes the intersection of self with other
     pub fn intersect(&mut self, other: BspTree<F>) {
         assert![!other.nodes.is_empty()];
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
@@ -341,8 +377,18 @@ where
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
-        self.merge_suboptimal_end_nodes();
+        self.merge_suboptimal_leafs();
         self.collapse_non_cutting_nodes();
+    }
+
+    /// negates is_inside for all leafs
+    pub fn negate(&mut self) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Leaf(is_inside) => *is_inside = !*is_inside,
+                Node::Internal(_) => {}
+            };
+        }
     }
 
     /// !(!self & !other)
@@ -359,16 +405,7 @@ where
         self.intersect(other);
     }
 
-    /// negate is_inside for all leafs
-    pub fn negate(&mut self) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Leaf(is_inside) => *is_inside = !*is_inside,
-                Node::Internal(_) => {}
-            };
-        }
-    }
-
+    /// computes the plane cut of self by cut_plane
     pub fn cut(&mut self, cut_plane: Plane<F>) {
         let mut cut_tree = BspTree::<F>::new(F::one());
         cut_tree.nodes = vec![
@@ -383,6 +420,7 @@ where
         self.intersect(cut_tree);
     }
 
+    /// translates the bsp tree by x, y, z
     pub fn translate(&mut self, x: F, y: F, z: F) {
         for node in self.nodes.iter_mut() {
             match node {
@@ -390,74 +428,5 @@ where
                 Node::Leaf(_) => (),
             }
         }
-    }
-
-    /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
-    pub fn merge_suboptimal_end_nodes(&mut self) {
-        loop {
-            let merge_nodes: Vec<_> = self
-                .nodes
-                .iter()
-                .enumerate()
-                .filter_map(|(node_id, node)| match node {
-                    Node::Internal(internal) => match (self.nodes[internal.front], self.nodes[internal.back]) {
-                        (Node::Leaf(true), Node::Leaf(true)) => Some((node_id, true)),
-                        (Node::Leaf(false), Node::Leaf(false)) => Some((node_id, false)),
-                        _ => None,
-                    },
-                    Node::Leaf(_) => None,
-                })
-                .collect();
-
-            if merge_nodes.len() == 0 {
-                break;
-            }
-
-            //TODO: perf: iter only merge_nodes in next iteration
-            for (node_id, is_inside) in merge_nodes {
-                self.nodes[node_id] = Node::Leaf(is_inside)
-            }
-        }
-    }
-
-    pub fn to_poly_mesh(&self) -> PolyMesh {
-        let mut polymesh = PolyMesh::new();
-
-        let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
-
-        for (is_inside, sibling_mapping, shape) in self.iter_leafs_with_sibling_mapping_and_shapes() {
-            let shape_center = shape.calc_center_f64();
-
-            for (plane_id, face_polygon) in shape.get_face_polygons() {
-                if plane_id < self.bounding_shape.n_planes() {
-                    // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                    if is_inside {
-                        polymesh.add_face(*shape.plane(plane_id), face_polygon.hom_points(), shape_center, true);
-                    }
-                } else {
-                    let sibling_index = sibling_mapping[&plane_id];
-                    if is_inside {
-                        // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
-                        for sibling_leaf_shape in self.iter_breadth_first(sibling_index).filter_map(|node_id| {
-                            // filter all nodes that are leafs, contain the plane[plane_id] and intersect the currently tested face
-                            leaf_shapes_cache.get(&node_id).and_then(|shape| {
-                                if self.nodes[node_id].is_leaf_outside() && shape.contains_plane_id(plane_id) {
-                                    Some(shape)
-                                } else {
-                                    None
-                                }
-                            })
-                        }) {
-                            // cut face polygon against sibling leaf polygons in same plane and add the resulting polygons.
-                            let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
-                            if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
-                                polymesh.add_face(*shape.plane(plane_id), cut_face.hom_points(), shape_center, true)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        polymesh
     }
 }

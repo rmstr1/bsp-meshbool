@@ -14,6 +14,7 @@ mod vec3;
 
 use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
+use crate::polymesh::PolyMesh;
 use crate::vec3::Vec3;
 use rand::prelude::*;
 
@@ -64,12 +65,12 @@ fn main() {
 
     // save to obj
     //tree_1.merge_suboptimal_nodes();
-    let mesh_1 = tree_1.to_poly_mesh();
+    let mesh_1 = PolyMesh::from_bsp_tree(&tree_1);
     let _ = mesh_1.save_to_obj("./meshes", "tree_1");
     println!("mesh_1 saved!~~~");
 
     //tree_2.merge_suboptimal_nodes();
-    let mesh_2 = tree_2.to_poly_mesh();
+    let mesh_2 = PolyMesh::from_bsp_tree(&tree_2);
     let _ = mesh_2.save_to_obj("./meshes", "tree_2");
     println!("mesh_2 saved!~~~");
 }
