@@ -293,7 +293,7 @@ where
     fn pruned_by_shape(&self, shape: &ConvexShape<F>) -> BspTree<F> {
         // prune nodes into pruned_nodes and collect index change into index_mapping
         let mut pruned_nodes = Vec::new();
-        let mut index_mapping = HashMap::new();
+        let mut index_mapping = HashMap::new(); // index mapping from old to new index
 
         let start_node = (0, UpdateParent::None, shape.clone());
         let mut new_index = 0;
@@ -336,13 +336,10 @@ where
 
     pub fn intersect(&mut self, other: BspTree<F>) {
         assert![!other.nodes.is_empty()];
-        *self = self.pruned_by_shape(&self.bounding_shape);
         let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
         for (index, shape) in leaf_shapes {
-            //pruning here leads to wrong leaf in/outside :(((((((( TODO: FIX for perf
-            //let mut pruned_tree = other.pruned_by_shape(&shape);
-            let mut pruned_tree = other.clone();
-            if pruned_tree.nodes.len() >= 2 {
+            let mut pruned_tree = other.pruned_by_shape(&shape);
+            if pruned_tree.nodes.len() >= 1 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
                 self.nodes[index] = pruned_tree.nodes[0]; // insert the root at current leaf location
