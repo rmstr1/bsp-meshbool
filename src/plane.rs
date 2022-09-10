@@ -20,9 +20,8 @@ where
     F: PrimInt + Signed,
 {
     fn eq(&self, other: &Self) -> bool {
-        self.a * other.d == self.d * other.a
-            && self.b * other.d == self.d * other.b
-            && self.c * other.d == self.d * other.c
+        // TODO: compare different plane equations
+        self.a == other.a && self.b == other.b && self.c == other.c && self.d == other.d
     }
 }
 

@@ -154,11 +154,11 @@ impl PolyMesh {
             .into_iter()
             //.filter_map(|(point, planes, center)| {
             .filter_map(|(point, (planes, center))| {
-                if planes.len() == 1 {
-                    // since both planes are convex this point is redundant and can be removed
-                    return Some(point);
-                }
-                return None;
+                //if planes.len() == 2 {
+                //    // since both planes are convex this point is redundant and can be removed
+                //    return Some(point);
+                //}
+                //return None;
 
                 let (first_plane, _) = planes.iter().next()?;
                 if planes.iter().all(|(plane, _values)| plane == first_plane) {
