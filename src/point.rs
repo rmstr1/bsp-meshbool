@@ -1,10 +1,10 @@
 use crate::plane::Plane;
 use num_traits::{PrimInt, Signed};
 
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Copy, Clone, Debug, Default, Eq)]
 pub struct Point<F>
 where
-    F: PrimInt + Signed + std::hash::Hash,
+    F: PrimInt + Signed,
 {
     pub x: F,
     pub y: F,
@@ -12,9 +12,41 @@ where
     pub w: F,
 }
 
+impl<F> PartialEq for Point<F>
+where
+    F: PrimInt + Signed,
+{
+    fn eq(&self, other: &Self) -> bool {
+        self.x * other.w == other.x * self.w
+            && self.y * other.w == other.y * self.w
+            && self.z * other.w == other.z * self.w
+    }
+}
+
+impl<F> PartialOrd for Point<F>
+where
+    F: PrimInt + Signed,
+{
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl<F> Ord for Point<F>
+where
+    F: PrimInt + Signed,
+{
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        (self.x * other.w)
+            .cmp(&(other.x * self.w))
+            .then((self.y * other.w).cmp(&(other.y * self.w)))
+            .then((self.z * other.w).cmp(&(other.z * self.w)))
+    }
+}
+
 impl<F> Point<F>
 where
-    F: PrimInt + Signed + std::hash::Hash,
+    F: PrimInt + Signed,
 {
     pub fn new(x: F, y: F, z: F, w: F) -> Point<F> {
         Point { x, y, z, w }

@@ -3,7 +3,8 @@ use crate::plane::Plane;
 use crate::point::Point;
 use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{Result, Write};
 
@@ -23,7 +24,7 @@ impl PolyMesh {
         }
     }
 
-    pub fn add_face<F>(&mut self, face: Plane<F>, mut points: HashSet<Point<F>>, shape_center: Vec3<f64>)
+    pub fn add_face<F>(&mut self, face: Plane<F>, mut points: BTreeSet<Point<F>>, shape_center: Vec3<f64>)
     where
         F: PrimInt + Signed + AsPrimitive<f64> + std::hash::Hash,
     {
@@ -79,7 +80,7 @@ impl PolyMesh {
 
         let leaf_shapes_cache: HashMap<_, _> = tree.iter_leafs_with_shapes().collect();
 
-        let mut polys = Vec::new();
+        let mut polys = Vec::<(Plane<F>, BTreeSet<Point<F>>, Vec3<f64>)>::new();
 
         // collect all polygone
         for (is_inside, sibling_mapping, shape) in tree.iter_leafs_with_sibling_mapping_and_shapes() {
@@ -91,7 +92,7 @@ impl PolyMesh {
                     if is_inside {
                         polys.push((
                             *shape.plane(plane_id),
-                            HashSet::from_iter(face_polygon.points()),
+                            BTreeSet::from_iter(face_polygon.points()),
                             shape_center,
                         ));
                     }
@@ -114,7 +115,7 @@ impl PolyMesh {
                             if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
                                 polys.push((
                                     *shape.plane(plane_id),
-                                    HashSet::from_iter(cut_face.points()),
+                                    BTreeSet::from_iter(cut_face.points()),
                                     shape_center,
                                 ))
                             }
@@ -124,24 +125,49 @@ impl PolyMesh {
             }
         }
 
-        let mut pt_mapping = HashMap::new();
-        for (plane, points, _center) in polys.iter() {
+        let mut pt_mapping = BTreeMap::new();
+        for (plane, points, center) in polys.iter() {
             for point in points {
                 pt_mapping
-                    .entry(point)
-                    .and_modify(|planes: &mut Vec<_>| planes.push(*plane))
-                    .or_insert(vec![*plane]);
+                    .entry(*point)
+                    .and_modify(|entry: &mut (Vec<(_, _)>, _)| {
+                        entry.0.push((*plane, points.clone()));
+                    })
+                    .or_insert((vec![(*plane, points.clone())], *center));
             }
         }
 
-        // remove points that are only part of one plane
-        // TODO: fill hole: try to get one point for each pair of planes that this point is part of (should be at most one for each pair) and add those as a new polygon
-        let rm_points: HashSet<_> = pt_mapping
+        // remove inner points
+        let mut hole_filling_polys = Vec::new();
+        let rm_points: BTreeSet<_> = pt_mapping
             .into_iter()
-            .filter_map(|(point, planes)| {
-                let first = planes.first()?;
-                if planes.iter().all(|plane| plane == first) {
-                    Some(*point)
+            .filter_map(|(point, (planes, center))| {
+                let (first_plane, _) = planes.iter().next()?;
+                if planes.iter().all(|(plane, _values)| plane == first_plane) {
+                    // try to get one point for each pair of planes that this point is part of
+                    // (should be at most one for each pair) and add those as a new polygon
+                    // to fill the hole left by removing this point
+                    let next_poly_points: BTreeSet<_> =
+                        planes
+                            .iter()
+                            .map(|(_plane, values)| values)
+                            .enumerate()
+                            .flat_map(|(index_a, a)| {
+                                planes.iter().map(|(_plane, values)| values).enumerate().filter_map(
+                                    move |(index_b, b)| if index_a != index_b { Some((a, b)) } else { None },
+                                )
+                            }) // carthesien tuple of all neigbburing planes wher a!= b;
+                            .filter_map(|(a, b)| a.intersection(b).filter(|p| **p != point).next().copied()) // one point commont o the two planes that is not the current point
+                            .collect();
+                    //dbg!(&point);
+                    if planes.len() >= 3 {
+                        dbg!(&planes.len());
+                        dbg!(&next_poly_points);
+                    }
+                    println!("=======================");
+                    hole_filling_polys.push((*first_plane, next_poly_points, center));
+                    // add point to rm_points
+                    Some(point)
                 } else {
                     None
                 }
@@ -149,7 +175,12 @@ impl PolyMesh {
             .collect();
 
         for (plane, mut points, center) in polys {
-            //points.retain(|point| !rm_points.contains(point)); // TODO: rm points but add new faces
+            points.retain(|point| !rm_points.contains(point));
+            polymesh.add_face(plane, points, center);
+        }
+
+        for (plane, mut points, center) in hole_filling_polys {
+            points.retain(|point| !rm_points.contains(point));
             polymesh.add_face(plane, points, center);
         }
 
