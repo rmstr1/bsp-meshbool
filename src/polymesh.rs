@@ -23,14 +23,12 @@ impl PolyMesh {
         }
     }
 
-    pub fn add_face<F>(&mut self, face: Plane<F>, mut points: Vec<Point<F>>, shape_center: Vec3<f64>)
+    pub fn add_face<F>(&mut self, face: Plane<F>, mut points: HashSet<Point<F>>, shape_center: Vec3<f64>)
     where
         F: PrimInt + Signed + AsPrimitive<f64> + std::hash::Hash,
     {
         // dedup because poiunt might be inserted into some face twice
         // because of how more than 4 faces intersecting the same point is handled in the convex shape datastructure
-        points.sort_by_key(|pt| (pt.x, pt.y, pt.z, pt.w));
-        points.dedup();
 
         // abort if face is degenerate
         let n_points = points.len();
@@ -91,7 +89,11 @@ impl PolyMesh {
                 if plane_id < tree.bounding_shape().n_planes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     if is_inside {
-                        polys.push((*shape.plane(plane_id), face_polygon.hom_points(), shape_center));
+                        polys.push((
+                            *shape.plane(plane_id),
+                            HashSet::from_iter(face_polygon.points()),
+                            shape_center,
+                        ));
                     }
                 } else {
                     let sibling_index = sibling_mapping[&plane_id];
@@ -110,7 +112,11 @@ impl PolyMesh {
                             // cut face polygon against sibling leaf polygons in same plane and add the resulting polygons.
                             let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
                             if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
-                                polys.push((*shape.plane(plane_id), cut_face.hom_points(), shape_center))
+                                polys.push((
+                                    *shape.plane(plane_id),
+                                    HashSet::from_iter(cut_face.points()),
+                                    shape_center,
+                                ))
                             }
                         }
                     }
@@ -118,9 +124,6 @@ impl PolyMesh {
             }
         }
 
-        // TODO:
-        // remove inner points
-        // should we keep the points edges for this?
         let mut pt_mapping = HashMap::new();
         for (plane, points, _center) in polys.iter() {
             for point in points {
@@ -132,7 +135,7 @@ impl PolyMesh {
         }
 
         // remove points that are only part of one plane
-        // TODO: fill hole
+        // TODO: fill hole: try to get one point for each pair of planes that this point is part of (should be at most one for each pair) and add those as a new polygon
         let rm_points: HashSet<_> = pt_mapping
             .into_iter()
             .filter_map(|(point, planes)| {

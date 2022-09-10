@@ -102,11 +102,11 @@ where
         self.points.len()
     }
 
-    pub fn points(&self) -> &Vec<PointEntry<F>> {
+    pub fn point_entries(&self) -> &Vec<PointEntry<F>> {
         &self.points
     }
 
-    pub fn hom_points(&self) -> Vec<Point<F>> {
+    pub fn points(&self) -> Vec<Point<F>> {
         self.points.iter().map(|(point, _)| *point).collect()
     }
 
@@ -215,7 +215,7 @@ where
 
     pub fn get_face_polygons(&self) -> HashMap<PlaneIndex, ConvexShape<F>> {
         let mut faces = HashMap::new();
-        for (point, point_planes) in self.points().iter() {
+        for (point, point_planes) in self.point_entries().iter() {
             faces
                 .entry(point_planes.0)
                 .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
@@ -322,10 +322,10 @@ where
     }
 
     pub fn calc_center_f64(&self) -> Vec3<f64> {
-        self.points()
+        self.point_entries()
             .iter()
             .map(|(pt, _)| Vec3::new(pt.x.as_(), pt.y.as_(), pt.z.as_()) / pt.w.as_())
             .fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + v)
-            / self.points().len().as_()
+            / self.point_entries().len().as_()
     }
 }
