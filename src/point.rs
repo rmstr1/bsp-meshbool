@@ -1,10 +1,10 @@
 use crate::plane::Plane;
 use num_traits::{PrimInt, Signed};
 
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Point<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + std::hash::Hash,
 {
     pub x: F,
     pub y: F,
@@ -14,7 +14,7 @@ where
 
 impl<F> Point<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + std::hash::Hash,
 {
     pub fn new(x: F, y: F, z: F, w: F) -> Point<F> {
         Point { x, y, z, w }

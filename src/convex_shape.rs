@@ -11,7 +11,7 @@ type PointEntry<F> = (Point<F>, (PlaneIndex, PlaneIndex, PlaneIndex));
 #[derive(Clone, Debug, Default)]
 pub struct ConvexShape<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + std::hash::Hash,
 {
     insertion_index: PlaneIndex,
     planes: HashMap<PlaneIndex, Plane<F>>,
@@ -21,7 +21,7 @@ where
 #[derive(Clone, Debug)]
 pub enum SplitResult<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + std::hash::Hash,
 {
     Front(ConvexShape<F>),
     Back(ConvexShape<F>),
@@ -30,7 +30,7 @@ where
 
 impl<F> SplitResult<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + std::hash::Hash,
 {
     pub fn back(self) -> Option<ConvexShape<F>> {
         match self {
@@ -43,7 +43,7 @@ where
 
 impl<F> ConvexShape<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + std::hash::Hash + AsPrimitive<f64> + core::fmt::Debug,
 {
     pub fn bounding_box(r: F, z_offset: F) -> ConvexShape<F> {
         let _0 = F::zero();

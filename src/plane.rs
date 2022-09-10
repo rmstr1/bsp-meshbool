@@ -4,10 +4,10 @@ use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, Float, PrimInt, Signed};
 
 /// planese are stored with integer coefficients with ax + by + cz + d = 0
-#[derive(Copy, Clone, Debug, Default, PartialEq)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Plane<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + std::hash::Hash,
 {
     pub a: F,
     pub b: F,
@@ -17,7 +17,7 @@ where
 
 impl<F> Plane<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + std::hash::Hash,
 {
     pub fn new_n_r0(n: (F, F, F), r0: (F, F, F)) -> Plane<F> {
         let d = -(n.0 * r0.0 + n.1 * r0.1 + n.2 * r0.2); // d = -(n dot r0);

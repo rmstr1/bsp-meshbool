@@ -9,7 +9,7 @@ pub type NodeIndex = usize;
 #[derive(Copy, Clone, Debug)]
 pub enum Node<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
     Internal(Internal<F>),
     Leaf(bool),
@@ -18,7 +18,7 @@ where
 #[derive(Copy, Clone, Debug)]
 pub struct Internal<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
     plane: Plane<F>,
     front: NodeIndex,
@@ -27,7 +27,7 @@ where
 
 impl<F> Node<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
     fn unwrap_internal_mut(&mut self) -> &mut Internal<F> {
         match self {
@@ -47,13 +47,6 @@ where
         !self.is_internal()
     }
 
-    pub fn is_leaf_inside(&self) -> bool {
-        match self {
-            Node::Leaf(true) => true,
-            _ => false,
-        }
-    }
-
     pub fn is_leaf_outside(&self) -> bool {
         match self {
             Node::Leaf(false) => true,
@@ -65,7 +58,7 @@ where
 #[derive(Clone, Debug)]
 pub struct BspTree<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
     nodes: Vec<Node<F>>,
     bounding_shape: ConvexShape<F>,
@@ -73,7 +66,7 @@ where
 
 impl<F> Tree<NodeIndex> for BspTree<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
     fn children(&self, node: &NodeIndex) -> Vec<NodeIndex> {
         match self.nodes[*node] {
@@ -85,7 +78,7 @@ where
 
 impl<F> Tree<(NodeIndex, ConvexShape<F>)> for BspTree<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
     fn children(&self, node: &(NodeIndex, ConvexShape<F>)) -> Vec<(NodeIndex, ConvexShape<F>)> {
         let (node_id, shape) = node;
@@ -103,7 +96,7 @@ where
 // iter with sibling ref
 impl<F> Tree<(NodeIndex, Option<NodeIndex>, ConvexShape<F>)> for BspTree<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
     fn children(
         &self,
@@ -129,7 +122,7 @@ type SiblingMapping = HashMap<PlaneIndex, NodeIndex>;
 /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
 impl<F> Tree<(NodeIndex, SiblingMapping, ConvexShape<F>)> for BspTree<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
     fn children(
         &self,
@@ -170,7 +163,7 @@ pub enum UpdateParent {
 /// for pruning iteration; UpdateParent is what needs to be done to the parent node to correctly connect the new tree
 impl<F> Tree<(NodeIndex, UpdateParent, ConvexShape<F>)> for BspTree<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
     fn children(
         &self,
@@ -183,7 +176,7 @@ where
             shape: &ConvexShape<F>,
         ) -> Vec<(NodeIndex, UpdateParent, ConvexShape<F>)>
         where
-            F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+            F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
         {
             match tree.nodes[check_node_id] {
                 Node::Internal(internal) => match shape.split(internal.plane) {
@@ -224,7 +217,7 @@ where
 
 impl<F> BspTree<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
     pub fn new(r_bounding_box: F) -> BspTree<F> {
         BspTree {
