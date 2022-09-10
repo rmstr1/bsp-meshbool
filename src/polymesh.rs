@@ -125,6 +125,17 @@ impl PolyMesh {
             }
         }
 
+        //let mut pt_mapping = Vec::<(Point<F>, Vec<(_, _)>, Vec3<f64>)>::new();
+        //for (plane, points, center) in polys.iter() {
+        //    for point in points {
+        //        if let Some(entry) = pt_mapping.iter_mut().find(|&&mut (p, _, _)| p == *point) {
+        //            entry.1.push((*plane, points.clone()));
+        //        } else {
+        //            pt_mapping.push((*point, vec![(*plane, points.clone())], *center));
+        //        }
+        //    }
+        //}
+
         let mut pt_mapping = BTreeMap::new();
         for (plane, points, center) in polys.iter() {
             for point in points {
@@ -141,7 +152,14 @@ impl PolyMesh {
         let mut hole_filling_polys = Vec::new();
         let rm_points: BTreeSet<_> = pt_mapping
             .into_iter()
+            //.filter_map(|(point, planes, center)| {
             .filter_map(|(point, (planes, center))| {
+                if planes.len() == 1 {
+                    // since both planes are convex this point is redundant and can be removed
+                    return Some(point);
+                }
+                return None;
+
                 let (first_plane, _) = planes.iter().next()?;
                 if planes.iter().all(|(plane, _values)| plane == first_plane) {
                     // try to get one point for each pair of planes that this point is part of
@@ -159,20 +177,21 @@ impl PolyMesh {
                             }) // carthesien tuple of all neigbburing planes wher a!= b;
                             .filter_map(|(a, b)| a.intersection(b).filter(|p| **p != point).next().copied()) // one point commont o the two planes that is not the current point
                             .collect();
-                    //dbg!(&point);
-                    if planes.len() >= 3 {
-                        dbg!(&planes.len());
-                        dbg!(&next_poly_points);
+                    // TODO: check
+                    if next_poly_points.len() < 3 {
+                        return None;
                     }
                     println!("=======================");
                     hole_filling_polys.push((*first_plane, next_poly_points, center));
-                    // add point to rm_points
+                    // invalidate point
                     Some(point)
                 } else {
                     None
                 }
             })
+            //.take(1)
             .collect();
+        dbg!(rm_points.len());
 
         for (plane, mut points, center) in polys {
             points.retain(|point| !rm_points.contains(point));

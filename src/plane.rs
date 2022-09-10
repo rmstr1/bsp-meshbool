@@ -4,7 +4,7 @@ use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, Float, PrimInt, Signed};
 
 /// planese are stored with integer coefficients with ax + by + cz + d = 0
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Copy, Clone, Debug, Default, Eq)]
 pub struct Plane<F>
 where
     F: PrimInt + Signed,
@@ -13,6 +13,17 @@ where
     pub b: F,
     pub c: F,
     pub d: F,
+}
+
+impl<F> PartialEq for Plane<F>
+where
+    F: PrimInt + Signed,
+{
+    fn eq(&self, other: &Self) -> bool {
+        self.a * other.d == self.d * other.a
+            && self.b * other.d == self.d * other.b
+            && self.c * other.d == self.d * other.c
+    }
 }
 
 impl<F> Plane<F>
