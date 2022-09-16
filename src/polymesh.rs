@@ -152,7 +152,6 @@ impl PolyMesh {
         let mut hole_filling_polys = Vec::new();
         let rm_points: BTreeSet<_> = pt_mapping
             .into_iter()
-            //.filter_map(|(point, planes, center)| {
             .filter_map(|(point, (planes, center))| {
                 //if planes.len() == 2 {
                 //    // since both planes are convex this point is redundant and can be removed
@@ -160,29 +159,35 @@ impl PolyMesh {
                 //}
                 //return None;
 
-                let (first_plane, _) = planes.iter().next()?;
+                let (first_plane, _) = planes.first()?;
                 if planes.iter().all(|(plane, _values)| plane == first_plane) {
                     // try to get one point for each pair of planes that this point is part of
                     // (should be at most one for each pair) and add those as a new polygon
                     // to fill the hole left by removing this point
-                    let next_poly_points: BTreeSet<_> =
-                        planes
-                            .iter()
-                            .map(|(_plane, values)| values)
-                            .enumerate()
-                            .flat_map(|(index_a, a)| {
-                                planes.iter().map(|(_plane, values)| values).enumerate().filter_map(
-                                    move |(index_b, b)| if index_a != index_b { Some((a, b)) } else { None },
-                                )
-                            }) // carthesien tuple of all neigbburing planes wher a!= b;
-                            .filter_map(|(a, b)| a.intersection(b).filter(|p| **p != point).next().copied()) // one point commont o the two planes that is not the current point
-                            .collect();
-                    // TODO: check
-                    if next_poly_points.len() < 3 {
+                    let new_poly_points: BTreeSet<_> = planes
+                        .iter()
+                        .map(|(_plane, values)| values)
+                        .enumerate()
+                        .flat_map(|(index_a, a)| {
+                            planes
+                                .iter()
+                                .map(|(_plane, values)| values)
+                                .skip(index_a + 1)
+                                .map(move |b| (a, b))
+                        }) // all upper triangel tuples: (a, b, c, d) => (a, b) (a, c), (a, d), (b, c), (b, d), (c, d)
+                        //.filter_map(|(a, b)| a.intersection(b).filter(|p| **p != point).next().copied()) // one point commont o the two planes that is not the current point
+                        .flat_map(|(a, b)| a.intersection(b).filter(|p| **p != point).copied()) // one point commont o the two planes that is not the current point
+                        .collect();
+                    //dbg!(&planes);
+                    //dbg!(&new_poly_points);
+                    //dbg!(&point);
+                    //dbg!(new_poly_points.len(), planes.len());
+                    //dbg!("=============");
+                    if new_poly_points.len() != planes.len() {
                         return None;
                     }
-                    println!("=======================");
-                    hole_filling_polys.push((*first_plane, next_poly_points, center));
+                    assert!(new_poly_points.len() == planes.len());
+                    hole_filling_polys.push((*first_plane, new_poly_points, center));
                     // invalidate point
                     Some(point)
                 } else {
