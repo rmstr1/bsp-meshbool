@@ -1,0 +1,97 @@
+use crate::convex_shape::ConvexShape;
+use crate::point::Point;
+use num_traits::{AsPrimitive, PrimInt, Signed};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Debug)]
+pub struct AdjacencyPointMap<F>
+where
+    F: PrimInt + Signed,
+{
+    neighbors: BTreeMap<Point<F>, BTreeSet<Point<F>>>,
+}
+
+impl<F> AdjacencyPointMap<F>
+where
+    F: PrimInt + Signed + std::hash::Hash + AsPrimitive<f64> + core::fmt::Debug,
+{
+    pub fn new() -> AdjacencyPointMap<F> {
+        AdjacencyPointMap {
+            neighbors: BTreeMap::new(),
+        }
+    }
+
+    pub fn with_points(points: &[Point<F>]) -> AdjacencyPointMap<F> {
+        AdjacencyPointMap {
+            neighbors: points.iter().map(|point| (*point, BTreeSet::new())).collect(),
+        }
+    }
+
+    pub fn from_faces(points: &[ConvexShape<F>]) -> AdjacencyPointMap<F> {
+        AdjacencyPointMap {
+            neighbors: points
+                .iter()
+                .flat_map(|shape| {
+                    shape
+                        .points()
+                        .iter()
+                        .map(|point| (*point, BTreeSet::new()))
+                        .collect::<Vec<_>>()
+                })
+                .collect(),
+        }
+    }
+
+    pub fn append_points(&mut self, points: &[Point<F>]) {
+        self.neighbors
+            .extend(points.iter().map(|point| (*point, BTreeSet::new())));
+    }
+
+    pub fn add_edge(&mut self, a: Point<F>, b: Point<F>) {
+        self.neighbors.get_mut(&a).map(|neighbours| neighbours.insert(b));
+        self.neighbors.get_mut(&b).map(|neighbours| neighbours.insert(a));
+    }
+
+    pub fn remove_edge(&mut self, a: Point<F>, b: Point<F>) {
+        self.neighbors.get_mut(&a).map(|neighbours| neighbours.remove(&b));
+        self.neighbors.get_mut(&b).map(|neighbours| neighbours.remove(&a));
+    }
+
+    pub fn neighbors(&self, point: Point<F>) -> &BTreeSet<Point<F>> {
+        &self.neighbors[&point]
+    }
+}
+
+/*#[derive(Clone, Debug)]
+pub struct AdjacencyList {
+    neighbors: Vec<Vec<usize>>,
+}
+
+impl AdjacencyList {
+    pub fn new() -> AdjacencyList {
+        AdjacencyList { neighbors: Vec::new() }
+    }
+
+    pub fn with_n_vertices(n: usize) -> AdjacencyList {
+        AdjacencyList {
+            neighbors: vec![Vec::new(); n],
+        }
+    }
+
+    pub fn append_n_vertices(&mut self, a: &[Vec<usize>]) {
+        self.neighbors.extend_from_slice(a);
+    }
+
+    pub fn add_edge(&mut self, a: usize, b: usize) {
+        if !self.neighbors[a].contains(&b) {
+            self.neighbors[a].push(b);
+        }
+        if !self.neighbors[b].contains(&a) {
+            self.neighbors[b].push(a);
+        }
+    }
+
+    pub fn neighbors(&self, index: usize) -> &Vec<usize> {
+        &self.neighbors[index]
+    }
+}*/

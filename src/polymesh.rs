@@ -1,4 +1,6 @@
+use crate::adjacency::AdjacencyPointMap;
 use crate::bsp_tree::BspTree;
+use crate::convex_shape::ConvexShape;
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::vec3::Vec3;
@@ -16,6 +18,38 @@ pub struct PolyMesh {
     faces: Vec<Vec<VertIndex>>,
 }
 
+struct OuterFace<F>
+where
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
+{
+    plane_id: usize,
+    plane: Plane<F>,
+    points: BTreeSet<Point<F>>,
+    face_polygon: ConvexShape<F>,
+    shape_center: Vec3<f64>,
+}
+
+impl<F> OuterFace<F>
+where
+    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
+{
+    fn new(
+        plane_id: usize,
+        plane: Plane<F>,
+        points: BTreeSet<Point<F>>,
+        face_polygon: ConvexShape<F>,
+        shape_center: Vec3<f64>,
+    ) -> OuterFace<F> {
+        OuterFace {
+            plane_id,
+            plane,
+            points,
+            face_polygon,
+            shape_center,
+        }
+    }
+}
+
 impl PolyMesh {
     pub fn new() -> PolyMesh {
         PolyMesh {
@@ -24,7 +58,7 @@ impl PolyMesh {
         }
     }
 
-    pub fn add_face<F>(&mut self, face: Plane<F>, mut points: BTreeSet<Point<F>>, shape_center: Vec3<f64>)
+    pub fn add_face<F>(&mut self, face: Plane<F>, points: BTreeSet<Point<F>>, shape_center: Vec3<f64>)
     where
         F: PrimInt + Signed + AsPrimitive<f64> + std::hash::Hash,
     {
@@ -79,10 +113,9 @@ impl PolyMesh {
         let mut polymesh = PolyMesh::new();
 
         let leaf_shapes_cache: HashMap<_, _> = tree.iter_leafs_with_shapes().collect();
+        let mut outer_faces = Vec::<OuterFace<F>>::new();
 
-        let mut polys = Vec::<(Plane<F>, BTreeSet<Point<F>>, Vec3<f64>)>::new();
-
-        // collect all polygone
+        // collect all  polygons
         for (is_inside, sibling_mapping, shape) in tree.iter_leafs_with_sibling_mapping_and_shapes() {
             let shape_center = shape.calc_center_f64();
 
@@ -90,9 +123,11 @@ impl PolyMesh {
                 if plane_id < tree.bounding_shape().n_planes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     if is_inside {
-                        polys.push((
+                        outer_faces.push(OuterFace::new(
+                            plane_id,
                             *shape.plane(plane_id),
                             BTreeSet::from_iter(face_polygon.points()),
+                            face_polygon,
                             shape_center,
                         ));
                     }
@@ -113,9 +148,11 @@ impl PolyMesh {
                             // cut face polygon against sibling leaf polygons in same plane and add the resulting polygons.
                             let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
                             if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
-                                polys.push((
+                                outer_faces.push(OuterFace::new(
+                                    plane_id,
                                     *shape.plane(plane_id),
                                     BTreeSet::from_iter(cut_face.points()),
+                                    cut_face,
                                     shape_center,
                                 ))
                             }
@@ -126,7 +163,7 @@ impl PolyMesh {
         }
 
         //let mut pt_mapping = Vec::<(Point<F>, Vec<(_, _)>, Vec3<f64>)>::new();
-        //for (plane, points, center) in polys.iter() {
+        //for (plane, points, center) in outer_faces.iter() {
         //    for point in points {
         //        if let Some(entry) = pt_mapping.iter_mut().find(|&&mut (p, _, _)| p == *point) {
         //            entry.1.push((*plane, points.clone()));
@@ -137,18 +174,20 @@ impl PolyMesh {
         //}
 
         let mut pt_mapping = BTreeMap::new();
-        for (plane, points, center) in polys.iter() {
-            for point in points {
+        for face in outer_faces.iter() {
+            for point in face.points.iter() {
                 pt_mapping
                     .entry(*point)
                     .and_modify(|entry: &mut (Vec<(_, _)>, _)| {
-                        entry.0.push((*plane, points.clone()));
+                        entry.0.push((face.plane, face.points.clone()));
                     })
-                    .or_insert((vec![(*plane, points.clone())], *center));
+                    .or_insert((vec![(face.plane, face.points.clone())], face.shape_center));
             }
         }
 
         // remove inner points
+
+        // TODO: repeat until no new points in rm points
         let mut hole_filling_polys = Vec::new();
         let rm_points: BTreeSet<_> = pt_mapping
             .into_iter()
@@ -198,15 +237,17 @@ impl PolyMesh {
             .collect();
         dbg!(rm_points.len());
 
-        for (plane, mut points, center) in polys {
-            points.retain(|point| !rm_points.contains(point));
-            polymesh.add_face(plane, points, center);
+        for mut face in outer_faces {
+            face.points.retain(|point| !rm_points.contains(point));
+            polymesh.add_face(face.plane, face.points, face.shape_center);
         }
 
         for (plane, mut points, center) in hole_filling_polys {
             points.retain(|point| !rm_points.contains(point));
             polymesh.add_face(plane, points, center);
         }
+
+        //-----
 
         polymesh
     }
