@@ -321,6 +321,36 @@ where
         Some(self_polygon)
     }
 
+    /// Finds all edges in nlogn amortized time;
+    pub fn edges(&self) -> Vec<(Point<F>, Point<F>)> {
+        let mut tuples: Vec<_> = self
+            .points
+            .iter()
+            .flat_map(|(point, plane_indices)| {
+                [
+                    (SortedTuple::new(plane_indices.0, plane_indices.1), *point),
+                    (SortedTuple::new(plane_indices.1, plane_indices.2), *point),
+                    (SortedTuple::new(plane_indices.2, plane_indices.0), *point),
+                ]
+            })
+            .collect();
+
+        tuples.sort_unstable_by_key(|(plane_indices, _)| *plane_indices);
+
+        tuples
+            .windows(2) // TODO: once it is stable use array_windows::<2>
+            .filter_map(|window| {
+                let a = window[0];
+                let b = window[1];
+                if a.0 == b.0 {
+                    Some((a.1, b.1))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
     pub fn calc_center_f64(&self) -> Vec3<f64> {
         self.point_entries()
             .iter()
