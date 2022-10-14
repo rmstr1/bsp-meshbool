@@ -33,20 +33,27 @@ where
         adjacency
     }
 
+    pub fn from_shapes(shapes: &[ConvexShape<F>]) -> AdjacencyPointMap<F> {
+        let mut adjacency =
+            AdjacencyPointMap::with_points(&shapes.iter().flat_map(|shape| shape.points()).collect::<Vec<_>>());
+        adjacency.add_edges(&shapes.iter().flat_map(|shape| shape.edges()).collect::<Vec<_>>());
+        adjacency
+    }
+
     pub fn add_points(&mut self, points: &[Point<F>]) {
         self.neighbors
             .extend(points.iter().map(|point| (*point, BTreeSet::new())));
+    }
+
+    pub fn add_edge(&mut self, a: Point<F>, b: Point<F>) {
+        self.neighbors.get_mut(&a).map(|neighbours| neighbours.insert(b));
+        self.neighbors.get_mut(&b).map(|neighbours| neighbours.insert(a));
     }
 
     pub fn add_edges(&mut self, edges: &[(Point<F>, Point<F>)]) {
         for edge in edges {
             self.add_edge(edge.0, edge.1);
         }
-    }
-
-    pub fn add_edge(&mut self, a: Point<F>, b: Point<F>) {
-        self.neighbors.get_mut(&a).map(|neighbours| neighbours.insert(b));
-        self.neighbors.get_mut(&b).map(|neighbours| neighbours.insert(a));
     }
 
     pub fn remove_edge(&mut self, a: Point<F>, b: Point<F>) {
