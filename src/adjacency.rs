@@ -27,24 +27,21 @@ where
         }
     }
 
-    pub fn from_faces(points: &[ConvexShape<F>]) -> AdjacencyPointMap<F> {
-        AdjacencyPointMap {
-            neighbors: points
-                .iter()
-                .flat_map(|shape| {
-                    shape
-                        .points()
-                        .iter()
-                        .map(|point| (*point, BTreeSet::new()))
-                        .collect::<Vec<_>>()
-                })
-                .collect(),
-        }
+    pub fn from_shape(shape: &ConvexShape<F>) -> AdjacencyPointMap<F> {
+        let mut adjacency = AdjacencyPointMap::with_points(&shape.points());
+        adjacency.add_edges(&shape.edges());
+        adjacency
     }
 
-    pub fn append_points(&mut self, points: &[Point<F>]) {
+    pub fn add_points(&mut self, points: &[Point<F>]) {
         self.neighbors
             .extend(points.iter().map(|point| (*point, BTreeSet::new())));
+    }
+
+    pub fn add_edges(&mut self, edges: &[(Point<F>, Point<F>)]) {
+        for edge in edges {
+            self.add_edge(edge.0, edge.1);
+        }
     }
 
     pub fn add_edge(&mut self, a: Point<F>, b: Point<F>) {
