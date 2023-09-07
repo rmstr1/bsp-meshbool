@@ -6,16 +6,16 @@ where
 {
     fn children(&self, node: &TNode) -> Vec<TNode>;
 
-    fn iter_breadth_first(&self, start_node: TNode) -> BreadthFirstIterator<'_, Self, TNode> {
-        BreadthFirstIterator::new(self, start_node)
+    fn iter_breadth_first(&self, start_node: TNode) -> TreeBreadthFirstIter<'_, Self, TNode> {
+        TreeBreadthFirstIter::new(self, start_node)
     }
 
-    fn iter_depth_first(&self, start_node: TNode) -> DepthFirstIterator<'_, Self, TNode> {
-        DepthFirstIterator::new(self, start_node)
+    fn iter_depth_first(&self, start_node: TNode) -> TreeDepthFirstIter<'_, Self, TNode> {
+        TreeDepthFirstIter::new(self, start_node)
     }
 }
 
-pub struct BreadthFirstIterator<'a, TGraph, TNode>
+pub struct TreeBreadthFirstIter<'a, TGraph, TNode>
 where
     TGraph: Tree<TNode>,
 {
@@ -23,7 +23,7 @@ where
     deque: VecDeque<TNode>,
 }
 
-impl<'a, TGraph, TNode> BreadthFirstIterator<'a, TGraph, TNode>
+impl<'a, TGraph, TNode> TreeBreadthFirstIter<'a, TGraph, TNode>
 where
     TGraph: Tree<TNode>,
 {
@@ -34,7 +34,7 @@ where
     }
 }
 
-impl<'a, TGraph, TNode> Iterator for BreadthFirstIterator<'a, TGraph, TNode>
+impl<'a, TGraph, TNode> Iterator for TreeBreadthFirstIter<'a, TGraph, TNode>
 where
     TGraph: Tree<TNode>,
 {
@@ -50,7 +50,7 @@ where
     }
 }
 
-pub struct DepthFirstIterator<'a, TGraph, TNode>
+pub struct TreeDepthFirstIter<'a, TGraph, TNode>
 where
     TGraph: Tree<TNode>,
 {
@@ -58,7 +58,7 @@ where
     stack: Vec<TNode>,
 }
 
-impl<'a, TGraph, TNode> DepthFirstIterator<'a, TGraph, TNode>
+impl<'a, TGraph, TNode> TreeDepthFirstIter<'a, TGraph, TNode>
 where
     TGraph: Tree<TNode>,
 {
@@ -69,7 +69,7 @@ where
     }
 }
 
-impl<'a, TGraph, TNode> Iterator for DepthFirstIterator<'a, TGraph, TNode>
+impl<'a, TGraph, TNode> Iterator for TreeDepthFirstIter<'a, TGraph, TNode>
 where
     TGraph: Tree<TNode>,
 {

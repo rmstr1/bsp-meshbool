@@ -5,10 +5,7 @@ use num_traits::{AsPrimitive, Float, PrimInt, Signed};
 
 /// planese are stored with integer coefficients with ax + by + cz + d = 0
 #[derive(Copy, Clone, Debug, Default, Eq)]
-pub struct Plane<F>
-where
-    F: PrimInt + Signed,
-{
+pub struct Plane<F> {
     pub a: F,
     pub b: F,
     pub c: F,
@@ -17,7 +14,7 @@ where
 
 impl<F> PartialEq for Plane<F>
 where
-    F: PrimInt + Signed,
+    F: PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
         // TODO: compare different plane equations
