@@ -1,5 +1,4 @@
 use crate::bsp_tree::BspTree;
-use crate::convex_shape::ConvexShape;
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::vec3::Vec3;
@@ -30,13 +29,7 @@ impl<F> OuterFace<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
-    fn new(
-        plane_id: usize,
-        plane: Plane<F>,
-        points: BTreeSet<Point<F>>,
-        face_polygon: ConvexShape<F>,
-        shape_center: Vec3<f64>,
-    ) -> OuterFace<F> {
+    fn new(plane: Plane<F>, points: BTreeSet<Point<F>>, shape_center: Vec3<f64>) -> OuterFace<F> {
         OuterFace {
             plane,
             points,
@@ -119,10 +112,8 @@ impl PolyMesh {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     if is_inside {
                         outer_faces.push(OuterFace::new(
-                            plane_id,
                             *shape.plane(plane_id),
                             BTreeSet::from_iter(face_polygon.points()),
-                            face_polygon,
                             shape_center,
                         ));
                     }
@@ -144,10 +135,8 @@ impl PolyMesh {
                             let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
                             if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
                                 outer_faces.push(OuterFace::new(
-                                    plane_id,
                                     *shape.plane(plane_id),
                                     BTreeSet::from_iter(cut_face.points()),
-                                    cut_face,
                                     shape_center,
                                 ))
                             }
