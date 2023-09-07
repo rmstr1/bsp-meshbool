@@ -21,10 +21,8 @@ struct OuterFace<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
 {
-    plane_id: usize,
     plane: Plane<F>,
     points: BTreeSet<Point<F>>,
-    face_polygon: ConvexShape<F>,
     shape_center: Vec3<f64>,
 }
 
@@ -40,10 +38,8 @@ where
         shape_center: Vec3<f64>,
     ) -> OuterFace<F> {
         OuterFace {
-            plane_id,
             plane,
             points,
-            face_polygon,
             shape_center,
         }
     }
