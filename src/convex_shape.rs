@@ -290,7 +290,7 @@ where
     }
 
     /// cut polygons that ie on the same polygon_plane
-    /// TODO: refactor into polygon struce
+    /// TODO: refactor into polygon struct
     pub fn cut_by_polygon_on_plane(&self, other: &ConvexShape<F>, polygon_plane: PlaneIndex) -> Option<ConvexShape<F>> {
         let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane)?;
         let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane)?;

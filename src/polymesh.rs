@@ -1,4 +1,3 @@
-use crate::adjacency::AdjacencyPointMap;
 use crate::bsp_tree::BspTree;
 use crate::convex_shape::ConvexShape;
 use crate::plane::Plane;
@@ -25,7 +24,6 @@ where
     plane_id: usize,
     plane: Plane<F>,
     points: BTreeSet<Point<F>>,
-    adjacency: AdjacencyPointMap<F>,
     face_polygon: ConvexShape<F>,
     shape_center: Vec3<f64>,
 }
@@ -38,7 +36,6 @@ where
         plane_id: usize,
         plane: Plane<F>,
         points: BTreeSet<Point<F>>,
-        adjacency: AdjacencyPointMap<F>,
         face_polygon: ConvexShape<F>,
         shape_center: Vec3<f64>,
     ) -> OuterFace<F> {
@@ -46,7 +43,6 @@ where
             plane_id,
             plane,
             points,
-            adjacency,
             face_polygon,
             shape_center,
         }
@@ -130,7 +126,6 @@ impl PolyMesh {
                             plane_id,
                             *shape.plane(plane_id),
                             BTreeSet::from_iter(face_polygon.points()),
-                            AdjacencyPointMap::from_shape(&face_polygon),
                             face_polygon,
                             shape_center,
                         ));
@@ -156,7 +151,6 @@ impl PolyMesh {
                                     plane_id,
                                     *shape.plane(plane_id),
                                     BTreeSet::from_iter(cut_face.points()),
-                                    AdjacencyPointMap::from_shape(&cut_face),
                                     cut_face,
                                     shape_center,
                                 ))
@@ -183,15 +177,10 @@ impl PolyMesh {
             for point in face.points.iter() {
                 pt_mapping
                     .entry(*point)
-                    .and_modify(|entry: &mut (Vec<(_, _, _)>, _)| {
-                        entry
-                            .0
-                            .push((face.plane, face.points.clone(), face.adjacency.neighbors(point).clone()));
+                    .and_modify(|entry: &mut (Vec<(_, _)>, _)| {
+                        entry.0.push((face.plane, face.points.clone()));
                     })
-                    .or_insert((
-                        vec![(face.plane, face.points.clone(), face.adjacency.neighbors(point).clone())],
-                        face.shape_center,
-                    ));
+                    .or_insert((vec![(face.plane, face.points.clone())], face.shape_center));
             }
         }
 
@@ -208,19 +197,19 @@ impl PolyMesh {
                 //}
                 //return None;
 
-                let (first_plane, _, _) = planes.first()?;
-                if planes.iter().all(|(plane, _values, _neighbours)| plane == first_plane) {
+                let (first_plane, _) = planes.first()?;
+                if planes.iter().all(|(plane, _values)| plane == first_plane) {
                     // try to get one point for each pair of planes that this point is part of
                     // (should be at most one for each pair) and add those as a new polygon
                     // to fill the hole left by removing this point
                     let new_poly_points: BTreeSet<_> = planes
                         .iter()
-                        .map(|(_plane, values, _neighbours)| values)
+                        .map(|(_plane, values)| values)
                         .enumerate()
                         .flat_map(|(index_a, a)| {
                             planes
                                 .iter()
-                                .map(|(_plane, values, _neighbours)| values)
+                                .map(|(_plane, values)| values)
                                 .skip(index_a + 1)
                                 .map(move |b| (a, b))
                         }) // all upper triangel tuples: (a, b, c, d) => (a, b) (a, c), (a, d), (b, c), (b, d), (c, d)

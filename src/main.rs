@@ -1,5 +1,4 @@
 //#![allow(dead_code)] //TODO: rm
-mod adjacency;
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486
