@@ -1,5 +1,6 @@
 use crate::plane::Plane;
 use num_traits::{PrimInt, Signed};
+use std::hash::{Hash, Hasher};
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Point<F> {
@@ -21,6 +22,19 @@ where
 }
 
 impl<F> Eq for Point<F> where F: PrimInt {}
+
+// manually implement Hash so hashes are equal if points are equal.
+impl<F> Hash for Point<F>
+where
+    F: PrimInt + Hash,
+{
+    fn hash<H>(&self, state: &mut H)
+    where
+        H: Hasher,
+    {
+        (self.x * self.w, self.y * self.w, self.z * self.w).hash(state)
+    }
+}
 
 impl<F> PartialOrd for Point<F>
 where
