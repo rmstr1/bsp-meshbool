@@ -61,8 +61,8 @@ where
         self.neighbors.get_mut(&b).map(|neighbours| neighbours.remove(&a));
     }
 
-    pub fn neighbors(&self, point: Point<F>) -> &BTreeSet<Point<F>> {
-        &self.neighbors[&point]
+    pub fn neighbors(&self, point: &Point<F>) -> &BTreeSet<Point<F>> {
+        &self.neighbors[point]
     }
 }
 

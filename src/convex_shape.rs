@@ -186,7 +186,11 @@ where
         }
 
         // add new intersection points from intersected edges
-        for &SortedTuple(s1_id, s2_id) in front_edges.intersection(&back_edges) {
+        for (s1_id, s2_id) in front_edges
+            .intersection(&back_edges)
+            .into_iter()
+            .map(|edge| edge.as_tuple())
+        {
             let point = Plane::intersect(planes[&s1_id], planes[&s2_id], split_plane);
             front_points.push((point, (s1_id, s2_id, self.insertion_index)));
             back_points.push((point, (s1_id, s2_id, self.insertion_index)));

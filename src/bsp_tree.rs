@@ -226,6 +226,13 @@ where
         }
     }
 
+    pub fn with_bounding_shape(bounding_shape: ConvexShape<F>) -> BspTree<F> {
+        BspTree {
+            bounding_shape,
+            nodes: vec![Node::Leaf(true)],
+        }
+    }
+
     pub fn size(&self) -> usize {
         self.nodes.len()
     }
@@ -364,7 +371,7 @@ where
     /// computes the intersection of self with other
     pub fn intersect(&mut self, other: BspTree<F>) {
         assert![!other.nodes.is_empty()];
-        let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect();
+        let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect(); // TODO: cached
         for (index, shape) in leaf_shapes {
             let mut pruned_tree = other.collapse_nodes_by_shape(&shape);
             if pruned_tree.nodes.len() >= 1 {
@@ -404,7 +411,7 @@ where
 
     /// computes the plane cut of self by cut_plane
     pub fn cut(&mut self, cut_plane: Plane<F>) {
-        let mut cut_tree = BspTree::<F>::new(F::one());
+        let mut cut_tree = BspTree::<F>::with_bounding_shape(self.bounding_shape().clone());
         cut_tree.nodes = vec![
             Node::Internal(Internal {
                 plane: cut_plane,
