@@ -96,7 +96,8 @@ where
         self.nodes.get(index)
     }
 
-    pub fn iter_subtree_at(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+    /// iter subtree at index
+    pub fn iter_subtree(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
         TreeDepthFirstIter::new(index, |node: &usize| match self.nodes[*node] {
             Node::Internal(internal) => vec![internal.front, internal.back],
             Node::Leaf(_) => vec![],
@@ -115,6 +116,7 @@ where
         }
     }
 
+    /// accumulate shapes and iterate over leaf nodes with shapes
     pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>)| {
@@ -123,6 +125,7 @@ where
         .filter(|(index, _shape)| self.nodes[*index].is_leaf())
     }
 
+    /// accumulate shapes and iterate over inner leaf nodes with shapes
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>)| {
@@ -175,7 +178,7 @@ where
     }
 
     /// for pruning iteration; ParentUpdate is what needs to be done to the parent node to correctly connect the new tree
-    pub fn iter_subtree_with_parent_update_at(
+    pub fn iter_subtree_with_parent_update(
         &self,
         start_node: (NodeIndex, ParentUpdate, ConvexShape<F>),
     ) -> impl Iterator<Item = (NodeIndex, ParentUpdate, ConvexShape<F>)> + '_ {
@@ -268,7 +271,7 @@ where
         let mut new_index = 0;
 
         // collapse_non_cutting_nodes nodes into pruned_nodes and collect index change into index_mapping
-        for (old_index, update_parent, _shape) in self.iter_subtree_with_parent_update_at(start_node) {
+        for (old_index, update_parent, _shape) in self.iter_subtree_with_parent_update(start_node) {
             match update_parent {
                 ParentUpdate::None => {
                     index_mapping.insert(old_index, new_index);
