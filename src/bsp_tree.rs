@@ -1,6 +1,6 @@
 use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
-use crate::indexed_tree_traversal::Tree;
 use crate::plane::Plane;
+use crate::tree_traversal::Tree;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::HashMap;
 use std::fmt::Debug;
@@ -52,10 +52,7 @@ where
 }
 
 #[derive(Clone, Debug)]
-pub struct BspTree<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
-{
+pub struct BspTree<F> {
     nodes: Vec<Node<F>>,
     bounding_shape: ConvexShape<F>,
 }

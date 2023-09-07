@@ -4,25 +4,21 @@ use crate::sorted_tuple::SortedTuple;
 use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::{HashMap, HashSet};
+use std::fmt::Debug;
+use std::hash::Hash;
 
 pub type PlaneIndex = usize;
 type PointEntry<F> = (Point<F>, (PlaneIndex, PlaneIndex, PlaneIndex));
 
 #[derive(Clone, Debug, Default)]
-pub struct ConvexShape<F>
-where
-    F: PrimInt + Signed + std::hash::Hash,
-{
+pub struct ConvexShape<F> {
     insertion_index: PlaneIndex,
     planes: HashMap<PlaneIndex, Plane<F>>,
     points: Vec<PointEntry<F>>, // point and intersection plane indices
 }
 
 #[derive(Clone, Debug)]
-pub enum SplitResult<F>
-where
-    F: PrimInt + Signed + std::hash::Hash,
-{
+pub enum SplitResult<F> {
     Front(ConvexShape<F>),
     Back(ConvexShape<F>),
     Split(ConvexShape<F>, ConvexShape<F>),
@@ -30,7 +26,7 @@ where
 
 impl<F> SplitResult<F>
 where
-    F: PrimInt + Signed + std::hash::Hash,
+    F: PrimInt + Signed + Hash,
 {
     pub fn back(self) -> Option<ConvexShape<F>> {
         match self {
@@ -43,7 +39,7 @@ where
 
 impl<F> ConvexShape<F>
 where
-    F: PrimInt + Signed + std::hash::Hash + AsPrimitive<f64> + core::fmt::Debug,
+    F: PrimInt + Signed + AsPrimitive<f64> + Hash,
 {
     pub fn bounding_box(r: F, z_offset: F) -> ConvexShape<F> {
         let _0 = F::zero();

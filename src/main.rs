@@ -5,12 +5,12 @@ mod adjacency;
 /// https://arxiv.org/abs/2103.02486
 mod bsp_tree;
 mod convex_shape;
-mod indexed_tree_traversal;
 mod linalg;
 mod plane;
 mod point;
 mod polymesh;
 mod sorted_tuple;
+mod tree_traversal;
 mod vec3;
 
 use crate::bsp_tree::BspTree;

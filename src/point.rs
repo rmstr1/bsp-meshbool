@@ -1,11 +1,8 @@
 use crate::plane::Plane;
 use num_traits::{PrimInt, Signed};
 
-#[derive(Copy, Clone, Debug, Default, Eq)]
-pub struct Point<F>
-where
-    F: PrimInt + Signed,
-{
+#[derive(Copy, Clone, Debug, Default)]
+pub struct Point<F> {
     pub x: F,
     pub y: F,
     pub z: F,
@@ -14,7 +11,7 @@ where
 
 impl<F> PartialEq for Point<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt,
 {
     fn eq(&self, other: &Self) -> bool {
         self.x * other.w == other.x * self.w
@@ -22,6 +19,8 @@ where
             && self.z * other.w == other.z * self.w
     }
 }
+
+impl<F> Eq for Point<F> where F: PrimInt {}
 
 impl<F> PartialOrd for Point<F>
 where
