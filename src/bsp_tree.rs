@@ -1,6 +1,6 @@
 use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
 use crate::plane::Plane;
-use crate::tree_traversal::Tree;
+use crate::tree_traversal::TreeDepthFirstIter;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::HashMap;
 use std::fmt::Debug;
@@ -57,157 +57,15 @@ pub struct BspTree<F> {
     bounding_shape: ConvexShape<F>,
 }
 
-impl<F> Tree<NodeIndex> for BspTree<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
-{
-    fn children(&self, node: &NodeIndex) -> Vec<NodeIndex> {
-        match self.nodes[*node] {
-            Node::Internal(internal) => vec![internal.front, internal.back],
-            Node::Leaf(_) => vec![],
-        }
-    }
-}
-
-impl<F> Tree<(NodeIndex, ConvexShape<F>)> for BspTree<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
-{
-    fn children(&self, node: &(NodeIndex, ConvexShape<F>)) -> Vec<(NodeIndex, ConvexShape<F>)> {
-        let (node_id, shape) = node;
-        match self.nodes[*node_id] {
-            Node::Internal(internal) => match shape.split(internal.plane) {
-                SplitResult::Front(_) => panic!(), //vec![(internal.front, front)],
-                SplitResult::Back(_) => panic!(),  //vec![(internal.back, back)],
-                SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
-            },
-            Node::Leaf(_) => vec![],
-        }
-    }
-}
-
-// iter with sibling ref
-impl<F> Tree<(NodeIndex, Option<NodeIndex>, ConvexShape<F>)> for BspTree<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
-{
-    fn children(
-        &self,
-        node: &(NodeIndex, Option<NodeIndex>, ConvexShape<F>),
-    ) -> Vec<(NodeIndex, Option<NodeIndex>, ConvexShape<F>)> {
-        let (node_id, _sibling_index, shape) = node;
-        match self.nodes[*node_id] {
-            Node::Internal(internal) => match shape.split(internal.plane) {
-                SplitResult::Front(_) => panic!(), //vec![(internal.front, None, front)],
-                SplitResult::Back(_) => panic!(),  //vec![(internal.back, None, back)],
-                SplitResult::Split(front, back) => vec![
-                    (internal.front, Some(internal.back), front),
-                    (internal.back, Some(internal.front), back),
-                ],
-            },
-            Node::Leaf(_) => vec![],
-        }
-    }
-}
-
 type SiblingMapping = HashMap<PlaneIndex, NodeIndex>;
 
-/// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
-impl<F> Tree<(NodeIndex, SiblingMapping, ConvexShape<F>)> for BspTree<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
-{
-    fn children(
-        &self,
-        node: &(NodeIndex, SiblingMapping, ConvexShape<F>),
-    ) -> Vec<(NodeIndex, SiblingMapping, ConvexShape<F>)> {
-        let (node_id, sibling_mapping, shape) = node;
-        match self.nodes[*node_id] {
-            Node::Internal(internal) => match shape.split(internal.plane) {
-                SplitResult::Front(_) => panic!(), // should be pruned before?? //vec![(internal.front, sibling_mapping.clone(), shape)],
-                SplitResult::Back(_) => panic!(), // should be pruned before?? //vec![(internal.back, sibling_mapping.clone(), shape)],
-                SplitResult::Split(front, back) => {
-                    let plane_id = shape.last_cutting_plane_index();
-                    let mut front_sibling_mapping = sibling_mapping.clone();
-                    front_sibling_mapping.insert(plane_id, internal.back);
-
-                    let mut back_sibling_mapping = sibling_mapping.clone();
-                    back_sibling_mapping.insert(plane_id, internal.front);
-
-                    vec![
-                        (internal.front, front_sibling_mapping, front),
-                        (internal.back, back_sibling_mapping, back),
-                    ]
-                }
-            },
-            Node::Leaf(_) => vec![],
-        }
-    }
-}
-
 #[derive(Copy, Clone, Debug)]
-pub enum UpdateParent {
+pub enum ParentUpdate {
     None,
     Front(NodeIndex),
     Back(NodeIndex),
     Replace(NodeIndex),
 }
-
-/// for pruning iteration; UpdateParent is what needs to be done to the parent node to correctly connect the new tree
-impl<F> Tree<(NodeIndex, UpdateParent, ConvexShape<F>)> for BspTree<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
-{
-    fn children(
-        &self,
-        node: &(NodeIndex, UpdateParent, ConvexShape<F>),
-    ) -> Vec<(NodeIndex, UpdateParent, ConvexShape<F>)> {
-        fn _children<F>(
-            tree: &BspTree<F>,
-            check_node_id: NodeIndex,
-            parent_id: NodeIndex,
-            shape: &ConvexShape<F>,
-        ) -> Vec<(NodeIndex, UpdateParent, ConvexShape<F>)>
-        where
-            F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
-        {
-            match tree.nodes[check_node_id] {
-                Node::Internal(internal) => match shape.split(internal.plane) {
-                    SplitResult::Front(front) => {
-                        if let Node::Leaf(_) = tree.nodes[internal.front] {
-                            vec![(internal.front, UpdateParent::Replace(parent_id), front)]
-                        } else {
-                            _children(tree, internal.front, parent_id, &front)
-                        }
-                    }
-                    SplitResult::Back(back) => {
-                        if let Node::Leaf(_) = tree.nodes[internal.back] {
-                            vec![(internal.back, UpdateParent::Replace(parent_id), back)]
-                        } else {
-                            _children(tree, internal.back, parent_id, &back)
-                        }
-                    }
-                    SplitResult::Split(front, back) => {
-                        if parent_id == check_node_id {
-                            vec![
-                                (internal.front, UpdateParent::Front(parent_id), front),
-                                (internal.back, UpdateParent::Back(parent_id), back),
-                            ]
-                        } else {
-                            // Some non-splitting nodes were between parent_id and check_node_id; therefore replace parent_id with this node
-                            // NOTE: split() is called again on this note in a later iteration!
-                            vec![(check_node_id, UpdateParent::Replace(parent_id), shape.clone())]
-                        }
-                    }
-                },
-                Node::Leaf(_) => vec![],
-            }
-        }
-        let (node_id, _parent, shape) = node;
-        _children(self, *node_id, *node_id, shape)
-    }
-}
-
 impl<F> BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
@@ -239,18 +97,38 @@ where
     }
 
     pub fn iter_subtree_at(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
-        self.iter_depth_first(index)
+        TreeDepthFirstIter::new(index, |node: &usize| match self.nodes[*node] {
+            Node::Internal(internal) => vec![internal.front, internal.back],
+            Node::Leaf(_) => vec![],
+        })
+    }
+
+    fn get_node_with_shape(&self, node: &(NodeIndex, ConvexShape<F>)) -> Vec<(NodeIndex, ConvexShape<F>)> {
+        let (node_id, shape) = node;
+        match self.nodes[*node_id] {
+            Node::Internal(internal) => match shape.split(internal.plane) {
+                SplitResult::Front(_) => panic!(), //vec![(internal.front, front)],
+                SplitResult::Back(_) => panic!(),  //vec![(internal.back, back)],
+                SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
+            },
+            Node::Leaf(_) => vec![],
+        }
     }
 
     pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
-        self.iter_depth_first(start_node)
-            .filter(|(index, _shape)| self.nodes[*index].is_leaf())
+        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>)| {
+            self.get_node_with_shape(node)
+        })
+        .filter(|(index, _shape)| self.nodes[*index].is_leaf())
     }
 
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
-        self.iter_depth_first(start_node).filter(|(index, _shape)| {
+        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>)| {
+            self.get_node_with_shape(node)
+        })
+        .filter(|(index, _shape)| {
             if let Node::Leaf(true) = self.nodes[*index] {
                 true
             } else {
@@ -259,18 +137,93 @@ where
         })
     }
 
+    /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
     pub fn iter_leafs_with_sibling_mapping_and_shapes(
         &self,
     ) -> impl Iterator<Item = (bool, SiblingMapping, ConvexShape<F>)> + '_ {
         let start_node = (0, HashMap::new(), self.bounding_shape.clone());
-        self.iter_depth_first(start_node)
-            .filter_map(|(index, sibling_mapping, shape)| {
-                if let Node::Leaf(is_inside) = self.nodes[index] {
-                    Some((is_inside, sibling_mapping, shape))
-                } else {
-                    None
+        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, SiblingMapping, ConvexShape<F>)| {
+            let (node_id, sibling_mapping, shape) = node;
+            match self.nodes[*node_id] {
+                Node::Internal(internal) => match shape.split(internal.plane) {
+                    SplitResult::Front(_) => panic!(), // should be pruned before?? //vec![(internal.front, sibling_mapping.clone(), shape)],
+                    SplitResult::Back(_) => panic!(), // should be pruned before?? //vec![(internal.back, sibling_mapping.clone(), shape)],
+                    SplitResult::Split(front, back) => {
+                        let plane_id = shape.last_cutting_plane_index();
+                        let mut front_sibling_mapping = sibling_mapping.clone();
+                        front_sibling_mapping.insert(plane_id, internal.back);
+
+                        let mut back_sibling_mapping = sibling_mapping.clone();
+                        back_sibling_mapping.insert(plane_id, internal.front);
+
+                        vec![
+                            (internal.front, front_sibling_mapping, front),
+                            (internal.back, back_sibling_mapping, back),
+                        ]
+                    }
+                },
+                Node::Leaf(_) => vec![],
+            }
+        })
+        .filter_map(|(index, sibling_mapping, shape)| {
+            if let Node::Leaf(is_inside) = self.nodes[index] {
+                Some((is_inside, sibling_mapping, shape))
+            } else {
+                None
+            }
+        })
+    }
+
+    /// for pruning iteration; ParentUpdate is what needs to be done to the parent node to correctly connect the new tree
+    pub fn iter_subtree_with_parent_update_at(
+        &self,
+        start_node: (NodeIndex, ParentUpdate, ConvexShape<F>),
+    ) -> impl Iterator<Item = (NodeIndex, ParentUpdate, ConvexShape<F>)> + '_ {
+        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ParentUpdate, ConvexShape<F>)| {
+            fn _children<F>(
+                tree: &BspTree<F>,
+                check_node_id: NodeIndex,
+                parent_id: NodeIndex,
+                shape: &ConvexShape<F>,
+            ) -> Vec<(NodeIndex, ParentUpdate, ConvexShape<F>)>
+            where
+                F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
+            {
+                match tree.nodes[check_node_id] {
+                    Node::Internal(internal) => match shape.split(internal.plane) {
+                        SplitResult::Front(front) => {
+                            if let Node::Leaf(_) = tree.nodes[internal.front] {
+                                vec![(internal.front, ParentUpdate::Replace(parent_id), front)]
+                            } else {
+                                _children(tree, internal.front, parent_id, &front)
+                            }
+                        }
+                        SplitResult::Back(back) => {
+                            if let Node::Leaf(_) = tree.nodes[internal.back] {
+                                vec![(internal.back, ParentUpdate::Replace(parent_id), back)]
+                            } else {
+                                _children(tree, internal.back, parent_id, &back)
+                            }
+                        }
+                        SplitResult::Split(front, back) => {
+                            if parent_id == check_node_id {
+                                vec![
+                                    (internal.front, ParentUpdate::Front(parent_id), front),
+                                    (internal.back, ParentUpdate::Back(parent_id), back),
+                                ]
+                            } else {
+                                // Some non-splitting nodes were between parent_id and check_node_id; therefore replace parent_id with this node
+                                // NOTE: split() is called again on this note in a later iteration!
+                                vec![(check_node_id, ParentUpdate::Replace(parent_id), shape.clone())]
+                            }
+                        }
+                    },
+                    Node::Leaf(_) => vec![],
                 }
-            })
+            }
+            let (node_id, _parent, shape) = node;
+            _children(self, *node_id, *node_id, shape)
+        })
     }
 
     /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
@@ -311,30 +264,30 @@ where
         let mut pruned_nodes = Vec::new();
         let mut index_mapping = HashMap::new(); // index mapping from old to new index
 
-        let start_node = (0, UpdateParent::None, shape.clone());
+        let start_node = (0, ParentUpdate::None, shape.clone());
         let mut new_index = 0;
 
         // collapse_non_cutting_nodes nodes into pruned_nodes and collect index change into index_mapping
-        for (old_index, update_parent, _shape) in self.iter_depth_first(start_node) {
+        for (old_index, update_parent, _shape) in self.iter_subtree_with_parent_update_at(start_node) {
             match update_parent {
-                UpdateParent::None => {
+                ParentUpdate::None => {
                     index_mapping.insert(old_index, new_index);
                     pruned_nodes.push(self.nodes[old_index]);
                     new_index += 1;
                 }
-                UpdateParent::Front(parent_id) => {
+                ParentUpdate::Front(parent_id) => {
                     index_mapping.insert(old_index, new_index);
                     pruned_nodes.push(self.nodes[old_index]);
                     pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().front = new_index;
                     new_index += 1;
                 }
-                UpdateParent::Back(parent_id) => {
+                ParentUpdate::Back(parent_id) => {
                     index_mapping.insert(old_index, new_index);
                     pruned_nodes.push(self.nodes[old_index]);
                     pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().back = new_index;
                     new_index += 1;
                 }
-                UpdateParent::Replace(parent_id) => {
+                ParentUpdate::Replace(parent_id) => {
                     pruned_nodes[index_mapping[&parent_id]] = self.nodes[old_index];
                     index_mapping.insert(old_index, index_mapping[&parent_id]); // point from old_index to the replaced index
                 }

@@ -1,48 +1,27 @@
 use std::collections::VecDeque;
 
-pub trait Tree<TNode>
-where
-    Self: Sized,
-{
-    fn children(&self, node: &TNode) -> Vec<TNode>;
-
-    fn iter_breadth_first(&self, start_node: TNode) -> TreeBreadthFirstIter<'_, Self, TNode> {
-        TreeBreadthFirstIter::new(self, start_node)
-    }
-
-    fn iter_depth_first(&self, start_node: TNode) -> TreeDepthFirstIter<'_, Self, TNode> {
-        TreeDepthFirstIter::new(self, start_node)
-    }
-}
-
-pub struct TreeBreadthFirstIter<'a, TGraph, TNode>
-where
-    TGraph: Tree<TNode>,
-{
-    tree: &'a TGraph,
+pub struct TreeBreadthFirstIter<TNode, FChildren> {
     deque: VecDeque<TNode>,
+    children_fn: FChildren,
 }
 
-impl<'a, TGraph, TNode> TreeBreadthFirstIter<'a, TGraph, TNode>
-where
-    TGraph: Tree<TNode>,
-{
-    pub fn new(tree: &'a TGraph, start_node: TNode) -> Self {
+impl<TNode, FChildren> TreeBreadthFirstIter<TNode, FChildren> {
+    pub fn new(start_node: TNode, children_fn: FChildren) -> Self {
         let mut deque = VecDeque::new();
         deque.push_front(start_node);
-        Self { tree, deque }
+        Self { deque, children_fn }
     }
 }
 
-impl<'a, TGraph, TNode> Iterator for TreeBreadthFirstIter<'a, TGraph, TNode>
+impl<TNode, FChildren> Iterator for TreeBreadthFirstIter<TNode, FChildren>
 where
-    TGraph: Tree<TNode>,
+    FChildren: FnMut(&TNode) -> Vec<TNode>,
 {
     type Item = TNode;
 
     fn next(&mut self) -> Option<Self::Item> {
         if let Some(node) = self.deque.pop_front() {
-            self.deque.extend(self.tree.children(&node).into_iter());
+            self.deque.extend((self.children_fn)(&node).into_iter());
             Some(node)
         } else {
             None
@@ -50,34 +29,28 @@ where
     }
 }
 
-pub struct TreeDepthFirstIter<'a, TGraph, TNode>
-where
-    TGraph: Tree<TNode>,
-{
-    tree: &'a TGraph,
+pub struct TreeDepthFirstIter<TNode, FChildren> {
     stack: Vec<TNode>,
+    children_fn: FChildren,
 }
 
-impl<'a, TGraph, TNode> TreeDepthFirstIter<'a, TGraph, TNode>
-where
-    TGraph: Tree<TNode>,
-{
-    pub fn new(tree: &'a TGraph, start_state: TNode) -> Self {
+impl<TNode, FChildren> TreeDepthFirstIter<TNode, FChildren> {
+    pub fn new(start_node: TNode, children_fn: FChildren) -> Self {
         let mut stack = Vec::new();
-        stack.push(start_state);
-        Self { tree, stack }
+        stack.push(start_node);
+        Self { stack, children_fn }
     }
 }
 
-impl<'a, TGraph, TNode> Iterator for TreeDepthFirstIter<'a, TGraph, TNode>
+impl<TNode, FChildren> Iterator for TreeDepthFirstIter<TNode, FChildren>
 where
-    TGraph: Tree<TNode>,
+    FChildren: FnMut(&TNode) -> Vec<TNode>,
 {
     type Item = TNode;
 
     fn next(&mut self) -> Option<Self::Item> {
         if let Some(node) = self.stack.pop() {
-            self.stack.extend(self.tree.children(&node).into_iter());
+            self.stack.extend((self.children_fn)(&node).into_iter());
             Some(node)
         } else {
             None
