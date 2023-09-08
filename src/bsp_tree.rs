@@ -104,12 +104,13 @@ where
         })
     }
 
+    /// NOTE: expects non-splitting planes to be pruned before this function is called
     fn get_node_with_shape(&self, node: &(NodeIndex, ConvexShape<F>)) -> Vec<(NodeIndex, ConvexShape<F>)> {
         let (node_id, shape) = node;
         match self.nodes[*node_id] {
             Node::Internal(internal) => match shape.split(internal.plane) {
-                SplitResult::Front(_) => panic!(), //vec![(internal.front, front)],
-                SplitResult::Back(_) => panic!(),  //vec![(internal.back, back)],
+                SplitResult::Front(_) => unreachable!(), //vec![(internal.front, front)],
+                SplitResult::Back(_) => unreachable!(),  //vec![(internal.back, back)],
                 SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
             },
             Node::Leaf(_) => vec![],
@@ -141,6 +142,7 @@ where
     }
 
     /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
+    /// NOTE: expects non-splitting planes to be pruned before this function is called
     pub fn iter_leafs_with_sibling_mapping_and_shapes(
         &self,
     ) -> impl Iterator<Item = (bool, SiblingMapping, ConvexShape<F>)> + '_ {
@@ -149,8 +151,9 @@ where
             let (node_id, sibling_mapping, shape) = node;
             match self.nodes[*node_id] {
                 Node::Internal(internal) => match shape.split(internal.plane) {
-                    SplitResult::Front(_) => panic!(), // should be pruned before?? //vec![(internal.front, sibling_mapping.clone(), shape)],
-                    SplitResult::Back(_) => panic!(), // should be pruned before?? //vec![(internal.back, sibling_mapping.clone(), shape)],
+                    // SplitResult::Front/Back should be unreachable because non-splitting planes should have been pruned before calling this function.
+                    SplitResult::Front(_) => unreachable!(),
+                    SplitResult::Back(_) => unreachable!(),
                     SplitResult::Split(front, back) => {
                         let plane_id = shape.last_cutting_plane_index();
                         let mut front_sibling_mapping = sibling_mapping.clone();
@@ -178,7 +181,7 @@ where
     }
 
     /// for pruning iteration; ParentUpdate is what needs to be done to the parent node to correctly connect the new tree
-    pub fn iter_subtree_with_parent_update(
+    fn iter_subtree_with_parent_update(
         &self,
         start_node: (NodeIndex, ParentUpdate, ConvexShape<F>),
     ) -> impl Iterator<Item = (NodeIndex, ParentUpdate, ConvexShape<F>)> + '_ {
@@ -230,7 +233,7 @@ where
     }
 
     /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
-    pub fn merge_suboptimal_leafs(&mut self) {
+    fn merge_suboptimal_leafs(&mut self) {
         loop {
             let merge_nodes: Vec<_> = self
                 .nodes
@@ -257,8 +260,8 @@ where
         }
     }
 
-    /// collapses all non-cuttiong nodes
-    pub fn collapse_non_cutting_nodes(&mut self) {
+    /// collapses all nodes with non-cutting planes
+    fn collapse_non_cutting_nodes(&mut self) {
         *self = self.collapse_nodes_by_shape(&self.bounding_shape);
     }
 

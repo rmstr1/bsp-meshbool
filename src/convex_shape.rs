@@ -118,8 +118,8 @@ where
         self.insertion_index
     }
 
-    /// splits self by split_plane into (Option<front>, Option<back>)
-    /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should ever be exposed by the api
+    /// splits self by split_plane into SplitResult
+    /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should never be exposed by the api
     pub fn split(&self, split_plane: Plane<F>) -> SplitResult<F> {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
