@@ -104,35 +104,30 @@ where
         })
     }
 
-    /// NOTE: expects non-splitting planes to be pruned before this function is called
-    fn get_node_with_shape(&self, node: &(NodeIndex, ConvexShape<F>)) -> Vec<(NodeIndex, ConvexShape<F>)> {
-        let (node_id, shape) = node;
-        match self.nodes[*node_id] {
-            Node::Internal(internal) => match shape.split(internal.plane) {
-                SplitResult::Front(_) => unreachable!(), //vec![(internal.front, front)],
-                SplitResult::Back(_) => unreachable!(),  //vec![(internal.back, back)],
-                SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
-            },
-            Node::Leaf(_) => vec![],
-        }
-    }
-
     /// accumulate shapes and iterate over leaf nodes with shapes
-    pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
+    pub fn iter_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>)| {
-            self.get_node_with_shape(node)
+            let (node_id, shape) = node;
+            match self.nodes[*node_id] {
+                Node::Internal(internal) => match shape.split(internal.plane) {
+                    SplitResult::Front(_) => unreachable!(), //vec![(internal.front, front)],
+                    SplitResult::Back(_) => unreachable!(),  //vec![(internal.back, back)],
+                    SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
+                },
+                Node::Leaf(_) => vec![],
+            }
         })
-        .filter(|(index, _shape)| self.nodes[*index].is_leaf())
+    }
+
+    pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
+        self.iter_shapes()
+            .filter(|(index, _shape)| self.nodes[*index].is_leaf())
     }
 
     /// accumulate shapes and iterate over inner leaf nodes with shapes
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
-        let start_node = (0, self.bounding_shape.clone());
-        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>)| {
-            self.get_node_with_shape(node)
-        })
-        .filter(|(index, _shape)| {
+        self.iter_shapes().filter(|(index, _shape)| {
             if let Node::Leaf(true) = self.nodes[*index] {
                 true
             } else {
