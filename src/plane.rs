@@ -2,9 +2,13 @@ use crate::linalg::det3;
 use crate::point::Point;
 use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, Float, PrimInt, Signed};
+use std::hash::{Hash, Hasher};
+use std::ops::Mul;
 
 /// planese are stored with integer coefficients with ax + by + cz + d = 0
-#[derive(Copy, Clone, Debug, Default, Eq)]
+/// where (a, b, c) is some vector normal to the plane
+/// d = (a*x0, b*y0, c*z0) for some point (x0, y0, z0) on the plane
+#[derive(Copy, Clone, Debug, Default)]
 pub struct Plane<F> {
     pub a: F,
     pub b: F,
@@ -12,13 +16,30 @@ pub struct Plane<F> {
     pub d: F,
 }
 
+/// coplanar planes are equal
 impl<F> PartialEq for Plane<F>
 where
-    F: PartialEq,
+    F: Copy + Mul<Output = F> + PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
-        // TODO: compare different plane equations
-        self.a == other.a && self.b == other.b && self.c == other.c && self.d == other.d
+        self.a * self.d == other.a * other.d
+            && self.b * self.d == other.b * other.d
+            && self.c * self.d == other.c * other.d
+    }
+}
+
+impl<F> Eq for Plane<F> where F: Copy + Mul<Output = F> + PartialEq {}
+
+/// hashes of coplanar planes are equal
+impl<F> Hash for Plane<F>
+where
+    F: Copy + Mul<Output = F> + Hash,
+{
+    fn hash<H>(&self, state: &mut H)
+    where
+        H: Hasher,
+    {
+        (self.a * self.d, self.b * self.d, self.c * self.d).hash(state)
     }
 }
 

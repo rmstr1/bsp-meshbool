@@ -1,6 +1,7 @@
 use crate::plane::Plane;
 use num_traits::{PrimInt, Signed};
 use std::hash::{Hash, Hasher};
+use std::ops::Mul;
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Point<F> {
@@ -12,7 +13,7 @@ pub struct Point<F> {
 
 impl<F> PartialEq for Point<F>
 where
-    F: PrimInt,
+    F: Copy + Mul<Output = F> + PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
         self.x * other.w == other.x * self.w
@@ -21,12 +22,12 @@ where
     }
 }
 
-impl<F> Eq for Point<F> where F: PrimInt {}
+impl<F> Eq for Point<F> where F: Copy + Mul<Output = F> + PartialEq {}
 
 // manually implement Hash so hashes are equal if points are equal.
 impl<F> Hash for Point<F>
 where
-    F: PrimInt + Hash,
+    F: Copy + Mul<Output = F> + Hash,
 {
     fn hash<H>(&self, state: &mut H)
     where
