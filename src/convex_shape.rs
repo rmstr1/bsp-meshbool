@@ -8,7 +8,7 @@ use std::fmt::Debug;
 use std::hash::Hash;
 
 pub type PlaneIndex = usize;
-type PointEntry<F> = (Point<F>, (PlaneIndex, PlaneIndex, PlaneIndex));
+type PointEntry<F> = (Point<F>, [PlaneIndex; 3]);
 
 #[derive(Clone, Debug, Default)]
 pub struct ConvexShape<F> {
@@ -58,7 +58,7 @@ where
             .collect();
 
         let point_entry = |i1: PlaneIndex, i2: PlaneIndex, i3: PlaneIndex| -> PointEntry<F> {
-            (Plane::intersect(planes[&i1], planes[&i2], planes[&i3]), (i1, i2, i3))
+            (Plane::intersect(planes[&i1], planes[&i2], planes[&i3]), [i1, i2, i3])
         };
 
         let mut points = Vec::new();
@@ -128,23 +128,23 @@ where
         let mut front_edges = HashSet::new();
         let mut back_edges = HashSet::new();
 
-        for &(point, plane_indices) in self.points.iter() {
+        for &(point, plane_ids) in self.points.iter() {
             let classify = point.classify(split_plane);
             if classify > F::zero() {
                 // point in positive half space
-                front_edges.insert(SortedTuple::new(plane_indices.0, plane_indices.1));
-                front_edges.insert(SortedTuple::new(plane_indices.1, plane_indices.2));
-                front_edges.insert(SortedTuple::new(plane_indices.2, plane_indices.0));
-                front_points.push((point, plane_indices));
+                front_edges.insert(SortedTuple::new(plane_ids[0], plane_ids[1]));
+                front_edges.insert(SortedTuple::new(plane_ids[1], plane_ids[2]));
+                front_edges.insert(SortedTuple::new(plane_ids[2], plane_ids[0]));
+                front_points.push((point, plane_ids));
             } else if classify < F::zero() {
                 // point in negative half space
-                back_edges.insert(SortedTuple::new(plane_indices.0, plane_indices.1));
-                back_edges.insert(SortedTuple::new(plane_indices.1, plane_indices.2));
-                back_edges.insert(SortedTuple::new(plane_indices.2, plane_indices.0));
-                back_points.push((point, plane_indices));
+                back_edges.insert(SortedTuple::new(plane_ids[0], plane_ids[1]));
+                back_edges.insert(SortedTuple::new(plane_ids[1], plane_ids[2]));
+                back_edges.insert(SortedTuple::new(plane_ids[2], plane_ids[0]));
+                back_points.push((point, plane_ids));
             } else {
                 // point is element of split_plane
-                contact_points.push((point, plane_indices));
+                contact_points.push((point, plane_ids));
             }
         }
 
@@ -164,21 +164,21 @@ where
         // but it is possible that the three planes intersect in a line so we need to check one edge for linear dependence first
         // TODO: use a different edge in front and back; from a plane that is part of the front/back shape (maybe needd to do this after pruning planes???)
         // TODO: rework this to produce less points?
-        for (point, s_ids) in contact_points {
-            if !Plane::linear_dependent(split_plane, planes[&s_ids.0], planes[&s_ids.1]) {
-                front_points.push((point, (s_ids.0, s_ids.1, self.insertion_index)));
-                back_points.push((point, (s_ids.0, s_ids.1, self.insertion_index)));
+        for (point, plane_ids) in contact_points {
+            if !Plane::linear_dependent(split_plane, planes[&plane_ids[0]], planes[&plane_ids[1]]) {
+                front_points.push((point, [plane_ids[0], plane_ids[1], self.insertion_index]));
+                back_points.push((point, [plane_ids[0], plane_ids[1], self.insertion_index]));
             }
-            if !Plane::linear_dependent(split_plane, planes[&s_ids.1], planes[&s_ids.2]) {
-                front_points.push((point, (s_ids.1, s_ids.2, self.insertion_index)));
-                back_points.push((point, (s_ids.1, s_ids.2, self.insertion_index)));
+            if !Plane::linear_dependent(split_plane, planes[&plane_ids[1]], planes[&plane_ids[2]]) {
+                front_points.push((point, [plane_ids[1], plane_ids[2], self.insertion_index]));
+                back_points.push((point, [plane_ids[1], plane_ids[2], self.insertion_index]));
             }
-            if !Plane::linear_dependent(split_plane, planes[&s_ids.2], planes[&s_ids.0]) {
-                front_points.push((point, (s_ids.2, s_ids.0, self.insertion_index)));
-                back_points.push((point, (s_ids.2, s_ids.0, self.insertion_index)));
+            if !Plane::linear_dependent(split_plane, planes[&plane_ids[2]], planes[&plane_ids[0]]) {
+                front_points.push((point, [plane_ids[2], plane_ids[0], self.insertion_index]));
+                back_points.push((point, [plane_ids[2], plane_ids[0], self.insertion_index]));
             }
-            front_points.push((point, s_ids));
-            back_points.push((point, s_ids));
+            front_points.push((point, plane_ids));
+            back_points.push((point, plane_ids));
         }
 
         // add new intersection points from intersected edges
@@ -188,8 +188,8 @@ where
             .map(|edge| edge.as_tuple())
         {
             let point = Plane::intersect(planes[&s1_id], planes[&s2_id], split_plane);
-            front_points.push((point, (s1_id, s2_id, self.insertion_index)));
-            back_points.push((point, (s1_id, s2_id, self.insertion_index)));
+            front_points.push((point, [s1_id, s2_id, self.insertion_index]));
+            back_points.push((point, [s1_id, s2_id, self.insertion_index]));
         }
 
         // construct new shapes; todo: reuse self more efficiently
@@ -205,29 +205,25 @@ where
 
     /// prune planes that are not part of any intersection point
     pub fn prune_planes(&mut self) {
-        let keep_indices: HashSet<_> = self
-            .points
-            .iter()
-            .flat_map(|(_, (s1_id, s2_id, s3_id))| [s1_id, s2_id, s3_id])
-            .collect();
+        let keep_indices: HashSet<_> = self.points.iter().flat_map(|(_, plane_ids)| plane_ids).collect();
         self.planes.retain(|plane_id, _| keep_indices.contains(plane_id));
     }
 
     pub fn get_face_polygons(&self) -> HashMap<PlaneIndex, ConvexShape<F>> {
         let mut faces = HashMap::new();
-        for (point, point_planes) in self.point_entries().iter() {
+        for (point, plane_ids) in self.point_entries().iter() {
             faces
-                .entry(point_planes.0)
-                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
-                .or_insert(vec![(*point, *point_planes)]);
+                .entry(plane_ids[0])
+                .and_modify(|points: &mut Vec<_>| points.push((*point, *plane_ids)))
+                .or_insert(vec![(*point, *plane_ids)]);
             faces
-                .entry(point_planes.1)
-                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
-                .or_insert(vec![(*point, *point_planes)]);
+                .entry(plane_ids[1])
+                .and_modify(|points: &mut Vec<_>| points.push((*point, *plane_ids)))
+                .or_insert(vec![(*point, *plane_ids)]);
             faces
-                .entry(point_planes.2)
-                .and_modify(|points: &mut Vec<_>| points.push((*point, *point_planes)))
-                .or_insert(vec![(*point, *point_planes)]);
+                .entry(plane_ids[2])
+                .and_modify(|points: &mut Vec<_>| points.push((*point, *plane_ids)))
+                .or_insert(vec![(*point, *plane_ids)]);
         }
         faces
             .into_iter()
@@ -246,7 +242,7 @@ where
         let points: Vec<_> = self
             .points
             .iter()
-            .filter(|(_, (s1_id, s2_id, s3_id))| {
+            .filter(|(_, [s1_id, s2_id, s3_id])| {
                 *s1_id == plane_index || *s2_id == plane_index || *s3_id == plane_index
             })
             .copied()
@@ -326,16 +322,16 @@ where
         let mut tuples: Vec<_> = self
             .points
             .iter()
-            .flat_map(|(point, plane_indices)| {
+            .flat_map(|(point, plane_ids)| {
                 [
-                    (SortedTuple::new(plane_indices.0, plane_indices.1), *point),
-                    (SortedTuple::new(plane_indices.1, plane_indices.2), *point),
-                    (SortedTuple::new(plane_indices.2, plane_indices.0), *point),
+                    (SortedTuple::new(plane_ids[0], plane_ids[1]), *point),
+                    (SortedTuple::new(plane_ids[1], plane_ids[2]), *point),
+                    (SortedTuple::new(plane_ids[2], plane_ids[0]), *point),
                 ]
             })
             .collect();
 
-        tuples.sort_unstable_by_key(|(plane_indices, _)| *plane_indices);
+        tuples.sort_unstable_by_key(|(plane_ids, _)| *plane_ids);
 
         tuples
             .windows(2) // TODO: once it is stable use array_windows::<2>

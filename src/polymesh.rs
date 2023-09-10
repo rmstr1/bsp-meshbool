@@ -103,7 +103,7 @@ impl PolyMesh {
         let mut outer_faces = Vec::<OuterFace<F>>::new();
 
         // collect all  polygons
-        for (is_inside, sibling_mapping, shape) in tree.iter_leafs_with_sibling_mapping_and_shapes() {
+        for (is_inside, shape, sibling_mapping) in tree.iter_shapes_with_sibling_mapping() {
             let shape_center = shape.calc_center_f64();
 
             for (plane_id, face_polygon) in shape.get_face_polygons() {
