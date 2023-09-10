@@ -21,6 +21,7 @@ impl<F> PartialEq for Plane<F>
 where
     F: Copy + Mul<Output = F> + PartialEq,
 {
+    // TODO:: compare div_euclid and rem_euclid?
     fn eq(&self, other: &Self) -> bool {
         self.a * self.d == other.a * other.d
             && self.b * self.d == other.b * other.d
@@ -47,12 +48,16 @@ impl<F> Plane<F>
 where
     F: PrimInt + Signed,
 {
-    pub fn new_n_r0(n: (F, F, F), r0: (F, F, F)) -> Plane<F> {
+    pub fn new(a: F, b: F, c: F, d: F) -> Plane<F> {
+        Plane { a, b, c, d }
+    }
+
+    pub fn from_n_and_r0(n: (F, F, F), r0: (F, F, F)) -> Plane<F> {
         let d = -(n.0 * r0.0 + n.1 * r0.1 + n.2 * r0.2); // d = -(n dot r0);
         Plane::new(n.0, n.1, n.2, d)
     }
 
-    pub fn new_n_r0_vec3<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
+    pub fn from_n_and_r0_vec3<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
     where
         F: 'static,
         K: Float + Signed + AsPrimitive<F>,
@@ -64,11 +69,7 @@ where
         Plane { a, b, c, d }
     }
 
-    pub fn new(a: F, b: F, c: F, d: F) -> Plane<F> {
-        Plane { a, b, c, d }
-    }
-
-    pub fn inverted(&self) -> Plane<F> {
+    pub fn inverse(&self) -> Plane<F> {
         Plane::new(-self.a, -self.b, -self.c, -self.d)
     }
 

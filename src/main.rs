@@ -22,9 +22,9 @@ fn main() {
 
     // tree 1
     let mut tree_1 = BspTree::<i128>::new(50);
-    let split_plane = Plane::new_n_r0((1, 1, 1), (0, 0, 0));
+    let split_plane = Plane::from_n_and_r0((1, 1, 1), (0, 0, 0));
     tree_1.cut(split_plane);
-    let split_plane = Plane::new_n_r0((12, 1, 0), (-25, 0, 0));
+    let split_plane = Plane::from_n_and_r0((12, 1, 0), (-25, 0, 0));
     tree_1.cut(split_plane);
 
     // tree 2
@@ -33,7 +33,7 @@ fn main() {
     for _ in 0..200 {
         let dir = Vec3::random_direction(&mut rng);
         let p = dir * r;
-        let split_plane = Plane::new_n_r0_vec3(dir * 100.0, p);
+        let split_plane = Plane::from_n_and_r0_vec3(dir * 100.0, p);
         tree_2.cut(split_plane);
     }
     println!("tree_2 finished!~~~");

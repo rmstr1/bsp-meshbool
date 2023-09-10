@@ -45,12 +45,12 @@ where
         let _0 = F::zero();
         let _1 = F::one();
 
-        let bottom = Plane::<F>::new_n_r0((_0, _0, -_1), (_0, _0, z_offset)); // bottom at z = z_offset,
-        let top = Plane::<F>::new_n_r0((_0, _0, _1), (_0, _0, (r + r) + z_offset));
-        let left = Plane::<F>::new_n_r0((-_1, _0, _0), (-r, _0, _0));
-        let right = Plane::<F>::new_n_r0((_1, _0, _0), (r, _0, _0));
-        let back = Plane::<F>::new_n_r0((_0, -_1, _0), (_0, -r, _0));
-        let front = Plane::<F>::new_n_r0((_0, _1, _0), (_0, r, _0));
+        let bottom = Plane::<F>::from_n_and_r0((_0, _0, -_1), (_0, _0, z_offset)); // bottom at z = z_offset,
+        let top = Plane::<F>::from_n_and_r0((_0, _0, _1), (_0, _0, (r + r) + z_offset));
+        let left = Plane::<F>::from_n_and_r0((-_1, _0, _0), (-r, _0, _0));
+        let right = Plane::<F>::from_n_and_r0((_1, _0, _0), (r, _0, _0));
+        let back = Plane::<F>::from_n_and_r0((_0, -_1, _0), (_0, -r, _0));
+        let front = Plane::<F>::from_n_and_r0((_0, _1, _0), (_0, r, _0));
 
         let planes: HashMap<_, _> = vec![bottom, top, left, right, back, front]
             .into_iter()
@@ -132,15 +132,15 @@ where
             let classify = point.classify(split_plane);
             if classify > F::zero() {
                 // point in positive half space
-                front_edges.insert(SortedTuple::new(plane_ids[0], plane_ids[1]));
-                front_edges.insert(SortedTuple::new(plane_ids[1], plane_ids[2]));
-                front_edges.insert(SortedTuple::new(plane_ids[2], plane_ids[0]));
+                for (a, b) in [(0, 1), (1, 2), (2, 0)] {
+                    front_edges.insert(SortedTuple::new(plane_ids[a], plane_ids[b]));
+                }
                 front_points.push((point, plane_ids));
             } else if classify < F::zero() {
                 // point in negative half space
-                back_edges.insert(SortedTuple::new(plane_ids[0], plane_ids[1]));
-                back_edges.insert(SortedTuple::new(plane_ids[1], plane_ids[2]));
-                back_edges.insert(SortedTuple::new(plane_ids[2], plane_ids[0]));
+                for (a, b) in [(0, 1), (1, 2), (2, 0)] {
+                    back_edges.insert(SortedTuple::new(plane_ids[a], plane_ids[b]));
+                }
                 back_points.push((point, plane_ids));
             } else {
                 // point is element of split_plane
@@ -165,17 +165,11 @@ where
         // TODO: use a different edge in front and back; from a plane that is part of the front/back shape (maybe needd to do this after pruning planes???)
         // TODO: rework this to produce less points?
         for (point, plane_ids) in contact_points {
-            if !Plane::linear_dependent(split_plane, planes[&plane_ids[0]], planes[&plane_ids[1]]) {
-                front_points.push((point, [plane_ids[0], plane_ids[1], self.insertion_index]));
-                back_points.push((point, [plane_ids[0], plane_ids[1], self.insertion_index]));
-            }
-            if !Plane::linear_dependent(split_plane, planes[&plane_ids[1]], planes[&plane_ids[2]]) {
-                front_points.push((point, [plane_ids[1], plane_ids[2], self.insertion_index]));
-                back_points.push((point, [plane_ids[1], plane_ids[2], self.insertion_index]));
-            }
-            if !Plane::linear_dependent(split_plane, planes[&plane_ids[2]], planes[&plane_ids[0]]) {
-                front_points.push((point, [plane_ids[2], plane_ids[0], self.insertion_index]));
-                back_points.push((point, [plane_ids[2], plane_ids[0], self.insertion_index]));
+            for (a, b) in [(0, 1), (1, 2), (2, 0)] {
+                if !Plane::linear_dependent(split_plane, planes[&plane_ids[a]], planes[&plane_ids[b]]) {
+                    front_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
+                    back_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
+                }
             }
             front_points.push((point, plane_ids));
             back_points.push((point, plane_ids));
@@ -212,18 +206,12 @@ where
     pub fn get_face_polygons(&self) -> HashMap<PlaneIndex, ConvexShape<F>> {
         let mut faces = HashMap::new();
         for (point, plane_ids) in self.point_entries().iter() {
-            faces
-                .entry(plane_ids[0])
-                .and_modify(|points: &mut Vec<_>| points.push((*point, *plane_ids)))
-                .or_insert(vec![(*point, *plane_ids)]);
-            faces
-                .entry(plane_ids[1])
-                .and_modify(|points: &mut Vec<_>| points.push((*point, *plane_ids)))
-                .or_insert(vec![(*point, *plane_ids)]);
-            faces
-                .entry(plane_ids[2])
-                .and_modify(|points: &mut Vec<_>| points.push((*point, *plane_ids)))
-                .or_insert(vec![(*point, *plane_ids)]);
+            for plane_id in plane_ids {
+                faces
+                    .entry(*plane_id)
+                    .and_modify(|points: &mut Vec<_>| points.push((*point, *plane_ids)))
+                    .or_insert(vec![(*point, *plane_ids)]);
+            }
         }
         faces
             .into_iter()
@@ -304,7 +292,7 @@ where
                 {
                     // other points of this convex shape are in front of the plane,
                     // therefore invert the plane so its normal is pointing out of the shape
-                    plane.inverted()
+                    plane.inverse()
                 } else {
                     *plane
                 }

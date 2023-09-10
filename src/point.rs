@@ -15,6 +15,7 @@ impl<F> PartialEq for Point<F>
 where
     F: Copy + Mul<Output = F> + PartialEq,
 {
+    // TODO:: compare div_euclid and rem_euclid?
     fn eq(&self, other: &Self) -> bool {
         self.x * other.w == other.x * self.w
             && self.y * other.w == other.y * self.w
