@@ -1,7 +1,7 @@
 use crate::plane::Plane;
 use num_traits::{PrimInt, Signed};
 use std::hash::{Hash, Hasher};
-use std::ops::Mul;
+use std::ops::{Div, Rem};
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Point<F> {
@@ -13,28 +13,38 @@ pub struct Point<F> {
 
 impl<F> PartialEq for Point<F>
 where
-    F: Copy + Mul<Output = F> + PartialEq,
+    F: Copy + Div<Output = F> + Rem<Output = F> + PartialEq,
 {
-    // TODO:: compare div_euclid and rem_euclid?
     fn eq(&self, other: &Self) -> bool {
-        self.x * other.w == other.x * self.w
-            && self.y * other.w == other.y * self.w
-            && self.z * other.w == other.z * self.w
+        self.x / self.w == other.x / other.w
+            && self.x % self.w == other.x % other.w
+            && self.y / self.w == other.y / other.w
+            && self.y % self.w == other.y % other.w
+            && self.z / self.w == other.z / other.w
+            && self.z % self.w == other.z % other.w
     }
 }
 
-impl<F> Eq for Point<F> where F: Copy + Mul<Output = F> + PartialEq {}
+impl<F> Eq for Point<F> where F: Copy + Div<Output = F> + Rem<Output = F> + PartialEq {}
 
 // manually implement Hash so hashes are equal if points are equal.
 impl<F> Hash for Point<F>
 where
-    F: Copy + Mul<Output = F> + Hash,
+    F: Copy + Div<Output = F> + Rem<Output = F> + Hash,
 {
     fn hash<H>(&self, state: &mut H)
     where
         H: Hasher,
     {
-        (self.x * self.w, self.y * self.w, self.z * self.w).hash(state)
+        (
+            self.x / self.w,
+            self.x % self.w,
+            self.y / self.w,
+            self.y % self.w,
+            self.z / self.w,
+            self.z % self.w,
+        )
+            .hash(state)
     }
 }
 
