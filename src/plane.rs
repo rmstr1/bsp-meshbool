@@ -40,7 +40,7 @@ where
     where
         H: Hasher,
     {
-        (self.a * self.d, self.b * self.d, self.c * self.d).hash(state)
+        [self.a * self.d, self.b * self.d, self.c * self.d].hash(state)
     }
 }
 

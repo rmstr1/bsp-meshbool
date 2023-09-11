@@ -36,15 +36,15 @@ where
     where
         H: Hasher,
     {
-        (
+        [
             self.x / self.w,
             self.x % self.w,
             self.y / self.w,
             self.y % self.w,
             self.z / self.w,
             self.z % self.w,
-        )
-            .hash(state)
+        ]
+        .hash(state)
     }
 }
 
