@@ -15,6 +15,9 @@ where
     S: BuildHasher,
 {
     pub fn insert(&mut self, key: K, value: V) {
+        self.mapping.remove(&key);
+        self.reverse_mapping.remove(&value);
+
         self.mapping.insert(key, value);
         self.reverse_mapping.insert(value, key);
     }
