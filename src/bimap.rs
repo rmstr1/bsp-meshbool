@@ -8,6 +8,26 @@ pub struct BiMap<K, V, S = RandomState> {
     reverse_mapping: HashMap<V, K, S>,
 }
 
+impl<K, V> BiMap<K, V, RandomState>
+where
+    K: Copy + Clone + Eq + Hash,
+    V: Copy + Clone + Eq + Hash,
+{
+    pub fn new() -> Self {
+        Self {
+            mapping: HashMap::new(),
+            reverse_mapping: HashMap::new(),
+        }
+    }
+
+    pub fn with_capacity(capacity: usize) -> Self {
+        Self {
+            mapping: HashMap::with_capacity(capacity),
+            reverse_mapping: HashMap::with_capacity(capacity),
+        }
+    }
+}
+
 impl<K, V, S> BiMap<K, V, S>
 where
     K: Copy + Clone + Eq + Hash,
