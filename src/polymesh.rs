@@ -1,4 +1,4 @@
-use crate::bsp_tree::BspTree;
+use crate::bsp_tree::{BspTree, OuterFace};
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::vec3::Vec3;
@@ -15,27 +15,27 @@ pub struct PolyMesh {
     faces: Vec<Vec<VertIndex>>,
 }
 
-struct OuterFace<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
-{
-    plane: Plane<F>,
-    points: HashSet<Point<F>>,
-    shape_center: Vec3<f64>,
-}
-
-impl<F> OuterFace<F>
-where
-    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
-{
-    fn new(plane: Plane<F>, points: HashSet<Point<F>>, shape_center: Vec3<f64>) -> OuterFace<F> {
-        OuterFace {
-            plane,
-            points,
-            shape_center,
-        }
-    }
-}
+//struct OuterFace<F>
+//where
+//    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
+//{
+//    plane: Plane<F>,
+//    points: HashSet<Point<F>>,
+//    shape_center: Vec3<f64>,
+//}
+//
+//impl<F> OuterFace<F>
+//where
+//    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
+//{
+//    fn new(plane: Plane<F>, points: HashSet<Point<F>>, shape_center: Vec3<f64>) -> OuterFace<F> {
+//        OuterFace {
+//            plane,
+//            points,
+//            shape_center,
+//        }
+//    }
+//}
 
 impl PolyMesh {
     pub fn new() -> PolyMesh {
@@ -99,57 +99,11 @@ impl PolyMesh {
     {
         let mut polymesh = PolyMesh::new();
 
-        let leaf_shapes_cache: HashMap<_, _> = tree.iter_leafs_with_shapes().collect();
-        let mut outer_faces = Vec::<OuterFace<F>>::new();
-
-        // collect all  polygons
-        for (is_inside, shape, sibling_mapping) in tree.iter_shapes_with_sibling_mapping() {
-            let shape_center = shape.calc_center_f64();
-
-            for (plane_id, face_polygon) in shape.get_face_polygons() {
-                if plane_id < tree.bounding_shape().n_planes() {
-                    // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                    if is_inside {
-                        outer_faces.push(OuterFace::new(
-                            *shape.plane(plane_id),
-                            HashSet::from_iter(face_polygon.points()),
-                            shape_center,
-                        ));
-                    }
-                } else {
-                    let sibling_index = sibling_mapping[&plane_id];
-                    if is_inside {
-                        // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
-                        for sibling_leaf_shape in tree.iter_subtree(sibling_index).filter_map(|node_id| {
-                            // filter all nodes that are leafs, contain the plane[plane_id] and intersect the currently tested face
-                            leaf_shapes_cache.get(&node_id).and_then(|shape| {
-                                if tree.node(node_id).unwrap().is_leaf_outside() && shape.contains_plane_id(plane_id) {
-                                    Some(shape)
-                                } else {
-                                    None
-                                }
-                            })
-                        }) {
-                            // cut face polygon against sibling leaf polygons in same plane and add the resulting polygons.
-                            let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
-                            if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
-                                outer_faces.push(OuterFace::new(
-                                    *shape.plane(plane_id),
-                                    HashSet::from_iter(cut_face.points()),
-                                    shape_center,
-                                ))
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        let outer_faces = tree.outer_faces();
 
         for face in outer_faces {
             polymesh.add_face(face.plane, face.points, face.shape_center);
         }
-
-        //-----
 
         polymesh
     }

@@ -1,8 +1,10 @@
 use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
 use crate::plane::Plane;
+use crate::point::Point;
 use crate::tree_traversal::TreeDepthFirstIter;
+use crate::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 use std::hash::Hash;
 
@@ -66,6 +68,13 @@ pub enum ParentUpdate {
     Back(NodeIndex),
     Replace(NodeIndex),
 }
+
+pub struct OuterFace<F> {
+    pub plane: Plane<F>,
+    pub points: HashSet<Point<F>>,
+    pub shape_center: Vec3<f64>,
+}
+
 impl<F> BspTree<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
@@ -225,6 +234,56 @@ where
             let (node_id, shape, _parent_update) = node;
             _children(self, *node_id, *node_id, shape)
         })
+    }
+
+    pub fn outer_faces(&self) -> Vec<OuterFace<F>> {
+        let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
+        let mut outer_faces = Vec::<OuterFace<F>>::new();
+
+        // collect all  polygons
+        for (is_inside, shape, sibling_mapping) in self.iter_shapes_with_sibling_mapping() {
+            let shape_center = shape.calc_center_f64();
+
+            for (plane_id, face_polygon) in shape.get_face_polygons() {
+                if plane_id < self.bounding_shape().n_planes() {
+                    // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
+                    if is_inside {
+                        outer_faces.push(OuterFace {
+                            plane: *shape.plane(plane_id),
+                            points: HashSet::from_iter(face_polygon.points()),
+                            shape_center,
+                        });
+                    }
+                } else {
+                    let sibling_index = sibling_mapping[&plane_id];
+                    if is_inside {
+                        // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
+                        for sibling_leaf_shape in self.iter_subtree(sibling_index).filter_map(|node_id| {
+                            // filter all nodes that are leafs, contain the plane[plane_id] and intersect the currently tested face
+                            leaf_shapes_cache.get(&node_id).and_then(|shape| {
+                                if self.node(node_id).unwrap().is_leaf_outside() && shape.contains_plane_id(plane_id) {
+                                    Some(shape)
+                                } else {
+                                    None
+                                }
+                            })
+                        }) {
+                            // cut face polygon against sibling leaf polygons in same plane and add the resulting polygons.
+                            let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
+                            if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
+                                outer_faces.push(OuterFace {
+                                    plane: *shape.plane(plane_id),
+                                    points: HashSet::from_iter(cut_face.points()),
+                                    shape_center,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        outer_faces
     }
 
     /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
