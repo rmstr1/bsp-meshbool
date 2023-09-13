@@ -82,7 +82,7 @@ where
         Point { x, y, z, w }
     }
 
-    pub fn dot_plane(self, plane: Plane<F>) -> F {
+    pub fn dot_plane(&self, plane: Plane<F>) -> F {
         self.x * plane.a + self.y * plane.b + self.z * plane.c + self.w * plane.d
     }
 
@@ -91,7 +91,7 @@ where
     /// 0 if self is contained in plane
     /// 1 if self is above the plane
     /// -1 if self is below the plane
-    pub fn classify(self, plane: Plane<F>) -> F {
+    pub fn classify(&self, plane: Plane<F>) -> F {
         self.dot_plane(plane).signum() * self.w.signum()
     }
 }
