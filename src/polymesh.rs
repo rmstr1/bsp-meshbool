@@ -15,28 +15,6 @@ pub struct PolyMesh {
     faces: Vec<Vec<VertIndex>>,
 }
 
-//struct OuterFace<F>
-//where
-//    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
-//{
-//    plane: Plane<F>,
-//    points: HashSet<Point<F>>,
-//    shape_center: Vec3<f64>,
-//}
-//
-//impl<F> OuterFace<F>
-//where
-//    F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
-//{
-//    fn new(plane: Plane<F>, points: HashSet<Point<F>>, shape_center: Vec3<f64>) -> OuterFace<F> {
-//        OuterFace {
-//            plane,
-//            points,
-//            shape_center,
-//        }
-//    }
-//}
-
 impl PolyMesh {
     pub fn new() -> PolyMesh {
         PolyMesh {
@@ -49,14 +27,13 @@ impl PolyMesh {
     where
         F: PrimInt + Signed + AsPrimitive<f64> + std::hash::Hash,
     {
-        // dedup because point might be inserted into some face twice
-        // because of how more than 4 faces intersecting the same point is handled in the convex shape datastructure
-
         // abort if face is degenerate
         let n_points = points.len();
         if n_points < 3 {
             return;
         }
+
+        let face_normal = face.normal();
 
         let base_index = self.vertices.len();
 
@@ -85,9 +62,9 @@ impl PolyMesh {
 
         self.vertices.extend(&verts);
         self.faces.push((base_index..base_index + verts.len()).collect());
-        // TODO: triangulate / triangulatw with minimum edge length??
+
+        // TODO: triangulate / triangulate with minimum edge length??
         //for tri_offset in 0..=(verts.len() - 3) {
-        //    // TODO: minimum weight triangulation?
         //    let fi = base_index + tri_offset;
         //    self.faces.push(vec![base_index, fi + 1, fi + 2]);
         //}

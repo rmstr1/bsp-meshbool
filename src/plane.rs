@@ -57,6 +57,10 @@ where
         Plane::new(n.0, n.1, n.2, d)
     }
 
+    pub fn normal(&self) -> (F, F, F) {
+        (self.a, self.b, self.c)
+    }
+
     pub fn from_n_and_r0_vec3<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
     where
         F: 'static,
