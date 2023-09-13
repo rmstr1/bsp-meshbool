@@ -88,9 +88,9 @@ where
 
     /// classify self with respect to the plane:
     /// returns:
-    /// 0 if self is contained in plane are coplanar;
-    /// 1 if self is above the plane, with up direction given by the right hand rule
-    /// -1 if self is below the plane, with up direction given by the right hand rule
+    /// 0 if self is contained in plane
+    /// 1 if self is above the plane
+    /// -1 if self is below the plane
     pub fn classify(self, plane: Plane<F>) -> F {
         self.dot_plane(plane).signum() * self.w.signum()
     }
