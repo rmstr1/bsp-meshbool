@@ -2,15 +2,17 @@ use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
 use crate::point::Point;
 use gmath::vec3::Vec3;
-use halfedge::halfedge_mesh::{HalfedgeMesh, VertexInsertion};
+use halfedge::halfedge_mesh::{HalfedgeMesh, InsertOrRef};
 use num_traits::{AsPrimitive, PrimInt, Signed};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 use std::hash::Hash;
 use std::io::Result;
 
 pub struct PolyMesh<F> {
     halfedge_mesh: HalfedgeMesh<Point<F>>,
+    face_mapping: HashMap<usize, Plane<F>>,
+    vertex_reverse_mapping: HashMap<Point<F>, usize>,
 }
 
 impl<F> PolyMesh<F>
@@ -20,6 +22,8 @@ where
     pub fn new() -> Self {
         Self {
             halfedge_mesh: HalfedgeMesh::new(),
+            face_mapping: HashMap::new(),
+            vertex_reverse_mapping: HashMap::new(),
         }
     }
 
@@ -31,8 +35,6 @@ where
         if n_points < 3 {
             return;
         }
-
-        //let base_index = self.vertices.len();
 
         let verts: Vec<_> = points
             .into_iter()
@@ -54,10 +56,20 @@ where
 
         let vertex_insertions: Vec<_> = verts_and_angles
             .into_iter()
-            .map(|(pt, _, _)| VertexInsertion::Data(pt))
+            .map(|(pt, _, _)| {
+                if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
+                    InsertOrRef::Ref(*vert_id)
+                } else {
+                    InsertOrRef::Insert(pt)
+                }
+            })
             .collect();
 
-        if let Some((face_id, inserted_verts)) = self.halfedge_mesh.try_add_face(&vertex_insertions) {}
+        if let Some((face_id, inserted_verts)) = self.halfedge_mesh.try_add_face(&vertex_insertions) {
+            self.face_mapping.insert(face_id, face);
+            self.vertex_reverse_mapping
+                .extend(inserted_verts.into_iter().map(|(vert_id, vert)| (vert, vert_id)))
+        }
     }
 
     pub fn from_bsp_tree(tree: &BspTree<F>) -> Self {
