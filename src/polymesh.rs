@@ -2,31 +2,28 @@ use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
 use crate::point::Point;
 use gmath::vec3::Vec3;
+use halfedge::halfedge_mesh::{HalfedgeMesh, VertexInsertion};
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::HashSet;
-use std::fs;
-use std::io::{Result, Write};
+use std::fmt::Debug;
+use std::hash::Hash;
+use std::io::Result;
 
-type VertIndex = usize;
-
-#[derive(Clone, Debug)]
-pub struct PolyMesh {
-    vertices: Vec<Vec3<f64>>,
-    faces: Vec<Vec<VertIndex>>,
+pub struct PolyMesh<F> {
+    halfedge_mesh: HalfedgeMesh<Point<F>>,
 }
 
-impl PolyMesh {
-    pub fn new() -> PolyMesh {
-        PolyMesh {
-            vertices: Vec::new(),
-            faces: Vec::new(),
+impl<F> PolyMesh<F>
+where
+    F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
+{
+    pub fn new() -> Self {
+        Self {
+            halfedge_mesh: HalfedgeMesh::new(),
         }
     }
 
-    pub fn add_face<F>(&mut self, face: Plane<F>, points: HashSet<Point<F>>)
-    where
-        F: PrimInt + Signed + AsPrimitive<f64> + std::hash::Hash,
-    {
+    pub fn add_face(&mut self, face: Plane<F>, points: HashSet<Point<F>>) {
         // TODO: use something like https://stackoverflow.com/questions/7369710/sorting-polygons-points
 
         // abort if face is degenerate
@@ -35,7 +32,7 @@ impl PolyMesh {
             return;
         }
 
-        let base_index = self.vertices.len();
+        //let base_index = self.vertices.len();
 
         let verts: Vec<_> = points
             .into_iter()
@@ -55,17 +52,16 @@ impl PolyMesh {
 
         verts_and_angles.sort_by(|(_, _, a_angle), (_, _, b_angle)| a_angle.partial_cmp(b_angle).unwrap());
 
-        self.vertices
-            .extend(verts_and_angles.iter().map(|(_pt, vert, _angle)| vert));
-        self.faces
-            .push((base_index..base_index + verts_and_angles.len()).collect());
+        let vertex_insertions: Vec<_> = verts_and_angles
+            .into_iter()
+            .map(|(pt, _, _)| VertexInsertion::Data(pt))
+            .collect();
+
+        if let Some((face_id, inserted_verts)) = self.halfedge_mesh.try_add_face(&vertex_insertions) {}
     }
 
-    pub fn from_bsp_tree<F>(tree: &BspTree<F>) -> PolyMesh
-    where
-        F: PrimInt + Signed + AsPrimitive<f64> + core::fmt::Debug + std::hash::Hash,
-    {
-        let mut polymesh = PolyMesh::new();
+    pub fn from_bsp_tree(tree: &BspTree<F>) -> Self {
+        let mut polymesh = Self::new();
 
         let outer_faces = tree.outer_faces();
 
@@ -77,19 +73,13 @@ impl PolyMesh {
     }
 
     pub fn save_to_obj(&self, save_dir: &str, filename: &str) -> Result<()> {
-        fs::create_dir_all(save_dir)?;
-        let path = std::path::Path::new(save_dir).join(&filename).with_extension("obj");
-        let mut file = std::fs::File::create(path)?;
-        for v in self.vertices.iter() {
-            writeln!(file, "v {:.15} {:.15} {:.15}", v.x(), v.y(), v.z())?;
-        }
-        for f in self.faces.iter() {
-            writeln!(
-                file,
-                "f {}",
-                f.iter().map(|pt| (pt + 1).to_string()).collect::<Vec<_>>().join(" ")
-            )?;
-        }
-        Ok(())
+        self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
+            format!(
+                "v {:.15} {:.15} {:.15}",
+                pt.x.as_() / pt.w.as_(),
+                pt.y.as_() / pt.w.as_(),
+                pt.z.as_() / pt.w.as_()
+            )
+        })
     }
 }
