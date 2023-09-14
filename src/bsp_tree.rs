@@ -262,6 +262,7 @@ where
                     // xxxx|  <---
                     // xxxx|\
                     // xxxx|x\
+                    // there can be multiple places where this happens, so possibly insert a cut_face for each sibling.
                     let sibling_index = sibling_mapping[&plane_id];
                     if is_inside {
                         // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
