@@ -255,6 +255,13 @@ where
                         });
                     }
                 } else {
+                    // cut polygons against (outer?) sibling shapes so all vertices lie on the surface.
+                    // i.e. if some only a small part of plane, bounded by sibling faces on the outer side, is part of the surface.
+                    // xxxx|x/
+                    // xxxx|/
+                    // xxxx|  <---
+                    // xxxx|\
+                    // xxxx|x\
                     let sibling_index = sibling_mapping[&plane_id];
                     if is_inside {
                         // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape

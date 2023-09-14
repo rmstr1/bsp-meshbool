@@ -240,17 +240,21 @@ where
         Some(polygon)
     }
 
-    /// cut polygons that ie on the same polygon_plane
+    /// cut polygons that ie on the same polygon_plane_id
     /// TODO: refactor into polygon struct
-    pub fn cut_by_polygon_on_plane(&self, other: &ConvexShape<F>, polygon_plane: PlaneIndex) -> Option<ConvexShape<F>> {
-        let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane)?;
-        let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane)?;
+    pub fn cut_by_polygon_on_plane(
+        &self,
+        other: &ConvexShape<F>,
+        polygon_plane_id: PlaneIndex,
+    ) -> Option<ConvexShape<F>> {
+        let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane_id)?;
+        let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane_id)?;
 
         // generate outwards facing planes for self_polygon:
         let other_outwards_facing_planes = other_polygon
             .planes
             .iter()
-            .filter(|(plane_id, _plane)| **plane_id != polygon_plane)
+            .filter(|(plane_id, _plane)| **plane_id != polygon_plane_id)
             .map(|(_plane_id, plane)| {
                 if other_polygon
                     .points
