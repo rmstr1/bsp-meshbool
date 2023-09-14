@@ -81,7 +81,46 @@ where
             polymesh.add_face(face.plane, face.points);
         }
 
+        let collapse_count = polymesh.simplify();
+        dbg!(collapse_count);
+
         polymesh
+    }
+
+    pub fn simplify(&mut self) -> usize {
+        let collapse_vert_ids: Vec<_> = self
+            .halfedge_mesh
+            .verts
+            .iter()
+            .filter_map(|(vert_id, _vert)| {
+                let (face_id, _face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
+                let plane = self.face_mapping.get(&face_id)?;
+                if self
+                    .halfedge_mesh
+                    .iter_vert_adjacent_faces(vert_id)
+                    .skip(1)
+                    .all(|(other_face_id, _face)| plane == self.face_mapping.get(&other_face_id).unwrap())
+                {
+                    Some(vert_id)
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        let mut count = 0;
+        for vert_id in collapse_vert_ids {
+            let vert = self.halfedge_mesh.get_vert(vert_id);
+            if let Some(collapse_halfedge_id) = vert.outgoing_halfedge_id {
+                self.halfedge_mesh.collapse(collapse_halfedge_id);
+                count += 1;
+            }
+            if count == 1 {
+                return 1;
+            }
+        }
+
+        count
     }
 
     pub fn save_to_obj(&self, save_dir: &str, filename: &str) -> Result<()> {
