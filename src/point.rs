@@ -48,32 +48,6 @@ where
     }
 }
 
-impl<F> PartialOrd for Point<F>
-where
-    F: PrimInt + Signed,
-{
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl<F> Ord for Point<F>
-where
-    F: PrimInt + Signed,
-{
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        let ord = (self.x * other.w)
-            .cmp(&(other.x * self.w))
-            .then((self.y * other.w).cmp(&(other.y * self.w)))
-            .then((self.z * other.w).cmp(&(other.z * self.w)));
-        if self.w.signum() * other.w.signum() >= F::zero() {
-            ord
-        } else {
-            ord.reverse()
-        }
-    }
-}
-
 impl<F> Point<F>
 where
     F: PrimInt + Signed,

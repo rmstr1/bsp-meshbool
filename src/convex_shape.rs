@@ -255,12 +255,12 @@ where
             .iter()
             .filter(|(plane_id, _plane)| **plane_id != polygon_plane_id)
             .map(|(_plane_id, plane)| {
-                if other_polygon.any_point_in_front(plane) {
+                if other_polygon.plane_normal_facing_out(plane) {
+                    *plane
+                } else {
                     // other points of this convex shape are in front of the plane,
                     // therefore invert the plane so its normal is pointing out of the shape
                     plane.inverse()
-                } else {
-                    *plane
                 }
             });
 
@@ -271,7 +271,22 @@ where
         Some(self_polygon)
     }
 
-    pub fn any_point_in_front(&self, plane: &Plane<F>) -> bool {
-        self.points.iter().any(|(point, _)| point.classify(plane) > F::zero())
+    /// Checks if the plane normal is facing out by checking if the first point that is not on the plane is in front or in the back;
+    /// defautls to true
+    /// Only gives the correct answer for for concave shapes with non-zero volume, and if the plane does not pass through the shape.
+    pub(crate) fn plane_normal_facing_out(&self, plane: &Plane<F>) -> bool {
+        self.points
+            .iter()
+            .find_map(|(point, _)| {
+                let classify = point.classify(plane);
+                if classify < F::zero() {
+                    Some(true)
+                } else if classify > F::zero() {
+                    Some(false)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(true)
     }
 }

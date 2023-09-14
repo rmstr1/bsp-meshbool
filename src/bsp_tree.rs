@@ -244,10 +244,10 @@ where
 
             for (plane_id, face_polygon) in shape.get_face_polygons() {
                 let plane = *shape.plane(plane_id);
-                let outwards_facing_plane = if shape.any_point_in_front(&plane) {
-                    plane.inverse()
-                } else {
+                let outwards_facing_plane = if shape.plane_normal_facing_out(&plane) {
                     plane
+                } else {
+                    plane.inverse()
                 };
 
                 if plane_id < self.bounding_shape().n_planes() {
