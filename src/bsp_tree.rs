@@ -2,7 +2,6 @@ use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::tree_traversal::TreeDepthFirstIter;
-use gmath::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
@@ -72,7 +71,6 @@ pub enum ParentUpdate {
 pub struct OuterFace<F> {
     pub plane: Plane<F>,
     pub points: HashSet<Point<F>>,
-    pub shape_center: Vec3<f64>,
 }
 
 impl<F> BspTree<F>
@@ -242,16 +240,22 @@ where
 
         // collect all  polygons
         for (is_inside, shape, sibling_mapping) in self.iter_shapes_with_sibling_mapping() {
-            let shape_center = shape.calc_center_f64();
+            //let shape_center = shape.calc_center_f64();
 
             for (plane_id, face_polygon) in shape.get_face_polygons() {
+                let plane = *shape.plane(plane_id);
+                let outwards_facing_plane = if shape.any_point_in_front(&plane) {
+                    plane.inverse()
+                } else {
+                    plane
+                };
+
                 if plane_id < self.bounding_shape().n_planes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     if is_inside {
                         outer_faces.push(OuterFace {
-                            plane: *shape.plane(plane_id),
+                            plane: outwards_facing_plane,
                             points: HashSet::from_iter(face_polygon.points()),
-                            shape_center,
                         });
                     }
                 } else {
@@ -280,9 +284,8 @@ where
                             let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
                             if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
                                 outer_faces.push(OuterFace {
-                                    plane: *shape.plane(plane_id),
+                                    plane: outwards_facing_plane,
                                     points: HashSet::from_iter(cut_face.points()),
-                                    shape_center,
                                 });
                             }
                         }

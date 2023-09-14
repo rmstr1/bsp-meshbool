@@ -1,4 +1,4 @@
-use crate::bsp_tree::{BspTree, OuterFace};
+use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
 use crate::point::Point;
 use gmath::vec3::Vec3;
@@ -23,7 +23,7 @@ impl PolyMesh {
         }
     }
 
-    pub fn add_face<F>(&mut self, face: Plane<F>, points: HashSet<Point<F>>, shape_center: Vec3<f64>)
+    pub fn add_face<F>(&mut self, face: Plane<F>, points: HashSet<Point<F>>)
     where
         F: PrimInt + Signed + AsPrimitive<f64> + std::hash::Hash,
     {
@@ -45,13 +45,7 @@ impl PolyMesh {
 
         // ---- face normal adjustments; TODO: move this out of this function
         //let face_normal = face.normal();
-        let mut face_normal_vec3 = Vec3::new([face.a.as_(), face.b.as_(), face.c.as_()]).normalize();
-        if face_normal_vec3.dot(verts[0] - shape_center) < 0.0 {
-            // if !face_normal_vec3 faces inside the shape, flip it
-            face_normal_vec3 = face_normal_vec3 * -1.0;
-        }
-        // -----
-
+        let face_normal_vec3 = Vec3::new([face.a.as_(), face.b.as_(), face.c.as_()]).normalize();
         let angle_fn = move |v| v_zero.cross(v).dot(face_normal_vec3).atan2(v_zero.dot(v));
 
         // TODO: performance?
@@ -78,7 +72,7 @@ impl PolyMesh {
         let outer_faces = tree.outer_faces();
 
         for face in outer_faces {
-            polymesh.add_face(face.plane, face.points, face.shape_center);
+            polymesh.add_face(face.plane, face.points);
         }
 
         polymesh

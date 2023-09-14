@@ -1,7 +1,6 @@
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::sorted_tuple::SortedTuple;
-use gmath::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
@@ -129,7 +128,7 @@ where
         let mut back_edges = HashSet::new();
 
         for &(point, plane_ids) in self.points.iter() {
-            let classify = point.classify(split_plane);
+            let classify = point.classify(&split_plane);
             if classify > F::zero() {
                 // point in positive half space
                 for (a, b) in [(0, 1), (1, 2), (2, 0)] {
@@ -256,11 +255,7 @@ where
             .iter()
             .filter(|(plane_id, _plane)| **plane_id != polygon_plane_id)
             .map(|(_plane_id, plane)| {
-                if other_polygon
-                    .points
-                    .iter()
-                    .any(|(point, _)| point.classify(*plane) > F::zero())
-                {
+                if other_polygon.any_point_in_front(plane) {
                     // other points of this convex shape are in front of the plane,
                     // therefore invert the plane so its normal is pointing out of the shape
                     plane.inverse()
@@ -276,11 +271,7 @@ where
         Some(self_polygon)
     }
 
-    pub fn calc_center_f64(&self) -> Vec3<f64> {
-        self.point_entries()
-            .iter()
-            .map(|(pt, _)| Vec3::new([pt.x.as_(), pt.y.as_(), pt.z.as_()]) / pt.w.as_())
-            .fold(Vec3::new([0.0, 0.0, 0.0]), |acc, v| acc + v)
-            / self.point_entries().len() as f64
+    pub fn any_point_in_front(&self, plane: &Plane<F>) -> bool {
+        self.points.iter().any(|(point, _)| point.classify(plane) > F::zero())
     }
 }
