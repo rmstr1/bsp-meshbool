@@ -27,6 +27,8 @@ impl PolyMesh {
     where
         F: PrimInt + Signed + AsPrimitive<f64> + std::hash::Hash,
     {
+        // TODO: use something like https://stackoverflow.com/questions/7369710/sorting-polygons-points
+
         // abort if face is degenerate
         let n_points = points.len();
         if n_points < 3 {
@@ -35,32 +37,28 @@ impl PolyMesh {
 
         let base_index = self.vertices.len();
 
-        let mut verts: Vec<_> = points
+        let verts: Vec<_> = points
             .into_iter()
-            .map(|pt| Vec3::new([pt.x.as_(), pt.y.as_(), pt.z.as_()]) / pt.w.as_())
+            .map(|pt| (pt, Vec3::new([pt.x.as_(), pt.y.as_(), pt.z.as_()]) / pt.w.as_()))
             .collect();
 
-        let face_center = verts.iter().fold(Vec3::new([0.0, 0.0, 0.0]), |acc, v| acc + *v) / verts.len() as f64;
-        let v_zero = (verts[0] - face_center).normalize();
+        let face_center = verts.iter().fold(Vec3::new([0.0, 0.0, 0.0]), |acc, (_pt, v)| acc + *v) / verts.len() as f64;
+        let v_zero = (verts[0].1 - face_center).normalize();
 
-        // ---- face normal adjustments; TODO: move this out of this function
-        //let face_normal = face.normal();
         let face_normal_vec3 = Vec3::new([face.a.as_(), face.b.as_(), face.c.as_()]).normalize();
         let angle_fn = move |v| v_zero.cross(v).dot(face_normal_vec3).atan2(v_zero.dot(v));
 
-        // TODO: performance?
-        verts.sort_by(|a, b| {
-            angle_fn((*a - face_center).normalize()).total_cmp(&angle_fn((*b - face_center).normalize()))
-        });
+        let mut verts_and_angles: Vec<_> = verts
+            .into_iter()
+            .map(|(pt, vert)| (pt, vert, angle_fn((vert - face_center).normalize())))
+            .collect();
 
-        self.vertices.extend(&verts);
-        self.faces.push((base_index..base_index + verts.len()).collect());
+        verts_and_angles.sort_by(|(_, _, a_angle), (_, _, b_angle)| a_angle.partial_cmp(b_angle).unwrap());
 
-        // TODO: triangulate / triangulate with minimum edge length??
-        //for tri_offset in 0..=(verts.len() - 3) {
-        //    let fi = base_index + tri_offset;
-        //    self.faces.push(vec![base_index, fi + 1, fi + 2]);
-        //}
+        self.vertices
+            .extend(verts_and_angles.iter().map(|(_pt, vert, _angle)| vert));
+        self.faces
+            .push((base_index..base_index + verts_and_angles.len()).collect());
     }
 
     pub fn from_bsp_tree<F>(tree: &BspTree<F>) -> PolyMesh
