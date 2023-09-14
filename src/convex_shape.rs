@@ -1,7 +1,7 @@
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::sorted_tuple::SortedTuple;
-use crate::vec3::Vec3;
+use gmath::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
@@ -275,8 +275,8 @@ where
     pub fn calc_center_f64(&self) -> Vec3<f64> {
         self.point_entries()
             .iter()
-            .map(|(pt, _)| Vec3::new(pt.x.as_(), pt.y.as_(), pt.z.as_()) / pt.w.as_())
-            .fold(Vec3::new(0.0, 0.0, 0.0), |acc, v| acc + v)
-            / self.point_entries().len().as_()
+            .map(|(pt, _)| Vec3::new([pt.x.as_(), pt.y.as_(), pt.z.as_()]) / pt.w.as_())
+            .fold(Vec3::new([0.0, 0.0, 0.0]), |acc, v| acc + v)
+            / self.point_entries().len() as f64
     }
 }

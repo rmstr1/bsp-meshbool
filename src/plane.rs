@@ -1,7 +1,7 @@
 use crate::linalg::det3;
 use crate::point::Point;
-use crate::vec3::Vec3;
-use num_traits::{AsPrimitive, Float, PrimInt, Signed};
+use gmath::vec3::Vec3;
+use num_traits::{AsPrimitive, NumAssign, PrimInt, Signed};
 use std::hash::{Hash, Hasher};
 use std::ops::Mul;
 
@@ -64,11 +64,11 @@ where
     pub fn from_n_and_r0_vec3<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
     where
         F: 'static,
-        K: Float + Signed + AsPrimitive<F>,
+        K: Copy + Clone + NumAssign + Signed + AsPrimitive<F>,
     {
-        let a = n.x.as_();
-        let b = n.y.as_();
-        let c = n.z.as_();
+        let a = n.x().as_();
+        let b = n.y().as_();
+        let c = n.z().as_();
         let d = -n.dot(r0).as_();
         Plane { a, b, c, d }
     }

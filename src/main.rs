@@ -1,3 +1,5 @@
+#![feature(generic_const_exprs)]
+
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486
@@ -10,13 +12,23 @@ mod point;
 mod polymesh;
 mod sorted_tuple;
 mod tree_traversal;
-mod vec3;
 
 use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
 use crate::polymesh::PolyMesh;
-use crate::vec3::Vec3;
+use gmath::vec3::Vec3;
 use rand::prelude::*;
+
+/// generate random Vec3 uniformly distributed on teh surface of the unit sphere
+pub fn random_direction(rng: &mut ThreadRng) -> Vec3<f64> {
+    //let mut rng = rand::thread_rng();
+    let u = 2.0 * rng.gen::<f64>() - 1.0;
+    let phi = 2.0 * std::f64::consts::PI * rng.gen::<f64>();
+    let x = (1.0 - u * u).sqrt() * phi.cos();
+    let y = (1.0 - u * u).sqrt() * phi.sin();
+    let z = u;
+    Vec3::new([x, y, z])
+}
 
 fn main() {
     let mut rng = thread_rng();
@@ -32,7 +44,7 @@ fn main() {
     let mut tree_2 = BspTree::<i128>::new(100);
     let r = 40.0;
     for _ in 0..200 {
-        let dir = Vec3::random_direction(&mut rng);
+        let dir = random_direction(&mut rng);
         let p = dir * r;
         let split_plane = Plane::from_n_and_r0_vec3(dir * 100.0, p);
         tree_2.cut(split_plane);

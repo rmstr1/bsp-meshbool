@@ -2,7 +2,7 @@ use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::tree_traversal::TreeDepthFirstIter;
-use crate::vec3::Vec3;
+use gmath::vec3::Vec3;
 use num_traits::{AsPrimitive, PrimInt, Signed};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;

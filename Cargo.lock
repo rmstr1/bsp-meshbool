@@ -12,6 +12,7 @@ checksum = "d468802bab17cbc0cc575e9b053f41e72aa36bfa6b7f55e3529ffa43161b97fa"
 name = "bsp_meshgen"
 version = "0.1.0"
 dependencies = [
+ "gmath",
  "halfedge",
  "num-traits",
  "rand",
@@ -32,6 +33,14 @@ dependencies = [
  "cfg-if",
  "libc",
  "wasi",
+]
+
+[[package]]
+name = "gmath"
+version = "0.3.0"
+source = "git+https://github.com/rmstr1/gmath#4876301812735091b7f3dd1bff0631d0fb38f47d"
+dependencies = [
+ "num-traits",
 ]
 
 [[package]]
