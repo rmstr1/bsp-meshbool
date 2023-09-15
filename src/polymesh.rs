@@ -77,13 +77,16 @@ where
 
         let outer_faces = tree.outer_faces();
 
+        println!("1. add faces");
         for face in outer_faces {
             polymesh.add_face(face.plane, face.points);
         }
 
+        println!("2. simplify");
         let collapse_count = polymesh.simplify();
         dbg!(collapse_count);
 
+        println!("3. done");
         polymesh
     }
 
@@ -99,10 +102,12 @@ where
 
         dbg!(deg_faces);
 
-        while let Some((_collapse_vert_id, collapse_vert)) =
+        while let Some((collapse_vert_id, collapse_vert)) =
             self.halfedge_mesh.verts.iter().find_map(|(vert_id, vert)| {
+                if self.halfedge_mesh.is_border_vertex(vert_id) {
+                    return None;
+                }
                 let (first_face_id, _face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
-
                 let first_plane = self.face_mapping.get(&first_face_id)?;
                 if self
                     .halfedge_mesh
@@ -126,50 +131,14 @@ where
                 self.vertex_reverse_mapping.remove(&collapse_vert.data);
 
                 remove_count += 1;
-
-                if remove_count >= 1 {
-                    break;
-                }
             }
         }
-
-        /*
-        let collapse_vert_ids: Vec<_> = self
-            .halfedge_mesh
-            .verts
-            .iter()
-            .filter_map(|(vert_id, _vert)| {
-                let (face_id, _face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
-                let plane = self.face_mapping.get(&face_id)?;
-                if self
-                    .halfedge_mesh
-                    .iter_vert_adjacent_faces(vert_id)
-                    .skip(1)
-                    .all(|(other_face_id, _face)| plane == self.face_mapping.get(&other_face_id).unwrap())
-                {
-                    Some(vert_id)
-                } else {
-                    None
-                }
-            })
-            .collect();
-
-        for vert_id in collapse_vert_ids {
-            let vert = self.halfedge_mesh.get_vert(vert_id);
-            dbg!(vert_id, vert.data);
-            if let Some(collapse_halfedge_id) = vert.outgoing_halfedge_id {
-                self.halfedge_mesh.collapse(collapse_halfedge_id);
-                remove_count += 1;
-            }
-            if remove_count > 1 {
-                return 1;
-            }
-        }*/
 
         remove_count
     }
 
     pub fn save_to_obj(&self, save_dir: &str, filename: &str) -> Result<()> {
+        println!("save....");
         self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
             format!(
                 "v {:.15} {:.15} {:.15}",
