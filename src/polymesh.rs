@@ -88,6 +88,44 @@ where
     }
 
     pub fn simplify(&mut self) -> usize {
+        let mut remove_count = 0;
+
+        while let Some((_collapse_vert_id, collapse_vert)) =
+            self.halfedge_mesh.verts.iter().find_map(|(vert_id, vert)| {
+                let (face_id, _face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
+                let plane = self.face_mapping.get(&face_id)?;
+                if self
+                    .halfedge_mesh
+                    .iter_vert_adjacent_faces(vert_id)
+                    .skip(1)
+                    .all(|(other_face_id, _face)| plane == self.face_mapping.get(&other_face_id).unwrap())
+                {
+                    Some((vert_id, *vert))
+                } else {
+                    None
+                }
+            })
+        {
+            if let Some(collapse_halfedge_id) = collapse_vert.outgoing_halfedge_id {
+                let removed_face_ids = self.halfedge_mesh.collapse(collapse_halfedge_id);
+
+                dbg!(_collapse_vert_id, collapse_vert.data);
+
+                // remove vert and possibly removed faces from aux structures
+                for face_id in removed_face_ids {
+                    self.face_mapping.remove(&face_id);
+                }
+                self.vertex_reverse_mapping.remove(&collapse_vert.data);
+
+                remove_count += 1;
+
+                if remove_count > 10 {
+                    break;
+                }
+            }
+        }
+
+        /*
         let collapse_vert_ids: Vec<_> = self
             .halfedge_mesh
             .verts
@@ -108,19 +146,19 @@ where
             })
             .collect();
 
-        let mut count = 0;
         for vert_id in collapse_vert_ids {
             let vert = self.halfedge_mesh.get_vert(vert_id);
+            dbg!(vert_id, vert.data);
             if let Some(collapse_halfedge_id) = vert.outgoing_halfedge_id {
                 self.halfedge_mesh.collapse(collapse_halfedge_id);
-                count += 1;
+                remove_count += 1;
             }
-            if count == 1 {
+            if remove_count > 1 {
                 return 1;
             }
-        }
+        }*/
 
-        count
+        remove_count
     }
 
     pub fn save_to_obj(&self, save_dir: &str, filename: &str) -> Result<()> {
