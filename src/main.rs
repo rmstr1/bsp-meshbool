@@ -34,55 +34,57 @@ fn main() {
     let mut rng = thread_rng();
 
     // tree 1
-    let mut tree_1 = BspTree::<i128>::new(50);
+    let mut carved_bsptree = BspTree::<i128>::new(50);
     let split_plane = Plane::from_n_and_r0((1, 1, 1), (0, 0, 0));
-    tree_1.cut(split_plane);
+    carved_bsptree.cut(split_plane);
     let split_plane = Plane::from_n_and_r0((12, 1, 0), (-25, 0, 0));
-    tree_1.cut(split_plane);
+    carved_bsptree.cut(split_plane);
 
     // tree 2
-    let mut tree_2 = BspTree::<i128>::new(100);
+    let mut brush_bsptree = BspTree::<i128>::new(100);
     let r = 40.0;
     for _ in 0..200 {
         let dir = random_direction(&mut rng);
         let p = dir * r;
         let split_plane = Plane::from_n_and_r0_vec3(dir * 100.0, p);
-        tree_2.cut(split_plane);
+        brush_bsptree.cut(split_plane);
     }
-    println!("tree_2 finished!~~~");
+    println!("brush_bsptree finished!~~~");
 
-    let mut tree_1 = tree_2.clone();
-    tree_1.translate(0, 30, 0);
+    let mut carved_bsptree = brush_bsptree.clone();
+    carved_bsptree.translate(0, 30, 0);
 
     // === boolean operations
     // problematic when pruning during merge
-    tree_1.negate();
-    tree_1.intersect(tree_2.clone());
-    //tree_1.union(tree_2.clone());
+    carved_bsptree.negate();
+    carved_bsptree.intersect(brush_bsptree.clone());
+    //carved_bsptree.union(brush_bsptree.clone());
     // ---
 
-    let mut tree_3 = tree_2.clone();
+    let mut tree_3 = brush_bsptree.clone();
     tree_3.translate(15, 15, 0);
-    tree_1.union(tree_3.clone());
+    carved_bsptree.union(tree_3.clone());
 
-    let mut tree_3 = tree_2.clone();
+    let mut tree_3 = brush_bsptree.clone();
     tree_3.translate(-15, -15, 0);
-    tree_1.subtract(tree_3.clone());
+    carved_bsptree.subtract(tree_3.clone());
 
-    println!("boolean ops finished!~~~");
+    println!("carved_bsptree finished!~~~");
     // ==============================
 
-    dbg!(tree_1.size());
-    dbg!(tree_2.size());
+    dbg!(brush_bsptree.size());
+    dbg!(carved_bsptree.size());
 
     // save to obj
-    //tree_1.merge_suboptimal_nodes();
-    let mesh_1 = PolyMesh::from_bsp_tree(&tree_1);
-    let _ = mesh_1.save_to_obj("./meshes", "tree_1");
-    println!("mesh_1 saved!~~~");
+    println!("generate brush_mesh...");
+    //brush_bsptree.merge_suboptimal_nodes();
+    let brush_mesh = PolyMesh::from_bsp_tree(&brush_bsptree);
+    let _ = brush_mesh.save_to_obj("./meshes", "brush_bsptree");
+    println!("brush_mesh saved!~~~");
 
-    //tree_2.merge_suboptimal_nodes();
-    let mesh_2 = PolyMesh::from_bsp_tree(&tree_2);
-    let _ = mesh_2.save_to_obj("./meshes", "tree_2");
-    println!("mesh_2 saved!~~~");
+    println!("generate carved_mesh...");
+    //carved_bsptree.merge_suboptimal_nodes();
+    let carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
+    let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree");
+    println!("carved_mesh saved!~~~");
 }

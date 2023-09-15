@@ -90,15 +90,25 @@ where
     pub fn simplify(&mut self) -> usize {
         let mut remove_count = 0;
 
+        let deg_faces: Vec<_> = self
+            .halfedge_mesh
+            .faces
+            .iter()
+            .filter(|(face_id, _face)| self.halfedge_mesh.iter_face_inner_halfedges(*face_id).count() < 3)
+            .collect();
+
+        dbg!(deg_faces);
+
         while let Some((_collapse_vert_id, collapse_vert)) =
             self.halfedge_mesh.verts.iter().find_map(|(vert_id, vert)| {
-                let (face_id, _face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
-                let plane = self.face_mapping.get(&face_id)?;
+                let (first_face_id, _face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
+
+                let first_plane = self.face_mapping.get(&first_face_id)?;
                 if self
                     .halfedge_mesh
                     .iter_vert_adjacent_faces(vert_id)
                     .skip(1)
-                    .all(|(other_face_id, _face)| plane == self.face_mapping.get(&other_face_id).unwrap())
+                    .all(|(other_face_id, _face)| first_plane == self.face_mapping.get(&other_face_id).unwrap())
                 {
                     Some((vert_id, *vert))
                 } else {
@@ -109,8 +119,6 @@ where
             if let Some(collapse_halfedge_id) = collapse_vert.outgoing_halfedge_id {
                 let removed_face_ids = self.halfedge_mesh.collapse(collapse_halfedge_id);
 
-                dbg!(_collapse_vert_id, collapse_vert.data);
-
                 // remove vert and possibly removed faces from aux structures
                 for face_id in removed_face_ids {
                     self.face_mapping.remove(&face_id);
@@ -119,7 +127,7 @@ where
 
                 remove_count += 1;
 
-                if remove_count > 10 {
+                if remove_count >= 1 {
                     break;
                 }
             }

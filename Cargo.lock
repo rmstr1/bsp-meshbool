@@ -46,7 +46,7 @@ dependencies = [
 [[package]]
 name = "halfedge"
 version = "0.1.0"
-source = "git+https://github.com/rmstr1/halfedge#68fd60cd39a5f2648cac929aa729b8b3abe638ae"
+source = "git+https://github.com/rmstr1/halfedge#2a761a25641be8895ed14a36fe8439bfb196363b"
 dependencies = [
  "slab",
 ]
