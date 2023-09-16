@@ -103,13 +103,12 @@ where
             self.halfedge_mesh.verts.iter().find_map(|(vert_id, vert)| {
                 // TODO: also collaps vertices that have exactly 2 bordering faces (as they are colinear),
                 // and chose a outgoing halfedge hwose twin has a different face, and not boundary verts
-                let (first_face_id, face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
-                let first_plane = face.data;
+                let (_id, first_face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
                 if self
                     .halfedge_mesh
                     .iter_vert_adjacent_faces(vert_id)
                     .skip(1)
-                    .all(|(other_face_id, other_face)| first_plane == other_face.data)
+                    .all(|(_id, other_face)| first_face.data == other_face.data)
                 {
                     // either collapse along outer border, or any.
                     let collapse_halfedge_id = if let Some((collapse_halfedge_id, _)) = self

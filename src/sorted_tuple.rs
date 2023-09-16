@@ -15,12 +15,4 @@ impl SortedTuple {
     pub fn as_tuple(self) -> (usize, usize) {
         (self.0, self.1)
     }
-
-    pub fn a(&self) -> usize {
-        self.0
-    }
-
-    pub fn b(&self) -> usize {
-        self.1
-    }
 }
