@@ -1,7 +1,6 @@
 use crate::plane::Plane;
 use num_traits::{PrimInt, Signed};
-use std::hash::{Hash, Hasher};
-use std::ops::{Div, Rem};
+use std::ops::Mul;
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Point<F> {
@@ -13,38 +12,40 @@ pub struct Point<F> {
 
 impl<F> PartialEq for Point<F>
 where
-    F: Copy + Div<Output = F> + Rem<Output = F> + PartialEq,
+    F: Copy + Clone + Mul<Output = F> + PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
-        self.x / self.w == other.x / other.w
-            && self.x % self.w == other.x % other.w
-            && self.y / self.w == other.y / other.w
-            && self.y % self.w == other.y % other.w
-            && self.z / self.w == other.z / other.w
-            && self.z % self.w == other.z % other.w
+        self.x * other.w == other.x * self.w
+            && self.y * other.w == other.y * self.w
+            && self.z * other.w == other.z * self.w
     }
 }
 
-impl<F> Eq for Point<F> where F: Copy + Div<Output = F> + Rem<Output = F> + PartialEq {}
+impl<F> Eq for Point<F> where F: Copy + Clone + Mul<Output = F> + PartialEq {}
 
-// manually implement Hash so hashes are equal if points are equal.
-impl<F> Hash for Point<F>
+impl<F> PartialOrd for Point<F>
 where
-    F: Copy + Div<Output = F> + Rem<Output = F> + Hash,
+    F: PrimInt + Signed,
 {
-    fn hash<H>(&self, state: &mut H)
-    where
-        H: Hasher,
-    {
-        [
-            self.x / self.w,
-            self.x % self.w,
-            self.y / self.w,
-            self.y % self.w,
-            self.z / self.w,
-            self.z % self.w,
-        ]
-        .hash(state)
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl<F> Ord for Point<F>
+where
+    F: PrimInt + Signed,
+{
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        let ord = (self.x * other.w)
+            .cmp(&(other.x * self.w))
+            .then((self.y * other.w).cmp(&(other.y * self.w)))
+            .then((self.z * other.w).cmp(&(other.z * self.w)));
+        if self.w.signum() * other.w.signum() >= F::zero() {
+            ord
+        } else {
+            ord.reverse()
+        }
     }
 }
 

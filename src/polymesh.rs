@@ -3,29 +3,29 @@ use crate::plane::Plane;
 use crate::point::Point;
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{HalfedgeMesh, InsertOrRef};
-use num_traits::{AsPrimitive, PrimInt, Signed};
-use std::collections::{HashMap, HashSet};
+use num_traits::{AsPrimitive, Euclid, PrimInt, Signed};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
 use std::hash::Hash;
 use std::io::Result;
 
 pub struct PolyMesh<F> {
     halfedge_mesh: HalfedgeMesh<Point<F>, Plane<F>>,
-    vertex_reverse_mapping: HashMap<Point<F>, usize>,
+    vertex_reverse_mapping: BTreeMap<Point<F>, usize>,
 }
 
 impl<F> PolyMesh<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
+    F: PrimInt + Signed + Euclid + AsPrimitive<f64> + Debug + Hash,
 {
     pub fn new() -> Self {
         Self {
             halfedge_mesh: HalfedgeMesh::new(),
-            vertex_reverse_mapping: HashMap::new(),
+            vertex_reverse_mapping: BTreeMap::new(),
         }
     }
 
-    pub fn add_face(&mut self, face: Plane<F>, points: HashSet<Point<F>>) {
+    pub fn add_face(&mut self, face: Plane<F>, points: BTreeSet<Point<F>>) {
         // TODO: use something like https://stackoverflow.com/questions/7369710/sorting-polygons-points
 
         // abort if face is degenerate
@@ -79,6 +79,8 @@ where
             polymesh.add_face(face.plane, face.points);
         }
 
+        let _ = polymesh.save_to_obj("meshes", "unsimplified");
+
         println!("2. simplify");
         let collapse_count = polymesh.simplify();
         dbg!(collapse_count);
@@ -90,14 +92,13 @@ where
     pub fn simplify(&mut self) -> usize {
         let mut remove_count = 0;
 
-        let deg_faces: Vec<_> = self
-            .halfedge_mesh
-            .faces
-            .iter()
-            .filter(|(face_id, _face)| self.halfedge_mesh.iter_face_inner_halfedges(*face_id).count() < 3)
-            .collect();
-
-        dbg!(deg_faces);
+        //let deg_faces: Vec<_> = self
+        //    .halfedge_mesh
+        //    .faces
+        //    .iter()
+        //    .filter(|(face_id, _face)| self.halfedge_mesh.iter_face_inner_halfedges(*face_id).count() < 3)
+        //    .collect();
+        //dbg!(deg_faces);
 
         while let Some((_collapse_vert_id, collapse_vert, collapse_halfedge_id)) =
             self.halfedge_mesh.verts.iter().find_map(|(vert_id, vert)| {
@@ -133,6 +134,10 @@ where
                 self.vertex_reverse_mapping.remove(&collapse_vert.data);
 
                 remove_count += 1;
+
+                if remove_count >= 20 {
+                    break;
+                }
             }
         }
 

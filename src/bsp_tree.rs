@@ -2,8 +2,8 @@ use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::tree_traversal::TreeDepthFirstIter;
-use num_traits::{AsPrimitive, PrimInt, Signed};
-use std::collections::{HashMap, HashSet};
+use num_traits::{AsPrimitive, Euclid, PrimInt, Signed};
+use std::collections::{BTreeSet, HashMap};
 use std::fmt::Debug;
 use std::hash::Hash;
 
@@ -70,12 +70,12 @@ pub enum ParentUpdate {
 
 pub struct OuterFace<F> {
     pub plane: Plane<F>,
-    pub points: HashSet<Point<F>>,
+    pub points: BTreeSet<Point<F>>,
 }
 
 impl<F> BspTree<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
+    F: PrimInt + Signed + Euclid + AsPrimitive<f64> + Debug + Hash,
 {
     pub fn new(r_bounding_box: F) -> BspTree<F> {
         BspTree {
@@ -255,7 +255,7 @@ where
                     if is_inside {
                         outer_faces.push(OuterFace {
                             plane: outwards_facing_plane,
-                            points: HashSet::from_iter(face_polygon.points()),
+                            points: BTreeSet::from_iter(face_polygon.points()),
                         });
                     }
                 } else {
@@ -285,7 +285,7 @@ where
                             if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
                                 outer_faces.push(OuterFace {
                                     plane: outwards_facing_plane,
-                                    points: HashSet::from_iter(cut_face.points()),
+                                    points: BTreeSet::from_iter(cut_face.points()),
                                 });
                             }
                         }

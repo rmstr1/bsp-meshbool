@@ -33,6 +33,7 @@ pub fn random_direction(rng: &mut ThreadRng) -> Vec3<f64> {
 fn main() {
     let mut rng = thread_rng();
 
+    // test points eq and hash
     // tree 1
     let mut carved_bsptree = BspTree::<i128>::new(50);
     let split_plane = Plane::from_n_and_r0((1, 1, 1), (0, 0, 0));
