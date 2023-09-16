@@ -102,11 +102,10 @@ where
 
         dbg!(deg_faces);
 
-        while let Some((collapse_vert_id, collapse_vert)) =
+        while let Some((_collapse_vert_id, collapse_vert, collapse_halfedge_id)) =
             self.halfedge_mesh.verts.iter().find_map(|(vert_id, vert)| {
-                if self.halfedge_mesh.is_border_vertex(vert_id) {
-                    return None;
-                }
+                // TODO: also collaps vertices that have exactly 2 bordering faces (as they are colinear),
+                // and chose a outgoing halfedge hwose twin has a different face, and not boundary verts
                 let (first_face_id, _face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
                 let first_plane = self.face_mapping.get(&first_face_id)?;
                 if self
@@ -115,13 +114,23 @@ where
                     .skip(1)
                     .all(|(other_face_id, _face)| first_plane == self.face_mapping.get(&other_face_id).unwrap())
                 {
-                    Some((vert_id, *vert))
+                    // either collapse along outer border, or any.
+                    let collapse_halfedge_id = if let Some((collapse_halfedge_id, _)) = self
+                        .halfedge_mesh
+                        .iter_vert_outgoing_halfedges(vert_id)
+                        .find(|(_, he)| he.face_id.is_none())
+                    {
+                        Some(collapse_halfedge_id)
+                    } else {
+                        vert.outgoing_halfedge_id
+                    };
+                    Some((vert_id, *vert, collapse_halfedge_id))
                 } else {
                     None
                 }
             })
         {
-            if let Some(collapse_halfedge_id) = collapse_vert.outgoing_halfedge_id {
+            if let Some(collapse_halfedge_id) = collapse_halfedge_id {
                 let removed_face_ids = self.halfedge_mesh.collapse(collapse_halfedge_id);
 
                 // remove vert and possibly removed faces from aux structures
