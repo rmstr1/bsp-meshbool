@@ -10,8 +10,7 @@ use std::hash::Hash;
 use std::io::Result;
 
 pub struct PolyMesh<F> {
-    halfedge_mesh: HalfedgeMesh<Point<F>>,
-    face_mapping: HashMap<usize, Plane<F>>,
+    halfedge_mesh: HalfedgeMesh<Point<F>, Plane<F>>,
     vertex_reverse_mapping: HashMap<Point<F>, usize>,
 }
 
@@ -22,7 +21,6 @@ where
     pub fn new() -> Self {
         Self {
             halfedge_mesh: HalfedgeMesh::new(),
-            face_mapping: HashMap::new(),
             vertex_reverse_mapping: HashMap::new(),
         }
     }
@@ -65,8 +63,7 @@ where
             })
             .collect();
 
-        if let Some((face_id, inserted_verts)) = self.halfedge_mesh.try_add_face(&vertex_insertions) {
-            self.face_mapping.insert(face_id, face);
+        if let Some((face_id, inserted_verts)) = self.halfedge_mesh.try_add_face(face, &vertex_insertions) {
             self.vertex_reverse_mapping
                 .extend(inserted_verts.into_iter().map(|(vert_id, vert)| (vert, vert_id)))
         }
@@ -106,13 +103,13 @@ where
             self.halfedge_mesh.verts.iter().find_map(|(vert_id, vert)| {
                 // TODO: also collaps vertices that have exactly 2 bordering faces (as they are colinear),
                 // and chose a outgoing halfedge hwose twin has a different face, and not boundary verts
-                let (first_face_id, _face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
-                let first_plane = self.face_mapping.get(&first_face_id)?;
+                let (first_face_id, face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
+                let first_plane = face.data;
                 if self
                     .halfedge_mesh
                     .iter_vert_adjacent_faces(vert_id)
                     .skip(1)
-                    .all(|(other_face_id, _face)| first_plane == self.face_mapping.get(&other_face_id).unwrap())
+                    .all(|(other_face_id, other_face)| first_plane == other_face.data)
                 {
                     // either collapse along outer border, or any.
                     let collapse_halfedge_id = if let Some((collapse_halfedge_id, _)) = self
@@ -131,12 +128,9 @@ where
             })
         {
             if let Some(collapse_halfedge_id) = collapse_halfedge_id {
-                let removed_face_ids = self.halfedge_mesh.collapse(collapse_halfedge_id);
+                self.halfedge_mesh.collapse(collapse_halfedge_id);
 
-                // remove vert and possibly removed faces from aux structures
-                for face_id in removed_face_ids {
-                    self.face_mapping.remove(&face_id);
-                }
+                // remove vert and from aux structure
                 self.vertex_reverse_mapping.remove(&collapse_vert.data);
 
                 remove_count += 1;
