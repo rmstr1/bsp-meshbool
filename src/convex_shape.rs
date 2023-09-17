@@ -151,6 +151,16 @@ where
             }
         }
 
+        if contact_points.is_empty() {
+            if back_points.is_empty() {
+                // no intersection with split_plane; all points lie in the positive half space
+                return SplitResult::Front(self.clone());
+            } else if front_points.is_empty() {
+                // no intersection with split_plane; all points lie in the negative half space
+                return SplitResult::Back(self.clone());
+            }
+        }
+
         // add a new plane to the shape
         let mut planes = self.planes.clone();
         planes.insert(self.insertion_index, split_plane);
