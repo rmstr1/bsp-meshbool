@@ -1,7 +1,5 @@
 simplify:
-simplify verts wit 1 face;
-remove holes on single edges
-simplify verts in edges bordering exactly 2 different faces
+FIRST: have to add sibling subtree leaf verts to polygon edges...
 
 general:
 - make this a library.

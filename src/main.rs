@@ -56,6 +56,7 @@ fn main() {
         }
 
         bsp_a.union(bsp_b);
+
         let mut a_mesh = PolyMesh::from_bsp_tree(&bsp_a);
         let _ = a_mesh.save_to_obj("./meshes", "a_mesh_unsimplified");
         let remove_count = a_mesh.simplify();

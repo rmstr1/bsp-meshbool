@@ -147,7 +147,7 @@ where
     /// NOTE: expects non-splitting planes to be pruned before this function is called
     pub fn iter_shapes_with_sibling_mapping(
         &self,
-    ) -> impl Iterator<Item = (bool, ConvexShape<F>, SiblingMapping)> + '_ {
+    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>, SiblingMapping)> + '_ {
         let start_node = (0, self.bounding_shape.clone(), HashMap::new());
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>, SiblingMapping)| {
             let (node_id, shape, sibling_mapping) = node;
@@ -171,13 +171,6 @@ where
                     }
                 },
                 Node::Leaf(_) => vec![],
-            }
-        })
-        .filter_map(|(index, shape, sibling_mapping)| {
-            if let Node::Leaf(is_inside) = self.nodes[index] {
-                Some((is_inside, shape, sibling_mapping))
-            } else {
-                None
             }
         })
     }
@@ -239,9 +232,21 @@ where
         let mut outer_faces = Vec::<OuterFace<F>>::new();
 
         // collect all  polygons
-        for (is_inside, shape, sibling_mapping) in self.iter_shapes_with_sibling_mapping() {
+        for (_node_id, shape, sibling_mapping) in
+            self.iter_shapes_with_sibling_mapping()
+                .filter_map(|(node_id, shape, sibling_mapping)| {
+                    if let Node::Leaf(is_inside) = self.nodes[node_id] {
+                        if is_inside {
+                            Some((node_id, shape, sibling_mapping))
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    }
+                })
+        {
             //let shape_center = shape.calc_center_f64();
-
             for (plane_id, face_polygon) in shape.get_face_polygons() {
                 let plane = *shape.plane(plane_id);
                 let outwards_facing_plane = if shape.plane_normal_facing_out(&plane) {
@@ -252,14 +257,12 @@ where
 
                 if plane_id < self.bounding_shape().n_planes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                    if is_inside {
-                        outer_faces.push(OuterFace {
-                            plane: outwards_facing_plane,
-                            points: BTreeSet::from_iter(face_polygon.points()),
-                        });
-                    }
+                    outer_faces.push(OuterFace {
+                        plane: outwards_facing_plane,
+                        points: BTreeSet::from_iter(face_polygon.points()),
+                    });
                 } else {
-                    // cut polygons against (outer?) sibling shapes so all vertices lie on the surface.
+                    // cut polygons against outer sibling shapes.
                     // i.e. if some only a small part of plane, bounded by sibling faces on the outer side, is part of the surface.
                     // xxxx|x/
                     // xxxx|/
@@ -287,26 +290,32 @@ where
                     to prevent one-sided T-junctions.
                     */
                     let sibling_index = sibling_mapping[&plane_id];
-                    if is_inside {
-                        // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape
-                        for sibling_leaf_shape in self.iter_subtree(sibling_index).filter_map(|node_id| {
-                            // filter all nodes that are leafs, contain the plane[plane_id] and intersect the currently tested face
-                            leaf_shapes_cache.get(&node_id).and_then(|shape| {
-                                if self.node(node_id).unwrap().is_leaf_outside() && shape.contains_plane_id(plane_id) {
-                                    Some(shape)
-                                } else {
-                                    None
-                                }
-                            })
-                        }) {
-                            // cut face polygon against sibling leaf polygons in same plane and add the resulting polygons.
-                            let other_polygon = sibling_leaf_shape.get_face_polygon_from_plane_index(plane_id).unwrap();
-                            if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
-                                outer_faces.push(OuterFace {
-                                    plane: outwards_facing_plane,
-                                    points: BTreeSet::from_iter(cut_face.points()),
-                                });
+                    for sibling_outer_leaf_shape in self.iter_subtree(sibling_index).filter_map(|node_id| {
+                        // get all outer leafs in the sibling tree that are on the outside, but contain the plane of the current shape
+                        // xxxx| outer polygon
+                        // xxxx| |   outside leaf from sibling tree
+                        // xxxx| v
+                        //------------ <-- inner polygon
+                        //xxx shape xxx
+                        leaf_shapes_cache.get(&node_id).and_then(|shape| {
+                            if self.node(node_id).unwrap().is_leaf_outside() && shape.contains_plane_id(plane_id) {
+                                Some(shape)
+                            } else {
+                                None
                             }
+                        })
+                    }) {
+                        // cut polygon of the inside shape against that the outside shape.
+                        // add the resulting polygon to the outer faces list.
+                        // TODO: add vertices from t-shaped junctions...
+                        let other_polygon = sibling_outer_leaf_shape
+                            .get_face_polygon_from_plane_index(plane_id)
+                            .unwrap();
+                        if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
+                            outer_faces.push(OuterFace {
+                                plane: outwards_facing_plane,
+                                points: BTreeSet::from_iter(cut_face.points()),
+                            });
                         }
                     }
                 }
