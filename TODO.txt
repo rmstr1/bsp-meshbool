@@ -1,0 +1,13 @@
+general:
+- make this a library.
+
+performance:
+- split mesh into octrees
+
+mesh constructions:
+- exapke: generate window mash for certain hole size; punch holes in wall mesh; place wall and windows in the scene.
+
+for scene export:
+- add collision volumes
+- add textures
+- export to glTF 2.0
