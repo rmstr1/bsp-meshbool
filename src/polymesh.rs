@@ -74,18 +74,13 @@ where
 
         let outer_faces = tree.outer_faces();
 
-        println!("1. add faces");
         for face in outer_faces {
             polymesh.add_face(face.plane, face.points);
         }
 
-        let _ = polymesh.save_to_obj("meshes", "unsimplified");
+        //let collapse_count = polymesh.simplify();
+        //dbg!(collapse_count);
 
-        println!("2. simplify");
-        let collapse_count = polymesh.simplify();
-        dbg!(collapse_count);
-
-        println!("3. done");
         polymesh
     }
 

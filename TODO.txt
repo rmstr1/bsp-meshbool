@@ -1,3 +1,8 @@
+simplify:
+simplify verts wit 1 face;
+remove holes on single edges
+simplify verts in edges bordering exactly 2 different faces
+
 general:
 - make this a library.
 

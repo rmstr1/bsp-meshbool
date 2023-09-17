@@ -109,6 +109,10 @@ where
         &self.planes[&index]
     }
 
+    pub fn planes(&self) -> impl Iterator<Item = &Plane<F>> + '_ {
+        self.planes.values()
+    }
+
     pub fn contains_plane_id(&self, index: PlaneIndex) -> bool {
         self.planes.contains_key(&index)
     }

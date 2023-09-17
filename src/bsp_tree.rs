@@ -267,6 +267,25 @@ where
                     // xxxx|\
                     // xxxx|x\
                     // there can be multiple places where this happens, so possibly insert a cut_face for each sibling.
+
+                    /* TODO: prevent t-junctions:
+                        Note that only clipping faces against the oppo-
+                    site BSP will produce T-junctions that might pro-
+                    duce problems with rendering and further process-
+                    ing. However, during clipping we can again store
+                    the opposite BSP and afterwards subdivide polygon
+                    edges according to this opposite BSP, introducing
+                    valence-2 vertices. Take for example the upwards
+                    pointing face in the middle of Figure 5 (c). After
+                    the polygon clipping, this is a rectangle, resulting
+                    in a non-conforming mesh with a T-junction. After
+                    introducing the valence-2 vertices, it topologically
+                    becomes a pentagon. Thus, in our 3D use case, the
+                    procedure in Figure 6 is actually applied two times:
+                    First, to clip the boundary polygons to get rid of
+                    inner faces. Second, to subdivide boundary edges
+                    to prevent one-sided T-junctions.
+                    */
                     let sibling_index = sibling_mapping[&plane_id];
                     if is_inside {
                         // all leafs in the sibling tree that contain this face must be at the other side (in->out or out->in) of the currently tested shape

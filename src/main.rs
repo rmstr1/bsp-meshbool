@@ -3,6 +3,7 @@
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486
+/// https://www.graphics.rwth-aachen.de/media/papers/339/ember_exact_mesh_booleans_via_efficient_and_robust_local_arrangements.pdf
 mod bimap;
 mod bsp_tree;
 mod convex_shape;
@@ -32,6 +33,35 @@ pub fn random_direction(rng: &mut ThreadRng) -> Vec3<f64> {
 
 fn main() {
     let mut rng = thread_rng();
+
+    // test boxes..
+    {
+        let box_a_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(5, 5)
+            .planes()
+            .copied()
+            .collect();
+        let box_b_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(4, 10 + 2)
+            .planes()
+            .copied()
+            .collect();
+
+        let mut bsp_a = BspTree::<i128>::new(50);
+        for split_plane in box_a_planes {
+            bsp_a.cut(split_plane);
+        }
+
+        let mut bsp_b = BspTree::<i128>::new(50);
+        for split_plane in box_b_planes {
+            bsp_b.cut(split_plane);
+        }
+
+        bsp_a.union(bsp_b);
+        let mut a_mesh = PolyMesh::from_bsp_tree(&bsp_a);
+        let _ = a_mesh.save_to_obj("./meshes", "a_mesh_unsimplified");
+        let remove_count = a_mesh.simplify();
+        dbg!(remove_count);
+        let _ = a_mesh.save_to_obj("./meshes", "a_mesh");
+    }
 
     // test points eq and hash
     // tree 1
@@ -85,7 +115,10 @@ fn main() {
 
     println!("generate carved_mesh...");
     //carved_bsptree.merge_suboptimal_nodes();
-    let carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
+    let mut carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
+    let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree_unsimplified");
+    let remove_count = carved_mesh.simplify();
+    dbg!(remove_count);
     let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree");
     println!("carved_mesh saved!~~~");
 }
