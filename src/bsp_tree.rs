@@ -262,15 +262,16 @@ where
                     });
                 } else {
                     // cut polygons against outer sibling shapes.
+                    // get all outer leafs in the sibling tree that are on the outside, but contain the plane of the current shape
+                    // xxxx| outer polygon
+                    // xxxx| |   outside leaf from sibling tree
+                    // xxxx| v
+                    //------------ <-- inner polygon
+                    //xxx shape xxx
                     let sibling_id = sibling_mapping[&plane_id];
-                    for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in
-                        self.iter_subtree(sibling_id).filter_map(|node_id| {
-                            // get all outer leafs in the sibling tree that are on the outside, but contain the plane of the current shape
-                            // xxxx| outer polygon
-                            // xxxx| |   outside leaf from sibling tree
-                            // xxxx| v
-                            //------------ <-- inner polygon
-                            //xxx shape xxx
+                    let sibling_outer_leaf_shapes: Vec<_> = self
+                        .iter_subtree(sibling_id)
+                        .filter_map(|node_id| {
                             leaf_shapes_cache.get(&node_id).and_then(|shape| {
                                 if self.node(node_id).map(|node| node.is_leaf_outside()).unwrap_or(false)
                                     && shape.contains_plane_id(plane_id)
@@ -281,15 +282,39 @@ where
                                 }
                             })
                         })
-                    {
-                        let other_polygon = sibling_outer_leaf_shape
-                            .get_face_polygon_from_plane_index(plane_id)
-                            .unwrap();
-                        if let Some(cut_face) = face_polygon.cut_by_polygon_on_plane(&other_polygon, plane_id) {
-                            outer_faces.push(OuterFace {
-                                plane: outwards_facing_plane,
-                                points: BTreeSet::from_iter(cut_face.points()),
-                            });
+                        .collect();
+
+                    dbg!(&sibling_outer_leaf_shapes.len());
+                    for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
+                        if let Some(cut_face) =
+                            face_polygon.cut_by_polygon_on_plane(&sibling_outer_leaf_shape, plane_id)
+                        {
+                            // NEW:
+                            // second pruning to add verst and remove t-shaped junctions..
+                            // ===
+                            if sibling_outer_leaf_shapes.len() == 1 {
+                                outer_faces.push(OuterFace {
+                                    plane: outwards_facing_plane,
+                                    points: BTreeSet::from_iter(cut_face.points()),
+                                });
+                            } else {
+                                for (_id, reprune_shape) in sibling_outer_leaf_shapes
+                                    .iter()
+                                    .filter(|(id, _)| id != sibling_outer_leaf_id)
+                                {
+                                    // TODO: cut against shape and collect resulting points.
+                                    dbg!(plane_id, sibling_id, sibling_outer_leaf_id, _id);
+                                    if let Some(cut_cut_face) =
+                                        cut_face.cut_by_polygon_on_plane(&reprune_shape, plane_id)
+                                    {
+                                        println!("");
+                                        outer_faces.push(OuterFace {
+                                            plane: outwards_facing_plane,
+                                            points: BTreeSet::from_iter(cut_cut_face.points()),
+                                        });
+                                    }
+                                }
+                            }
                         }
                     }
                 }

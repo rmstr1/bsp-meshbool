@@ -247,8 +247,8 @@ where
         other: &ConvexShape<F>,
         polygon_plane_id: PlaneIndex,
     ) -> Option<ConvexShape<F>> {
-        let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane_id)?;
-        let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane_id)?;
+        let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane_id).unwrap();
+        let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane_id).unwrap();
 
         // generate outwards facing planes for self_polygon:
         let other_outwards_facing_planes = other_polygon

@@ -64,62 +64,64 @@ fn main() {
         let _ = a_mesh.save_to_obj("./meshes", "a_mesh");
     }
 
-    // test points eq and hash
-    // tree 1
-    let mut carved_bsptree = BspTree::<i128>::new(50);
-    let split_plane = Plane::from_n_and_r0((1, 1, 1), (0, 0, 0));
-    carved_bsptree.cut(split_plane);
-    let split_plane = Plane::from_n_and_r0((12, 1, 0), (-25, 0, 0));
-    carved_bsptree.cut(split_plane);
+    /*
+    {
+        // tree 1
+        let mut carved_bsptree = BspTree::<i128>::new(50);
+        let split_plane = Plane::from_n_and_r0((1, 1, 1), (0, 0, 0));
+        carved_bsptree.cut(split_plane);
+        let split_plane = Plane::from_n_and_r0((12, 1, 0), (-25, 0, 0));
+        carved_bsptree.cut(split_plane);
 
-    // tree 2
-    let mut brush_bsptree = BspTree::<i128>::new(100);
-    let r = 40.0;
-    for _ in 0..200 {
-        let dir = random_direction(&mut rng);
-        let p = dir * r;
-        let split_plane = Plane::from_n_and_r0_vec3(dir * 100.0, p);
-        brush_bsptree.cut(split_plane);
-    }
-    println!("brush_bsptree finished!~~~");
+        // tree 2
+        let mut brush_bsptree = BspTree::<i128>::new(100);
+        let r = 40.0;
+        for _ in 0..200 {
+            let dir = random_direction(&mut rng);
+            let p = dir * r;
+            let split_plane = Plane::from_n_and_r0_vec3(dir * 100.0, p);
+            brush_bsptree.cut(split_plane);
+        }
+        println!("brush_bsptree finished!~~~");
 
-    let mut carved_bsptree = brush_bsptree.clone();
-    carved_bsptree.translate(0, 30, 0);
+        let mut carved_bsptree = brush_bsptree.clone();
+        carved_bsptree.translate(0, 30, 0);
 
-    // === boolean operations
-    // problematic when pruning during merge
-    carved_bsptree.negate();
-    carved_bsptree.intersect(brush_bsptree.clone());
-    //carved_bsptree.union(brush_bsptree.clone());
-    // ---
+        // === boolean operations
+        // problematic when pruning during merge
+        carved_bsptree.negate();
+        carved_bsptree.intersect(brush_bsptree.clone());
+        //carved_bsptree.union(brush_bsptree.clone());
+        // ---
 
-    let mut tree_3 = brush_bsptree.clone();
-    tree_3.translate(15, 15, 0);
-    carved_bsptree.union(tree_3.clone());
+        let mut tree_3 = brush_bsptree.clone();
+        tree_3.translate(15, 15, 0);
+        carved_bsptree.union(tree_3.clone());
 
-    let mut tree_3 = brush_bsptree.clone();
-    tree_3.translate(-15, -15, 0);
-    carved_bsptree.subtract(tree_3.clone());
+        let mut tree_3 = brush_bsptree.clone();
+        tree_3.translate(-15, -15, 0);
+        carved_bsptree.subtract(tree_3.clone());
 
-    println!("carved_bsptree finished!~~~");
-    // ==============================
+        println!("carved_bsptree finished!~~~");
+        // ==============================
 
-    dbg!(brush_bsptree.size());
-    dbg!(carved_bsptree.size());
+        dbg!(brush_bsptree.size());
+        dbg!(carved_bsptree.size());
 
-    // save to obj
-    println!("generate brush_mesh...");
-    //brush_bsptree.merge_suboptimal_nodes();
-    let brush_mesh = PolyMesh::from_bsp_tree(&brush_bsptree);
-    let _ = brush_mesh.save_to_obj("./meshes", "brush_bsptree");
-    println!("brush_mesh saved!~~~");
+        // save to obj
+        println!("generate brush_mesh...");
+        //brush_bsptree.merge_suboptimal_nodes();
+        let brush_mesh = PolyMesh::from_bsp_tree(&brush_bsptree);
+        let _ = brush_mesh.save_to_obj("./meshes", "brush_bsptree");
+        println!("brush_mesh saved!~~~");
 
-    println!("generate carved_mesh...");
-    //carved_bsptree.merge_suboptimal_nodes();
-    let mut carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
-    let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree_unsimplified");
-    let remove_count = carved_mesh.simplify();
-    dbg!(remove_count);
-    let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree");
-    println!("carved_mesh saved!~~~");
+        println!("generate carved_mesh...");
+        //carved_bsptree.merge_suboptimal_nodes();
+        let mut carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
+        let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree_unsimplified");
+        let remove_count = carved_mesh.simplify();
+        dbg!(remove_count);
+        let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree");
+        println!("carved_mesh saved!~~~");
+    }*/
 }
