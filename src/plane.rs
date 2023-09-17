@@ -16,33 +16,18 @@ pub struct Plane<F> {
     pub d: F,
 }
 
-/// coplanar planes are equal
 impl<F> PartialEq for Plane<F>
 where
     F: Copy + Mul<Output = F> + PartialEq,
 {
-    // TODO:: compare div_euclid and rem_euclid?
     fn eq(&self, other: &Self) -> bool {
-        self.a * self.d == other.a * other.d
-            && self.b * self.d == other.b * other.d
-            && self.c * self.d == other.c * other.d
+        self.a * other.d == other.a * self.d
+            && self.b * other.d == other.b * self.d
+            && self.c * other.d == other.c * self.d
     }
 }
 
 impl<F> Eq for Plane<F> where F: Copy + Mul<Output = F> + PartialEq {}
-
-/// hashes of coplanar planes are equal
-impl<F> Hash for Plane<F>
-where
-    F: Copy + Mul<Output = F> + Hash,
-{
-    fn hash<H>(&self, state: &mut H)
-    where
-        H: Hasher,
-    {
-        [self.a * self.d, self.b * self.d, self.c * self.d].hash(state)
-    }
-}
 
 impl<F> Plane<F>
 where
