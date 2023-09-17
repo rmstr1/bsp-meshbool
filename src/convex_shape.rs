@@ -101,8 +101,8 @@ where
         &self.points
     }
 
-    pub fn points(&self) -> Vec<Point<F>> {
-        self.points.iter().map(|(point, _)| *point).collect()
+    pub fn points(&self) -> impl Iterator<Item = Point<F>> + '_ {
+        self.points.iter().map(|(point, _)| *point)
     }
 
     pub fn plane(&self, index: PlaneIndex) -> &Plane<F> {
@@ -206,7 +206,7 @@ where
         self.planes.retain(|plane_id, _| keep_indices.contains(plane_id));
     }
 
-    pub fn get_face_polygons(&self) -> HashMap<PlaneIndex, ConvexShape<F>> {
+    pub fn iter_face_polygons(&self) -> impl Iterator<Item = (PlaneIndex, ConvexShape<F>)> + '_ {
         let mut faces = HashMap::new();
         for (point, plane_ids) in self.point_entries().iter() {
             for plane_id in plane_ids {
@@ -216,14 +216,11 @@ where
                     .or_insert(vec![(*point, *plane_ids)]);
             }
         }
-        faces
-            .into_iter()
-            .map(|(plane_id, points)| {
-                let mut shape = ConvexShape::new(self.insertion_index, self.planes.clone(), points);
-                shape.prune_planes();
-                (plane_id, shape)
-            })
-            .collect()
+        faces.into_iter().map(|(plane_id, points)| {
+            let mut shape = ConvexShape::new(self.insertion_index, self.planes.clone(), points);
+            shape.prune_planes();
+            (plane_id, shape)
+        })
     }
 
     pub fn get_face_polygon_from_plane_index(&self, plane_index: PlaneIndex) -> Option<ConvexShape<F>> {

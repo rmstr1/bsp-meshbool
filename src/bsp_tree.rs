@@ -246,8 +246,7 @@ where
                     }
                 })
         {
-            //let shape_center = shape.calc_center_f64();
-            for (plane_id, face_polygon) in shape.get_face_polygons() {
+            for (plane_id, face_polygon) in shape.iter_face_polygons() {
                 let plane = *shape.plane(plane_id);
                 let outwards_facing_plane = if shape.plane_normal_facing_out(&plane) {
                     plane
@@ -263,51 +262,26 @@ where
                     });
                 } else {
                     // cut polygons against outer sibling shapes.
-                    // i.e. if some only a small part of plane, bounded by sibling faces on the outer side, is part of the surface.
-                    // xxxx|x/
-                    // xxxx|/
-                    // xxxx|  <---
-                    // xxxx|\
-                    // xxxx|x\
-                    // there can be multiple places where this happens, so possibly insert a cut_face for each sibling.
-
-                    /* TODO: prevent t-junctions:
-                        Note that only clipping faces against the oppo-
-                    site BSP will produce T-junctions that might pro-
-                    duce problems with rendering and further process-
-                    ing. However, during clipping we can again store
-                    the opposite BSP and afterwards subdivide polygon
-                    edges according to this opposite BSP, introducing
-                    valence-2 vertices. Take for example the upwards
-                    pointing face in the middle of Figure 5 (c). After
-                    the polygon clipping, this is a rectangle, resulting
-                    in a non-conforming mesh with a T-junction. After
-                    introducing the valence-2 vertices, it topologically
-                    becomes a pentagon. Thus, in our 3D use case, the
-                    procedure in Figure 6 is actually applied two times:
-                    First, to clip the boundary polygons to get rid of
-                    inner faces. Second, to subdivide boundary edges
-                    to prevent one-sided T-junctions.
-                    */
-                    let sibling_index = sibling_mapping[&plane_id];
-                    for sibling_outer_leaf_shape in self.iter_subtree(sibling_index).filter_map(|node_id| {
-                        // get all outer leafs in the sibling tree that are on the outside, but contain the plane of the current shape
-                        // xxxx| outer polygon
-                        // xxxx| |   outside leaf from sibling tree
-                        // xxxx| v
-                        //------------ <-- inner polygon
-                        //xxx shape xxx
-                        leaf_shapes_cache.get(&node_id).and_then(|shape| {
-                            if self.node(node_id).unwrap().is_leaf_outside() && shape.contains_plane_id(plane_id) {
-                                Some(shape)
-                            } else {
-                                None
-                            }
+                    let sibling_id = sibling_mapping[&plane_id];
+                    for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in
+                        self.iter_subtree(sibling_id).filter_map(|node_id| {
+                            // get all outer leafs in the sibling tree that are on the outside, but contain the plane of the current shape
+                            // xxxx| outer polygon
+                            // xxxx| |   outside leaf from sibling tree
+                            // xxxx| v
+                            //------------ <-- inner polygon
+                            //xxx shape xxx
+                            leaf_shapes_cache.get(&node_id).and_then(|shape| {
+                                if self.node(node_id).map(|node| node.is_leaf_outside()).unwrap_or(false)
+                                    && shape.contains_plane_id(plane_id)
+                                {
+                                    Some((node_id, shape))
+                                } else {
+                                    None
+                                }
+                            })
                         })
-                    }) {
-                        // cut polygon of the inside shape against that the outside shape.
-                        // add the resulting polygon to the outer faces list.
-                        // TODO: add vertices from t-shaped junctions...
+                    {
                         let other_polygon = sibling_outer_leaf_shape
                             .get_face_polygon_from_plane_index(plane_id)
                             .unwrap();
