@@ -289,32 +289,26 @@ where
                         if let Some(cut_face) =
                             face_polygon.cut_by_polygon_on_plane(&sibling_outer_leaf_shape, plane_id)
                         {
+                            let mut points = BTreeSet::from_iter(cut_face.points());
                             // NEW:
-                            // second pruning to add verst and remove t-shaped junctions..
+                            // second pruning to add verts and remove t-shaped junctions..
                             // ===
-                            if sibling_outer_leaf_shapes.len() == 1 {
-                                outer_faces.push(OuterFace {
-                                    plane: outwards_facing_plane,
-                                    points: BTreeSet::from_iter(cut_face.points()),
-                                });
-                            } else {
-                                for (_id, reprune_shape) in sibling_outer_leaf_shapes
-                                    .iter()
-                                    .filter(|(id, _)| id != sibling_outer_leaf_id)
-                                {
-                                    // TODO: cut against shape and collect resulting points to remove t shaped connections-
-                                    dbg!(plane_id, sibling_id, sibling_outer_leaf_id, _id);
-                                    if let Some(cut_cut_face) =
-                                        cut_face.cut_by_polygon_on_plane(&reprune_shape, plane_id)
-                                    {
-                                        println!("aaaaaaaaaaaaaaaaaaaaaa");
-                                        outer_faces.push(OuterFace {
-                                            plane: outwards_facing_plane,
-                                            points: BTreeSet::from_iter(cut_cut_face.points()),
-                                        });
-                                    }
+                            for (_id, reprune_shape) in sibling_outer_leaf_shapes
+                                .iter()
+                                .filter(|(id, _)| id != sibling_outer_leaf_id)
+                            {
+                                // cut against other leaf shape and append resulting points to remove t shaped connections-
+                                if let Some(cut_cut_face) = cut_face.cut_by_polygon_on_plane(&reprune_shape, plane_id) {
+                                    dbg!(cut_cut_face.n_points());
+                                    points.extend(cut_cut_face.points());
                                 }
                             }
+                            //===
+                            dbg!(points.len());
+                            outer_faces.push(OuterFace {
+                                plane: outwards_facing_plane,
+                                points,
+                            });
                         }
                     }
                 }

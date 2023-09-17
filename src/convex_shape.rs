@@ -151,16 +151,6 @@ where
             }
         }
 
-        if contact_points.is_empty() {
-            if back_points.is_empty() {
-                // no intersection with split_plane; all points lie in the positive half space
-                return SplitResult::Front(self.clone());
-            } else if front_points.is_empty() {
-                // no intersection with split_plane; all points lie in the negative half space
-                return SplitResult::Back(self.clone());
-            }
-        }
-
         // add a new plane to the shape
         let mut planes = self.planes.clone();
         planes.insert(self.insertion_index, split_plane);
@@ -172,28 +162,12 @@ where
         for (point, plane_ids) in contact_points {
             for (a, b) in [(0, 1), (1, 2), (2, 0)] {
                 if !Plane::linear_dependent(split_plane, planes[&plane_ids[a]], planes[&plane_ids[b]]) {
-                    if !front_points.is_empty() {
-                        front_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
-                    }
-                    if !back_points.is_empty() {
-                        back_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
-                    }
+                    front_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
+                    back_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
                 }
             }
-            if !front_points.is_empty() {
-                front_points.push((point, plane_ids))
-            };
-            if !back_points.is_empty() {
-                back_points.push((point, plane_ids));
-            }
-        }
-
-        if back_points.is_empty() {
-            // no intersection with split_plane; all points lie in the positive half space
-            return SplitResult::Front(self.clone());
-        } else if front_points.is_empty() {
-            // no intersection with split_plane; all points lie in the negative half space
-            return SplitResult::Back(self.clone());
+            front_points.push((point, plane_ids));
+            back_points.push((point, plane_ids));
         }
 
         // add new intersection points from intersected edges
@@ -265,8 +239,8 @@ where
         other: &ConvexShape<F>,
         polygon_plane_id: PlaneIndex,
     ) -> Option<ConvexShape<F>> {
-        let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane_id).unwrap();
-        let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane_id).unwrap();
+        let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane_id)?;
+        let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane_id)?;
 
         // generate outwards facing planes for self_polygon:
         let other_outwards_facing_planes = other_polygon
