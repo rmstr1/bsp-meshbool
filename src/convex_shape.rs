@@ -38,7 +38,7 @@ where
 
 impl<F> ConvexShape<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + Hash,
+    F: PrimInt + Signed + AsPrimitive<f64> + Hash + Debug,
 {
     pub fn bounding_box(r: F, z_offset: F) -> ConvexShape<F> {
         let _0 = F::zero();
@@ -151,12 +151,14 @@ where
             }
         }
 
-        if back_points.is_empty() {
-            // no intersection with split_plane; all points lie in the positive half space
-            return SplitResult::Front(self.clone());
-        } else if front_points.is_empty() {
-            // no intersection with split_plane; all points lie in the negative half space
-            return SplitResult::Back(self.clone());
+        if contact_points.is_empty() {
+            if back_points.is_empty() {
+                // no intersection with split_plane; all points lie in the positive half space
+                return SplitResult::Front(self.clone());
+            } else if front_points.is_empty() {
+                // no intersection with split_plane; all points lie in the negative half space
+                return SplitResult::Back(self.clone());
+            }
         }
 
         // add a new plane to the shape
@@ -170,12 +172,28 @@ where
         for (point, plane_ids) in contact_points {
             for (a, b) in [(0, 1), (1, 2), (2, 0)] {
                 if !Plane::linear_dependent(split_plane, planes[&plane_ids[a]], planes[&plane_ids[b]]) {
-                    front_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
-                    back_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
+                    if !front_points.is_empty() {
+                        front_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
+                    }
+                    if !back_points.is_empty() {
+                        back_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
+                    }
                 }
             }
-            front_points.push((point, plane_ids));
-            back_points.push((point, plane_ids));
+            if !front_points.is_empty() {
+                front_points.push((point, plane_ids))
+            };
+            if !back_points.is_empty() {
+                back_points.push((point, plane_ids));
+            }
+        }
+
+        if back_points.is_empty() {
+            // no intersection with split_plane; all points lie in the positive half space
+            return SplitResult::Front(self.clone());
+        } else if front_points.is_empty() {
+            // no intersection with split_plane; all points lie in the negative half space
+            return SplitResult::Back(self.clone());
         }
 
         // add new intersection points from intersected edges

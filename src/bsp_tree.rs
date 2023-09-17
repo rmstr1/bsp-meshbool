@@ -302,12 +302,12 @@ where
                                     .iter()
                                     .filter(|(id, _)| id != sibling_outer_leaf_id)
                                 {
-                                    // TODO: cut against shape and collect resulting points.
+                                    // TODO: cut against shape and collect resulting points to remove t shaped connections-
                                     dbg!(plane_id, sibling_id, sibling_outer_leaf_id, _id);
                                     if let Some(cut_cut_face) =
                                         cut_face.cut_by_polygon_on_plane(&reprune_shape, plane_id)
                                     {
-                                        println!("");
+                                        println!("aaaaaaaaaaaaaaaaaaaaaa");
                                         outer_faces.push(OuterFace {
                                             plane: outwards_facing_plane,
                                             points: BTreeSet::from_iter(cut_cut_face.points()),
