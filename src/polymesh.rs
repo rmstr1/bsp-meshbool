@@ -100,8 +100,13 @@ where
         //    .collect();
         //dbg!(deg_faces);
 
-        while let Some((_collapse_vert_id, collapse_vert, collapse_halfedge_id)) =
+        let mut cant_collapse = BTreeSet::new();
+        while let Some((collapse_vert_id, collapse_vert, collapse_halfedge_id)) =
             self.halfedge_mesh.verts.iter().find_map(|(vert_id, vert)| {
+                if cant_collapse.contains(&vert_id) {
+                    return None;
+                }
+
                 // TODO: also collaps vertices that have exactly 2 bordering faces (as they are colinear),
                 // and chose a outgoing halfedge hwose twin has a different face, and not boundary verts
                 let (fist_face_id, first_face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
@@ -131,14 +136,18 @@ where
             })
         {
             if let Some(collapse_halfedge_id) = collapse_halfedge_id {
-                self.halfedge_mesh.collapse(collapse_halfedge_id);
+                let collapse_success = self.halfedge_mesh.collapse(collapse_halfedge_id);
+                if !collapse_success {
+                    println!("^^^^^collapse failed for vert {}", collapse_vert_id);
+                    cant_collapse.insert(collapse_vert_id);
+                }
 
                 // remove vert and from aux structure
                 self.vertex_reverse_mapping.remove(&collapse_vert.data);
 
                 remove_count += 1;
 
-                if remove_count >= 100 {
+                if remove_count >= 1000 {
                     break;
                 }
             }
