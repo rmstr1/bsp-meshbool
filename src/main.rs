@@ -119,8 +119,8 @@ fn main() {
         let mut carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
         println!("carved_mesh generated!");
         let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree_unsimplified");
-        //let remove_count = carved_mesh.simplify();
-        //dbg!(remove_count);
+        let remove_count = carved_mesh.simplify();
+        dbg!(remove_count);
         let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree");
         println!("carved_mesh saved!~~~");
     }

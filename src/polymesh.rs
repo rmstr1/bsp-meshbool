@@ -4,7 +4,7 @@ use crate::point::Point;
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{HalfedgeMesh, InsertOrRef};
 use num_traits::{AsPrimitive, Euclid, PrimInt, Signed};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt::Debug;
 use std::hash::Hash;
 use std::io::Result;
@@ -96,6 +96,7 @@ where
         //dbg!(deg_faces);
 
         let mut cant_collapse = BTreeSet::new();
+        let mut holed_vert_ids = HashSet::new();
         while let Some((collapse_vert_id, collapse_vert, collapse_halfedge_id)) =
             self.halfedge_mesh.verts.iter().find_map(|(vert_id, vert)| {
                 if cant_collapse.contains(&vert_id) {
@@ -104,7 +105,7 @@ where
 
                 // TODO: also collaps vertices that have exactly 2 bordering faces (as they are colinear),
                 // and chose a outgoing halfedge hwose twin has a different face, and not boundary verts
-                let (fist_face_id, first_face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
+                let (_fist_face_id, first_face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
                 if self
                     .halfedge_mesh
                     .iter_vert_adjacent_faces(vert_id)
@@ -114,17 +115,18 @@ where
                     //if self.halfedge_mesh.iter_face_inner_halfedges(fist_face_id).count() <= 3 {
                     //    return None;
                     //}
-                    // either collapse along outer border, or any.
-                    let collapse_halfedge_id = if let Some((collapse_halfedge_id, _)) = self
+
+                    if self
                         .halfedge_mesh
                         .iter_vert_outgoing_halfedges(vert_id)
-                        .find(|(_, he)| he.face_id.is_none())
+                        .any(|(_, he)| he.face_id.is_none())
                     {
-                        Some(collapse_halfedge_id)
+                        // there should be no holes;
+                        holed_vert_ids.insert(vert_id);
+                        None
                     } else {
-                        vert.outgoing_halfedge_id
-                    };
-                    Some((vert_id, *vert, collapse_halfedge_id))
+                        Some((vert_id, *vert, vert.outgoing_halfedge_id))
+                    }
                 } else {
                     None
                 }
@@ -147,6 +149,8 @@ where
                 }
             }
         }
+
+        println!("holes near {} verts", holed_vert_ids.len());
 
         remove_count
     }
