@@ -58,7 +58,7 @@ fn main() {
             bsp_b.cut(split_plane);
         }
 
-        bsp_a.union(bsp_b);
+        bsp_a.subtract(bsp_b);
 
         let mut a_mesh = PolyMesh::from_bsp_tree(&bsp_a);
         let _ = a_mesh.save_to_obj("./meshes", "a_mesh_unsimplified");
@@ -113,18 +113,25 @@ fn main() {
         // save to obj
         println!("generate brush_mesh...");
         //brush_bsptree.merge_suboptimal_nodes();
-        let brush_mesh = PolyMesh::from_bsp_tree(&brush_bsptree);
-        let _ = brush_mesh.save_to_obj("./meshes", "brush_bsptree");
+        let mut brush_mesh = PolyMesh::from_bsp_tree(&brush_bsptree);
+        let _ = brush_mesh.save_to_obj("./meshes", "brush_mesh_unsimplified");
+        println!("brush_mesh_unsimplified saved!~~~");
+        println!("simplify brush_mesh...!");
+        let remove_count = brush_mesh.simplify();
+        dbg!(remove_count);
+        let _ = brush_mesh.save_to_obj("./meshes", "brush_mesh");
         println!("brush_mesh saved!~~~");
 
         println!("generate carved_mesh...");
         //carved_bsptree.merge_suboptimal_nodes();
         let mut carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
         println!("carved_mesh generated!");
-        let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree_unsimplified");
+        let _ = carved_mesh.save_to_obj("./meshes", "carved_mesh_unsimplified");
+        println!("carved_mesh_unsimplified saved!~~~");
+        println!("simplify carved_mesh...!");
         let remove_count = carved_mesh.simplify();
         dbg!(remove_count);
-        let _ = carved_mesh.save_to_obj("./meshes", "carved_bsptree");
+        let _ = carved_mesh.save_to_obj("./meshes", "carved_mesh");
         println!("carved_mesh saved!~~~");
     }
 }

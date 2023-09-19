@@ -87,13 +87,18 @@ where
     pub fn simplify(&mut self) -> usize {
         let mut remove_count = 0;
 
-        //let deg_faces: Vec<_> = self
-        //    .halfedge_mesh
-        //    .faces
-        //    .iter()
-        //    .filter(|(face_id, _face)| self.halfedge_mesh.iter_face_inner_halfedges(*face_id).count() < 3)
-        //    .collect();
-        //dbg!(deg_faces);
+        // count holes
+        let n_holes_before = self
+            .halfedge_mesh
+            .verts
+            .iter()
+            .filter(|(vert_id, _vert)| {
+                self.halfedge_mesh
+                    .iter_vert_outgoing_halfedges(*vert_id)
+                    .any(|(_, he)| he.face_id.is_none())
+            })
+            .count();
+        println!(">>>> BEFORE simplifying: holes near ---> {} <--- verts", n_holes_before);
 
         let mut cant_collapse = BTreeSet::new();
         let mut holed_vert_ids = HashSet::new();
@@ -150,7 +155,10 @@ where
             }
         }
 
-        println!(">>>> holes near ---> {} <--- verts", holed_vert_ids.len());
+        println!(
+            ">>>> AFTER simplifying: holes near ---> {} <--- verts",
+            holed_vert_ids.len()
+        );
 
         remove_count
     }
