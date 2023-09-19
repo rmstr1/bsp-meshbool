@@ -1,9 +1,11 @@
 #![feature(generic_const_exprs)]
+#![allow(dead_code)]
 
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486
 /// https://www.graphics.rwth-aachen.de/media/papers/339/ember_exact_mesh_booleans_via_efficient_and_robust_local_arrangements.pdf
+/// http://www.gilbertbernstein.org/resources/booleans2009.pdf
 mod bimap;
 mod bsp_tree;
 mod convex_shape;

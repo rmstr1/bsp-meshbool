@@ -63,7 +63,7 @@ where
             })
             .collect();
 
-        if let Some((face_id, inserted_verts)) = self.halfedge_mesh.try_add_face(face, &vertex_insertions) {
+        if let Some((_face_id, inserted_verts)) = self.halfedge_mesh.try_add_face(face, &vertex_insertions) {
             self.vertex_reverse_mapping
                 .extend(inserted_verts.into_iter().map(|(vert_id, vert)| (vert, vert_id)))
         }
@@ -150,7 +150,7 @@ where
             }
         }
 
-        println!("holes near {} verts", holed_vert_ids.len());
+        println!(">>>> holes near ---> {} <--- verts", holed_vert_ids.len());
 
         remove_count
     }

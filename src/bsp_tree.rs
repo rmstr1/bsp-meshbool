@@ -50,6 +50,13 @@ where
             _ => false,
         }
     }
+
+    pub fn is_leaf_inside(&self) -> bool {
+        match self {
+            Node::Leaf(true) => true,
+            _ => false,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -232,7 +239,7 @@ where
         let mut outer_faces = Vec::<OuterFace<F>>::new();
 
         // collect all  polygons
-        for (_node_id, shape, sibling_mapping) in
+        for (node_id, shape, sibling_mapping) in
             self.iter_shapes_with_sibling_mapping()
                 .filter_map(|(node_id, shape, sibling_mapping)| {
                     if let Node::Leaf(is_inside) = self.nodes[node_id] {
@@ -284,25 +291,39 @@ where
                         })
                         .collect();
 
+                    // also cut against parent-sibling polygons that share the plane with the parent.
+                    // TODO: add parent-sibling plane
+                    //let parent_sibling_outer_leaf_shapes: Vec<_> = leaf_shapes_cache
+                    //    .iter()
+                    //    .filter_map(|(node_id, _shape)| {
+                    //        leaf_shapes_cache.get(&node_id).and_then(|shape| {
+                    //            if self.node(*node_id).map(|node| node.is_leaf()).unwrap_or(false) {
+                    //                Some((*node_id, shape))
+                    //            } else {
+                    //                None
+                    //            }
+                    //        })
+                    //    })
+                    //    .collect();
+
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
-                            face_polygon.cut_by_polygon_on_plane(&sibling_outer_leaf_shape, plane_id)
+                            face_polygon.cut_face_polygons(&sibling_outer_leaf_shape, plane_id, plane_id)
                         {
                             let mut points = BTreeSet::from_iter(cut_face.points());
-                            // NEW:
-                            // second pruning to add verts and remove t-shaped junctions..
+
                             // ===
-                            //dbg!(sibling_outer_leaf_shapes.len());
                             for (_id, reprune_shape) in sibling_outer_leaf_shapes
                                 .iter()
                                 .filter(|(id, _)| id != sibling_outer_leaf_id)
+                            //.chain(parent_sibling_outer_leaf_shapes.iter().filter(|(id, _)| *id != node_id))
                             {
                                 // cut against other leaf shape and append resulting points to remove t shaped connections-
-                                if let Some(cut_cut_face) = cut_face.cut_by_polygon_on_plane(&reprune_shape, plane_id) {
+                                if let Some(cut_cut_face) = cut_face.cut_polygon_by_shape(&reprune_shape, plane_id) {
                                     points.extend(cut_cut_face.points());
                                 }
                             }
-                            //===
+
                             outer_faces.push(OuterFace {
                                 plane: outwards_facing_plane,
                                 points,

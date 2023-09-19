@@ -242,23 +242,49 @@ where
         Some(polygon)
     }
 
-    /// cut polygons that ie on the same polygon_plane_id
-    /// TODO: refactor into polygon struct
-    pub fn cut_by_polygon_on_plane(
+    /// intersection of face-polygons of self and other, where the faces are specified by plane ids
+    /// TODO: refactor into polygon struct?
+    pub fn cut_face_polygons(
         &self,
         other: &ConvexShape<F>,
-        polygon_plane_id: PlaneIndex,
+        self_plane_id: PlaneIndex,
+        othe_plane_id: PlaneIndex,
     ) -> Option<ConvexShape<F>> {
-        let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane_id)?;
-        let other_polygon = other.get_face_polygon_from_plane_index(polygon_plane_id)?;
+        let mut self_polygon = self.get_face_polygon_from_plane_index(self_plane_id)?;
+        let other_polygon = other.get_face_polygon_from_plane_index(othe_plane_id)?;
 
         // generate outwards facing planes for self_polygon:
         let other_outwards_facing_planes = other_polygon
             .planes
             .iter()
-            .filter(|(plane_id, _plane)| **plane_id != polygon_plane_id)
+            .filter(|(plane_id, _plane)| **plane_id != othe_plane_id)
             .map(|(_plane_id, plane)| {
                 if other_polygon.plane_normal_facing_out(plane) {
+                    *plane
+                } else {
+                    // other points of this convex shape are in front of the plane,
+                    // therefore invert the plane so its normal is pointing out of the shape
+                    plane.inverse()
+                }
+            });
+
+        for plane in other_outwards_facing_planes {
+            self_polygon = self_polygon.split(plane).back()?
+        }
+
+        Some(self_polygon)
+    }
+
+    pub fn cut_polygon_by_shape(&self, other: &ConvexShape<F>, polygon_plane_id: PlaneIndex) -> Option<ConvexShape<F>> {
+        let mut self_polygon = self.get_face_polygon_from_plane_index(polygon_plane_id)?;
+
+        // generate outwards facing planes for self_polygon:
+        let other_outwards_facing_planes = other
+            .planes
+            .iter()
+            .filter(|(plane_id, _plane)| **plane_id != polygon_plane_id)
+            .map(|(_plane_id, plane)| {
+                if other.plane_normal_facing_out(plane) {
                     *plane
                 } else {
                     // other points of this convex shape are in front of the plane,

@@ -2,7 +2,6 @@ use crate::linalg::det3;
 use crate::point::Point;
 use gmath::vec3::Vec3;
 use num_traits::{AsPrimitive, NumAssign, PrimInt, Signed};
-use std::hash::{Hash, Hasher};
 use std::ops::Mul;
 
 /// planese are stored with integer coefficients with ax + by + cz + d = 0
