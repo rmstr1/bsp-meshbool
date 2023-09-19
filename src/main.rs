@@ -6,6 +6,8 @@
 /// https://arxiv.org/abs/2103.02486
 /// https://www.graphics.rwth-aachen.de/media/papers/339/ember_exact_mesh_booleans_via_efficient_and_robust_local_arrangements.pdf
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
+///
+/// NOTES: simplifying leafs after boolean ops not done at the moment so we can extract the correct boundary polygin connectivity.
 mod bimap;
 mod bsp_tree;
 mod convex_shape;
