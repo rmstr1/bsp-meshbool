@@ -164,7 +164,6 @@ where
     }
 
     pub fn save_to_obj(&self, save_dir: &str, filename: &str) -> Result<()> {
-        println!("save....");
         self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
             format!(
                 "v {:.15} {:.15} {:.15}",

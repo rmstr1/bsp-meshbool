@@ -221,7 +221,7 @@ where
                                 ]
                             } else {
                                 // Some non-splitting nodes were between parent_id and check_node_id; therefore replace parent_id with this node
-                                // NOTE: split() is called again on this note in a later iteration!
+                                // NOTE: split() is called again on this node in a later iteration!
                                 vec![(check_node_id, shape.clone(), ParentUpdate::Replace(parent_id))]
                             }
                         }
@@ -278,12 +278,27 @@ where
                     let sibling_id = sibling_mapping[&plane_id];
                     let sibling_outer_leaf_shapes: Vec<_> = self
                         .iter_subtree(sibling_id)
-                        .filter_map(|node_id| {
-                            leaf_shapes_cache.get(&node_id).and_then(|shape| {
-                                if self.node(node_id).map(|node| node.is_leaf_outside()).unwrap_or(false)
+                        .filter_map(|index| {
+                            leaf_shapes_cache.get(&index).and_then(|shape| {
+                                if self.node(index).map(|node| node.is_leaf_outside()).unwrap_or(false)
                                     && shape.contains_plane_id(plane_id)
                                 {
-                                    Some((node_id, shape))
+                                    Some((index, shape))
+                                } else {
+                                    None
+                                }
+                            })
+                        })
+                        .collect();
+
+                    let extra_shapes: Vec<_> = self
+                        .iter_subtree(sibling_id)
+                        .filter_map(|index| {
+                            leaf_shapes_cache.get(&index).and_then(|shape| {
+                                if self.node(index).map(|node| node.is_leaf_inside()).unwrap_or(false)
+                                    && shape.contains_plane_id(plane_id)
+                                {
+                                    Some((index, shape))
                                 } else {
                                     None
                                 }
@@ -300,6 +315,7 @@ where
                             for (_id, reprune_shape) in sibling_outer_leaf_shapes
                                 .iter()
                                 .filter(|(id, _)| id != sibling_outer_leaf_id)
+                                .chain(extra_shapes.iter())
                             {
                                 // cut against other leaf shape and append resulting points to remove t shaped connections-
                                 if let Some(cut_cut_face) =
@@ -352,11 +368,11 @@ where
 
     /// collapses all nodes with non-cutting planes
     fn collapse_non_cutting_nodes(&mut self) {
-        *self = self.collapse_nodes_by_shape(&self.bounding_shape);
+        *self = self.intersect_with_convex_shape(&self.bounding_shape);
     }
 
     /// collapses all non-cutting nodes wrt. the input shape
-    fn collapse_nodes_by_shape(&self, shape: &ConvexShape<F>) -> BspTree<F> {
+    fn intersect_with_convex_shape(&self, shape: &ConvexShape<F>) -> BspTree<F> {
         let mut pruned_nodes = Vec::new();
         let mut index_mapping = HashMap::new(); // index mapping from old to new index
 
@@ -413,13 +429,13 @@ where
     /// computes the intersection of self with other
     pub fn intersect(&mut self, other: BspTree<F>) {
         assert![!other.nodes.is_empty()];
-        let leaf_shapes: Vec<_> = self.iter_inner_leafs_with_shapes().collect(); // TODO: cached
-        for (index, shape) in leaf_shapes {
-            let mut pruned_tree = other.collapse_nodes_by_shape(&shape);
+        let inner_leafs: Vec<_> = self.iter_inner_leafs_with_shapes().collect(); // TODO: cached
+        for (leaf_id, leaf_shape) in inner_leafs {
+            let mut pruned_tree = other.intersect_with_convex_shape(&leaf_shape);
             if pruned_tree.nodes.len() >= 1 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
-                self.nodes[index] = pruned_tree.nodes[0]; // insert the root at current leaf location
+                self.nodes[leaf_id] = pruned_tree.nodes[0]; // insert the root at current leaf location
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
