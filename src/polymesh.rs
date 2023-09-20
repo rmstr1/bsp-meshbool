@@ -85,22 +85,7 @@ where
             polymesh.add_face(face.plane, face.points, &mut he_mapping);
         }
 
-        let mut connected_set = HashSet::new();
-        let he_ids = polymesh
-            .halfedge_mesh
-            .halfedges
-            .iter()
-            .filter_map(|(he_id, he)| if he.face_id.is_some() { Some(he_id) } else { None })
-            .collect::<Vec<_>>();
-
-        //println!("connect outer");
-        for he_id in he_ids {
-            if !connected_set.contains(&he_id) {
-                if let Some(other_he_id) = polymesh.halfedge_mesh.connect_twins_by_mapping(he_id, &mut he_mapping) {
-                    connected_set.insert(other_he_id);
-                }
-            }
-        }
+        polymesh.halfedge_mesh.finish_connection(&he_mapping);
 
         //let collapse_count = polymesh.simplify();
         //dbg!(collapse_count);
@@ -156,16 +141,18 @@ where
                     //    return None;
                     //}
 
-                    if self
+                    if let Some((hole_he_id, _he)) = self
                         .halfedge_mesh
                         .iter_vert_outgoing_halfedges(vert_id)
-                        .any(|(_, he)| he.face_id.is_none())
+                        .find(|(_hole_he_id, he)| he.face_id.is_none())
                     {
-                        // there should be no holes;
+                        // TODO: if there is a hole simplify collapse along the hole halfedge
                         holed_vert_ids.insert(vert_id);
-                        None
+                        //None
+                        Some((vert_id, *vert, Some(hole_he_id)))
                     } else {
                         if second_face.is_none() {
+                            // if the vert simply lies on a face, jus take the verts outgoing halfedge
                             Some((vert_id, *vert, vert.outgoing_halfedge_id))
                         } else {
                             // if vert is between two planes; collapse along the plane border

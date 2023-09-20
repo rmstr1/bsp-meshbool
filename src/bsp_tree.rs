@@ -297,13 +297,14 @@ where
                         .collect();
 
                     // only cutting against all sibling puter leaf shapes does not work..
+                    // TODO: maybe change this if we can reliably remove holes in halfedge mesh, i.e. simplify leafs and dont cut against this thingy
                     let wip_extra_shapes: Vec<_> =
                         if let Some(plane_adjacent_nodes) = plane_to_node_mapping.get(&plane_id) {
-                            //Vec::new()
-                            plane_adjacent_nodes
-                                .iter()
-                                .filter_map(|index| leaf_shapes_cache.get(index).map(|shape| (*index, shape)))
-                                .collect()
+                            Vec::new()
+                            //plane_adjacent_nodes
+                            //    .iter()
+                            //    .filter_map(|index| leaf_shapes_cache.get(index).map(|shape| (*index, shape)))
+                            //    .collect()
                         } else {
                             Vec::new()
                         };
