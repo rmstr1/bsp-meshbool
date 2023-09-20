@@ -70,7 +70,7 @@ fn main() {
     {
         let mut brush_bsptree = BspTree::<i128>::new(100);
         let r = 40.0;
-        for _ in 0..200 {
+        for _ in 0..10 {
             let dir = random_direction(&mut rng);
             let p = dir * r;
             let split_plane = Plane::from_n_and_r0_vec3(dir * 100.0, p);

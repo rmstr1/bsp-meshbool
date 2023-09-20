@@ -4,7 +4,7 @@ use crate::point::Point;
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{Face, HalfedgeMesh, InsertOrRef};
 use num_traits::{AsPrimitive, Euclid, PrimInt, Signed};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Debug;
 use std::hash::Hash;
 use std::io::Result;
@@ -25,7 +25,12 @@ where
         }
     }
 
-    pub fn add_face(&mut self, face: Plane<F>, points: BTreeSet<Point<F>>) {
+    pub fn add_face(
+        &mut self,
+        face: Plane<F>,
+        points: BTreeSet<Point<F>>,
+        he_mapping: &mut HashMap<(usize, usize), usize>,
+    ) {
         // TODO: use something like https://stackoverflow.com/questions/7369710/sorting-polygons-points
 
         // abort if face is degenerate
@@ -52,7 +57,7 @@ where
 
         verts_and_angles.sort_by(|(_, _, a_angle), (_, _, b_angle)| a_angle.partial_cmp(b_angle).unwrap());
 
-        let vertex_insertions: Vec<_> = verts_and_angles
+        let verts: Vec<_> = verts_and_angles
             .into_iter()
             .map(|(pt, _, _)| {
                 if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
@@ -63,7 +68,7 @@ where
             })
             .collect();
 
-        if let Some((_face_id, inserted_verts)) = self.halfedge_mesh.try_add_face(face, &vertex_insertions) {
+        if let Some((_face_id, inserted_verts)) = self.halfedge_mesh.add_face_unconnected(face, &verts, he_mapping) {
             self.vertex_reverse_mapping
                 .extend(inserted_verts.into_iter().map(|(vert_id, vert)| (vert, vert_id)))
         }
@@ -71,16 +76,36 @@ where
 
     pub fn from_bsp_tree(tree: &BspTree<F>) -> Self {
         let mut polymesh = Self::new();
+        let mut he_mapping = HashMap::new();
 
         let outer_faces = tree.outer_faces();
 
+        println!("add_faces");
         for face in outer_faces {
-            polymesh.add_face(face.plane, face.points);
+            polymesh.add_face(face.plane, face.points, &mut he_mapping);
         }
+
+        //let mut connected_set = HashSet::new();
+        let he_ids = polymesh
+            .halfedge_mesh
+            .halfedges
+            .iter()
+            .filter_map(|(he_id, he)| if he.face_id.is_some() { Some(he_id) } else { None })
+            .collect::<Vec<_>>();
+
+        //println!("connect outer");
+        //for he_id in he_ids {
+        //    if !connected_set.contains(&he_id) {
+        //        if let Some(other_he_id) = polymesh.halfedge_mesh.connect_twins_by_mapping(he_id, &mut he_mapping) {
+        //            connected_set.insert(other_he_id);
+        //        }
+        //    }
+        //}
 
         //let collapse_count = polymesh.simplify();
         //dbg!(collapse_count);
 
+        println!("polymesh finished!");
         polymesh
     }
 
@@ -183,13 +208,16 @@ where
     }
 
     pub fn save_to_obj(&self, save_dir: &str, filename: &str) -> Result<()> {
-        self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
+        println!("saving...");
+        let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
             format!(
                 "v {:.15} {:.15} {:.15}",
                 pt.x.as_() / pt.w.as_(),
                 pt.y.as_() / pt.w.as_(),
                 pt.z.as_() / pt.w.as_()
             )
-        })
+        });
+        println!("save finished!");
+        res
     }
 }

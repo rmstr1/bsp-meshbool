@@ -301,15 +301,7 @@ where
                         if let Some(plane_asjacent_nodes) = plane_to_node_mapping.get(&plane_id) {
                             plane_asjacent_nodes
                                 .iter()
-                                .filter_map(|index| {
-                                    leaf_shapes_cache.get(index).and_then(|shape| {
-                                        if self.node(*index).map(|node| node.is_leaf_inside()).unwrap_or(false) {
-                                            Some((*index, shape))
-                                        } else {
-                                            None
-                                        }
-                                    })
-                                })
+                                .filter_map(|index| leaf_shapes_cache.get(index).map(|shape| (*index, shape)))
                                 .collect()
                         } else {
                             Vec::new()
