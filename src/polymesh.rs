@@ -2,7 +2,7 @@ use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
 use crate::point::Point;
 use gmath::vec3::Vec3;
-use halfedge::halfedge_mesh::{HalfedgeMesh, InsertOrRef};
+use halfedge::halfedge_mesh::{Face, HalfedgeMesh, InsertOrRef};
 use num_traits::{AsPrimitive, Euclid, PrimInt, Signed};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt::Debug;
@@ -108,14 +108,23 @@ where
                     return None;
                 }
 
-                // TODO: also collaps vertices that have exactly 2 bordering faces (as they are colinear),
-                // and chose a outgoing halfedge hwose twin has a different face, and not boundary verts
+                // collapse verts that have at mots two neighbouring faces
                 let (_fist_face_id, first_face) = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next()?;
+                let mut second_face: Option<Face<Plane<F>>> = None;
                 if self
                     .halfedge_mesh
                     .iter_vert_adjacent_faces(vert_id)
                     .skip(1)
-                    .all(|(_id, other_face)| first_face.data == other_face.data)
+                    .all(|(_id, other_face)| {
+                        first_face.data == other_face.data
+                            || match second_face {
+                                Some(second_face) => second_face.data == other_face.data,
+                                _ => {
+                                    second_face = Some(other_face);
+                                    true
+                                }
+                            }
+                    })
                 {
                     //if self.halfedge_mesh.iter_face_inner_halfedges(fist_face_id).count() <= 3 {
                     //    return None;
@@ -130,7 +139,17 @@ where
                         holed_vert_ids.insert(vert_id);
                         None
                     } else {
-                        Some((vert_id, *vert, vert.outgoing_halfedge_id))
+                        if second_face.is_none() {
+                            Some((vert_id, *vert, vert.outgoing_halfedge_id))
+                        } else {
+                            // if vert is between two planes; collapse along the plane border
+                            let (outgoing_halfedge_id, _) = self
+                                .halfedge_mesh
+                                .iter_vert_outgoing_halfedges(vert_id)
+                                .find(|(_, he)| he.face_id != self.halfedge_mesh.get_halfedge(he.twin_id).face_id)
+                                .unwrap();
+                            Some((vert_id, *vert, Some(outgoing_halfedge_id)))
+                        }
                     }
                 } else {
                     None
