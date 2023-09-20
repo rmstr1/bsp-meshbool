@@ -68,9 +68,11 @@ where
             })
             .collect();
 
-        if let Some((_face_id, inserted_verts)) = self.halfedge_mesh.add_face_unconnected(face, &verts, he_mapping) {
+        if let Ok((_face_id, inserted_verts)) = self.halfedge_mesh.add_face_unconnected(face, &verts, he_mapping) {
             self.vertex_reverse_mapping
                 .extend(inserted_verts.into_iter().map(|(vert_id, vert)| (vert, vert_id)))
+        } else {
+            println!("face with {} verts already exists.", verts.len());
         }
     }
 
@@ -112,6 +114,7 @@ where
 
         let mut cant_collapse = BTreeSet::new();
         let mut holed_vert_ids = HashSet::new();
+
         while let Some((collapse_vert_id, collapse_vert, collapse_halfedge_id)) =
             self.halfedge_mesh.verts.iter().find_map(|(vert_id, vert)| {
                 if cant_collapse.contains(&vert_id) {
@@ -170,6 +173,19 @@ where
             })
         {
             if let Some(collapse_halfedge_id) = collapse_halfedge_id {
+                let outs_len = self
+                    .halfedge_mesh
+                    .iter_vert_outgoing_halfedges(collapse_vert_id)
+                    .count();
+                let real_outs_len = self
+                    .halfedge_mesh
+                    .halfedges
+                    .iter()
+                    .filter(|(_, he)| he.origin_id == collapse_vert_id)
+                    .count();
+
+                dbg!(outs_len, real_outs_len);
+
                 let collapse_success = self.halfedge_mesh.collapse(collapse_halfedge_id);
                 if !collapse_success {
                     println!("^^^^^collapse failed for vert {}", collapse_vert_id);
