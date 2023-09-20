@@ -298,8 +298,9 @@ where
 
                     // only cutting against all sibling puter leaf shapes does not work..
                     let wip_extra_shapes: Vec<_> =
-                        if let Some(plane_asjacent_nodes) = plane_to_node_mapping.get(&plane_id) {
-                            plane_asjacent_nodes
+                        if let Some(plane_adjacent_nodes) = plane_to_node_mapping.get(&plane_id) {
+                            //Vec::new()
+                            plane_adjacent_nodes
                                 .iter()
                                 .filter_map(|index| leaf_shapes_cache.get(index).map(|shape| (*index, shape)))
                                 .collect()

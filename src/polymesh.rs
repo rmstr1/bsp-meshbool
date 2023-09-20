@@ -142,16 +142,17 @@ where
                     .skip(1)
                     .all(|(_id, other_face)| {
                         first_face.data == other_face.data
-                            || match second_face {
-                                Some(second_face) => second_face.data == other_face.data,
-                                _ => {
-                                    second_face = Some(other_face);
-                                    true
-                                }
-                            }
+                        //|| match second_face {
+                        //    Some(second_face) => second_face.data == other_face.data,
+                        //    _ => {
+                        //        second_face = Some(other_face);
+                        //        true
+                        //    }
+                        //}
                     })
                 {
-                    //if self.halfedge_mesh.iter_face_inner_halfedges(fist_face_id).count() <= 3 {
+                    //if self.halfedge_mesh.iter_face_inner_halfedges(_fist_face_id).count() <= 3 {
+                    //    dbg!("degenerate inner");
                     //    return None;
                     //}
 
@@ -200,7 +201,7 @@ where
         }
 
         println!(
-            ">>>> AFTER simplifying: holes near ---> {} <--- verts",
+            ">>>> HOLES found during simplify: ---> {} <--- verts",
             holed_vert_ids.len()
         );
 
