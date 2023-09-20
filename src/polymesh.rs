@@ -85,7 +85,7 @@ where
             polymesh.add_face(face.plane, face.points, &mut he_mapping);
         }
 
-        //let mut connected_set = HashSet::new();
+        let mut connected_set = HashSet::new();
         let he_ids = polymesh
             .halfedge_mesh
             .halfedges
@@ -94,13 +94,13 @@ where
             .collect::<Vec<_>>();
 
         //println!("connect outer");
-        //for he_id in he_ids {
-        //    if !connected_set.contains(&he_id) {
-        //        if let Some(other_he_id) = polymesh.halfedge_mesh.connect_twins_by_mapping(he_id, &mut he_mapping) {
-        //            connected_set.insert(other_he_id);
-        //        }
-        //    }
-        //}
+        for he_id in he_ids {
+            if !connected_set.contains(&he_id) {
+                if let Some(other_he_id) = polymesh.halfedge_mesh.connect_twins_by_mapping(he_id, &mut he_mapping) {
+                    connected_set.insert(other_he_id);
+                }
+            }
+        }
 
         //let collapse_count = polymesh.simplify();
         //dbg!(collapse_count);
