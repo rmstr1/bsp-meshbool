@@ -40,11 +40,11 @@ fn main() {
     // test boxes..
     {
         let box_a_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(5, 5)
-            .planes()
+            .plane_values()
             .copied()
             .collect();
         let box_b_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(4, 10 + 2)
-            .planes()
+            .plane_values()
             .copied()
             .collect();
 

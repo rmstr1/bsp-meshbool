@@ -109,7 +109,11 @@ where
         &self.planes[&index]
     }
 
-    pub fn planes(&self) -> impl Iterator<Item = &Plane<F>> + '_ {
+    pub fn planes(&self) -> impl Iterator<Item = (&PlaneIndex, &Plane<F>)> + '_ {
+        self.planes.iter()
+    }
+
+    pub fn plane_values(&self) -> impl Iterator<Item = &Plane<F>> + '_ {
         self.planes.values()
     }
 

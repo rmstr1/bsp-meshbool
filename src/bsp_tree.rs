@@ -3,7 +3,7 @@ use crate::plane::Plane;
 use crate::point::Point;
 use crate::tree_traversal::TreeDepthFirstIter;
 use num_traits::{AsPrimitive, Euclid, PrimInt, Signed};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt::Debug;
 use std::hash::Hash;
 
@@ -241,6 +241,18 @@ where
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
         let mut outer_faces = Vec::<OuterFace<F>>::new();
 
+        println!("generate plane_to_node_mapping");
+        let mut plane_to_node_mapping = HashMap::new();
+        for (node_id, shape) in self.iter_leafs_with_shapes() {
+            for (plane_id, _plane) in shape.planes() {
+                plane_to_node_mapping
+                    .entry(*plane_id)
+                    .or_insert(Vec::new())
+                    .push(node_id);
+            }
+        }
+        println!("plane_to_node_mapping finished ~~~");
+
         // collect all  polygons
         for (node_id, shape, parent_id, sibling_mapping) in self
             .iter_shapes_with_parent_and_sibling_mapping()
@@ -285,23 +297,23 @@ where
                         .collect();
 
                     // only cutting against all sibling puter leaf shapes does not work..
-                    let wip_extra_shapes: Vec<_> = if let Some(parent_id) = parent_id {
-                        self.iter_subtree(parent_id)
-                            .filter_map(|index| {
-                                leaf_shapes_cache.get(&index).and_then(|shape| {
-                                    if self.node(index).map(|node| node.is_leaf_inside()).unwrap_or(false)
-                                        && shape.contains_plane_id(plane_id)
-                                    {
-                                        Some((index, shape))
-                                    } else {
-                                        None
-                                    }
+                    let wip_extra_shapes: Vec<_> =
+                        if let Some(plane_asjacent_nodes) = plane_to_node_mapping.get(&plane_id) {
+                            plane_asjacent_nodes
+                                .iter()
+                                .filter_map(|index| {
+                                    leaf_shapes_cache.get(index).and_then(|shape| {
+                                        if self.node(*index).map(|node| node.is_leaf_inside()).unwrap_or(false) {
+                                            Some((*index, shape))
+                                        } else {
+                                            None
+                                        }
+                                    })
                                 })
-                            })
-                            .collect()
-                    } else {
-                        Vec::new()
-                    };
+                                .collect()
+                        } else {
+                            Vec::new()
+                        };
 
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
@@ -332,6 +344,7 @@ where
             }
         }
 
+        println!("outer faces finished ~~~");
         outer_faces
     }
 
