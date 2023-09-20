@@ -68,14 +68,6 @@ fn main() {
     }
 
     {
-        // tree 1
-        let mut carved_bsptree = BspTree::<i128>::new(50);
-        let split_plane = Plane::from_n_and_r0((1, 1, 1), (0, 0, 0));
-        carved_bsptree.cut(split_plane);
-        let split_plane = Plane::from_n_and_r0((12, 1, 0), (-25, 0, 0));
-        carved_bsptree.cut(split_plane);
-
-        // tree 2
         let mut brush_bsptree = BspTree::<i128>::new(100);
         let r = 40.0;
         for _ in 0..200 {
