@@ -58,6 +58,10 @@ fn main() {
             bsp_b.cut(split_plane);
         }
 
+        bsp_a.union(bsp_b.clone());
+
+        bsp_b.translate(0, 0, -12);
+
         bsp_a.subtract(bsp_b);
 
         let mut a_mesh = PolyMesh::from_bsp_tree(&bsp_a);

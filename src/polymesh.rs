@@ -149,10 +149,20 @@ where
                         .iter_vert_outgoing_halfedges(vert_id)
                         .find(|(_hole_he_id, he)| he.face_id.is_none())
                     {
-                        // TODO: if there is a hole simplify collapse along the hole halfedge
+                        // if there is a hole simplify collapse along the hole halfedge
+                        // if there are more holes you cant without posibly enlarging the other hole.
                         holed_vert_ids.insert(vert_id);
-                        //None
-                        Some((vert_id, *vert, Some(hole_he_id)))
+                        if self
+                            .halfedge_mesh
+                            .iter_vert_outgoing_halfedges(vert_id)
+                            .filter(|(_hole_he_id, he)| he.face_id.is_none())
+                            .count()
+                            > 1
+                        {
+                            None
+                        } else {
+                            Some((vert_id, *vert, Some(hole_he_id)))
+                        }
                     } else {
                         if second_face.is_none() {
                             // if the vert simply lies on a face, jus take the verts outgoing halfedge
