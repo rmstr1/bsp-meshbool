@@ -298,7 +298,7 @@ where
 
                     // only cutting against all sibling puter leaf shapes does not work..
                     // TODO: maybe change this if we can reliably remove holes in halfedge mesh, i.e. simplify leafs and dont cut against this thingy
-                    let wip_extra_shapes: Vec<_> =
+                    let wip_extra_shapes: Vec<(usize, &ConvexShape<F>)> =
                         if let Some(plane_adjacent_nodes) = plane_to_node_mapping.get(&plane_id) {
                             Vec::new()
                             //plane_adjacent_nodes
@@ -315,18 +315,18 @@ where
                         {
                             let mut points = BTreeSet::from_iter(cut_face.points());
 
-                            for (_id, reprune_shape) in sibling_outer_leaf_shapes
-                                .iter()
-                                .filter(|(id, _)| id != sibling_outer_leaf_id)
-                                .chain(wip_extra_shapes.iter())
-                            {
-                                // cut against other leaf shape and append resulting points to remove t shaped connections-
-                                if let Some(cut_cut_face) =
-                                    cut_face.intersect_face_polygons(&reprune_shape, plane_id, plane_id)
-                                {
-                                    points.extend(cut_cut_face.points());
-                                }
-                            }
+                            //for (_id, reprune_shape) in sibling_outer_leaf_shapes
+                            //    .iter()
+                            //    .filter(|(id, _)| id != sibling_outer_leaf_id)
+                            //    .chain(wip_extra_shapes.iter())
+                            //{
+                            //    // cut against other leaf shape and append resulting points to remove t shaped connections-
+                            //    if let Some(cut_cut_face) =
+                            //        cut_face.intersect_face_polygons(&reprune_shape, plane_id, plane_id)
+                            //    {
+                            //        points.extend(cut_cut_face.points());
+                            //    }
+                            //}
 
                             outer_faces.push(OuterFace {
                                 plane: outwards_facing_plane,
@@ -444,7 +444,7 @@ where
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
-        //self.merge_suboptimal_leafs(); //NOTE: removed for now so we can extract the connectivity of the boundary polygons correctly. (by only cutting against the sibling node)
+        self.merge_suboptimal_leafs(); //NOTE: removed for now so we can extract the connectivity of the boundary polygons correctly. (by only cutting against the sibling node)
         self.collapse_non_cutting_nodes();
     }
 
