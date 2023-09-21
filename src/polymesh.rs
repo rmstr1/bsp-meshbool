@@ -87,7 +87,7 @@ where
             polymesh.add_face(face.plane, face.points, &mut he_mapping);
         }
 
-        polymesh.halfedge_mesh.finish_connection(&he_mapping);
+        polymesh.halfedge_mesh.connect_boundaries(&he_mapping);
 
         //let collapse_count = polymesh.simplify();
         //dbg!(collapse_count);
@@ -184,7 +184,10 @@ where
                     .filter(|(_, he)| he.origin_id == collapse_vert_id)
                     .count();
 
-                dbg!(outs_len, real_outs_len);
+                if outs_len != real_outs_len {
+                    dbg!(outs_len, real_outs_len);
+                }
+                // -----------------
 
                 let collapse_success = self.halfedge_mesh.collapse(collapse_halfedge_id);
                 if !collapse_success {
