@@ -36,6 +36,7 @@ where
         // abort if face is degenerate
         let n_points = points.len();
         if n_points < 3 {
+            dbg!("2 point face not inserted");
             return;
         }
 
@@ -158,6 +159,7 @@ where
                             .count()
                             > 1
                         {
+                            println!("two holes near vert {}", vert_id);
                             None
                         } else {
                             Some(Some(hole_he_id))
@@ -180,6 +182,7 @@ where
                     if let Some(collapse_halfedge_id) = collapse_halfedge_id {
                         {
                             if let Some(collapse_halfedge_id) = collapse_halfedge_id {
+                                // ------------- dbg stuff ----------
                                 let outs_len = self.halfedge_mesh.iter_vert_outgoing_halfedges(vert_id).count();
                                 let real_outs_len = self
                                     .halfedge_mesh
