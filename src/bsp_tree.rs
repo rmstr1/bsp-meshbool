@@ -142,7 +142,7 @@ where
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>)| {
             let (node_id, shape) = node;
             match self.nodes[*node_id] {
-                Node::Internal(internal) => match shape.split(internal.plane) {
+                Node::Internal(internal) => match shape.split(internal.plane, true) {
                     SplitResult::Front(front) => vec![(internal.front, front)],
                     SplitResult::Back(back) => vec![(internal.back, back)],
                     SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
@@ -178,7 +178,7 @@ where
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>, SiblingMapping)| {
             let (node_id, shape, sibling_mapping) = node;
             match self.nodes[*node_id] {
-                Node::Internal(internal) => match shape.split(internal.plane) {
+                Node::Internal(internal) => match shape.split(internal.plane, true) {
                     // SplitResult::Front/Back should generally not be reached because non-splitting planes should have been pruned before calling this function.
                     SplitResult::Front(front) => {
                         vec![(internal.front, front, sibling_mapping.clone())]
@@ -221,7 +221,7 @@ where
                 F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
             {
                 match tree.nodes[check_node_id] {
-                    Node::Internal(internal) => match shape.split(internal.plane) {
+                    Node::Internal(internal) => match shape.split(internal.plane, true) {
                         SplitResult::Front(front) => {
                             if let Node::Leaf(_) = tree.nodes[internal.front] {
                                 vec![(internal.front, front, ParentUpdate::Replace(parent_id))]

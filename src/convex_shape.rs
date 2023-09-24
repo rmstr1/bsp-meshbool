@@ -131,7 +131,7 @@ where
 
     /// splits self by split_plane into SplitResult
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should never be exposed by the api
-    pub fn split(&self, split_plane: Plane<F>) -> SplitResult<F> {
+    pub fn split(&self, split_plane: Plane<F>, ignore_zero_volume_split: bool) -> SplitResult<F> {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split plane
@@ -159,7 +159,7 @@ where
             }
         }
 
-        if contact_points.is_empty() {
+        if contact_points.is_empty() || ignore_zero_volume_split {
             if back_points.is_empty() {
                 // no intersection with split_plane; all points lie in the positive half space
                 return SplitResult::Front(self.clone());
@@ -272,7 +272,7 @@ where
             });
 
         for plane in other_outwards_facing_planes {
-            self_polygon = self_polygon.split(plane).back()?
+            self_polygon = self_polygon.split(plane, false).back()?
         }
 
         Some(self_polygon)
