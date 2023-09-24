@@ -358,7 +358,7 @@ where
                                     for (_id, other_plane_id, reprune_shape) in
                                         other_plane_ids.iter().flat_map(|other_plane_id| {
                                             let sibling_id = sibling_mapping[other_plane_id];
-                                            self.iter_subtree_inner_leafs(sibling_id).filter_map(|node_id| {
+                                            self.iter_subtree_leafs(sibling_id).filter_map(|node_id| {
                                                 Some((node_id, *other_plane_id, leaf_shapes_cache.get(&node_id)?))
                                             })
                                         })
