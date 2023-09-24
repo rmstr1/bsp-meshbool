@@ -86,15 +86,12 @@ fn main() {
         carved_bsptree.translate(0, 30, 0);
 
         // === boolean operations
-        // problematic when pruning during merge
-        carved_bsptree.negate();
-        carved_bsptree.intersect(brush_bsptree.clone());
-        //carved_bsptree.union(brush_bsptree.clone());
-        // ---
+        //carved_bsptree.negate();
+        //carved_bsptree.intersect(brush_bsptree.clone());
 
-        let mut tree_3 = brush_bsptree.clone();
-        tree_3.translate(15, 15, 0);
-        carved_bsptree.union(tree_3.clone());
+        //let mut tree_3 = brush_bsptree.clone();
+        //tree_3.translate(15, 15, 0);
+        //carved_bsptree.union(tree_3.clone());
 
         let mut tree_3 = brush_bsptree.clone();
         tree_3.translate(-15, -15, 0);

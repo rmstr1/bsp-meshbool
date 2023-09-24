@@ -113,6 +113,10 @@ where
         self.planes.iter()
     }
 
+    pub fn plane_ids(&self) -> impl Iterator<Item = &PlaneIndex> + '_ {
+        self.planes.keys()
+    }
+
     pub fn plane_values(&self) -> impl Iterator<Item = &Plane<F>> + '_ {
         self.planes.values()
     }

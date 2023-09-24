@@ -118,6 +118,23 @@ where
         })
     }
 
+    /// iter subtree leafs at index
+    pub fn iter_subtree_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+        self.iter_subtree(index)
+            .filter(|node_id| self.nodes[*node_id].is_leaf())
+    }
+
+    /// iter subtree leafs at index
+    pub fn iter_subtree_inner_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+        self.iter_subtree(index).filter(|node_id| {
+            if let Node::Leaf(true) = self.nodes[*node_id] {
+                true
+            } else {
+                false
+            }
+        })
+    }
+
     /// accumulate shapes and iterate over leaf nodes with shapes
     pub fn iter_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
@@ -125,8 +142,8 @@ where
             let (node_id, shape) = node;
             match self.nodes[*node_id] {
                 Node::Internal(internal) => match shape.split(internal.plane) {
-                    SplitResult::Front(_) => unreachable!(), //vec![(internal.front, front)],
-                    SplitResult::Back(_) => unreachable!(),  //vec![(internal.back, back)],
+                    SplitResult::Front(front) => vec![(internal.front, front)],
+                    SplitResult::Back(back) => vec![(internal.back, back)],
                     SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
                 },
                 Node::Leaf(_) => vec![],
@@ -136,13 +153,13 @@ where
 
     pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
         self.iter_shapes()
-            .filter(|(index, _shape)| self.nodes[*index].is_leaf())
+            .filter(|(node_id, _shape)| self.nodes[*node_id].is_leaf())
     }
 
     /// accumulate shapes and iterate over inner leaf nodes with shapes
     pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
-        self.iter_shapes().filter(|(index, _shape)| {
-            if let Node::Leaf(true) = self.nodes[*index] {
+        self.iter_shapes().filter(|(node_id, _shape)| {
+            if let Node::Leaf(true) = self.nodes[*node_id] {
                 true
             } else {
                 false
@@ -163,8 +180,12 @@ where
                 match self.nodes[*node_id] {
                     Node::Internal(internal) => match shape.split(internal.plane) {
                         // SplitResult::Front/Back should be unreachable because non-splitting planes should have been pruned before calling this function.
-                        SplitResult::Front(_) => unreachable!(),
-                        SplitResult::Back(_) => unreachable!(),
+                        SplitResult::Front(front) => {
+                            vec![(internal.front, front, Some(*node_id), sibling_mapping.clone())]
+                        }
+                        SplitResult::Back(back) => {
+                            vec![(internal.back, back, Some(*node_id), sibling_mapping.clone())]
+                        }
                         SplitResult::Split(front, back) => {
                             let plane_id = shape.last_cutting_plane_index();
                             let mut front_sibling_mapping = sibling_mapping.clone();
@@ -242,18 +263,6 @@ where
         let mut outer_faces = Vec::<OuterFace<F>>::new();
         let mut colinear_plane_count = 0;
 
-        println!("generate plane_to_node_mapping");
-        let mut plane_to_node_mapping = HashMap::new();
-        for (node_id, shape) in self.iter_leafs_with_shapes() {
-            for (plane_id, _plane) in shape.planes() {
-                plane_to_node_mapping
-                    .entry(*plane_id)
-                    .or_insert(Vec::new())
-                    .push(node_id);
-            }
-        }
-        println!("plane_to_node_mapping finished ~~~");
-
         // collect all  polygons
         for (node_id, shape, parent_id, sibling_mapping) in self
             .iter_shapes_with_parent_and_sibling_mapping()
@@ -274,6 +283,11 @@ where
                         points: BTreeSet::from_iter(face_polygon.points()),
                     });
                 } else {
+                    let other_plane_ids: Vec<_> = face_polygon
+                        .plane_ids()
+                        .filter(|id| **id != plane_id)
+                        .copied()
+                        .collect();
                     // cut polygons against outer sibling shapes.
                     // get all outer leafs in the sibling tree that are on the outside, but contain the plane of the current shape
                     // xxxx| outer polygon
@@ -285,30 +299,26 @@ where
                     let sibling_outer_leaf_shapes: Vec<_> = self
                         .iter_subtree(sibling_id)
                         .filter_map(|index| {
-                            leaf_shapes_cache.get(&index).and_then(|shape| {
-                                if self.node(index).map(|node| node.is_leaf_outside()).unwrap_or(false)
-                                    && shape.contains_plane_id(plane_id)
-                                {
-                                    Some((index, shape))
-                                } else {
-                                    None
-                                }
-                            })
+                            let shape = leaf_shapes_cache.get(&index)?;
+                            if self.node(index)?.is_leaf_outside() && shape.contains_plane_id(plane_id) {
+                                Some((index, shape))
+                            } else {
+                                None
+                            }
                         })
                         .collect();
 
-                    // only cutting against all sibling puter leaf shapes does not work..
-                    // TODO: maybe change this if we can reliably remove holes in halfedge mesh, i.e. simplify leafs and dont cut against this thingy
-                    let wip_extra_shapes: Vec<(usize, &ConvexShape<F>)> =
-                        if let Some(plane_adjacent_nodes) = plane_to_node_mapping.get(&plane_id) {
-                            Vec::new()
-                            //plane_adjacent_nodes
-                            //    .iter()
-                            //    .filter_map(|index| leaf_shapes_cache.get(index).map(|shape| (*index, shape)))
-                            //    .collect()
-                        } else {
-                            Vec::new()
-                        };
+                    //let sibling_inner_leaf_shapes: Vec<_> = self
+                    //    .iter_subtree(sibling_id)
+                    //    .filter_map(|index| {
+                    //        let shape = leaf_shapes_cache.get(&index)?;
+                    //        if self.node(index)?.is_leaf_inside() && shape.contains_plane_id(plane_id) {
+                    //            Some((index, shape))
+                    //        } else {
+                    //            None
+                    //        }
+                    //    })
+                    //    .collect();
 
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
@@ -332,18 +342,33 @@ where
                                     }
                                 }
 
-                                //for (_id, reprune_shape) in sibling_outer_leaf_shapes
-                                //    .iter()
-                                //    .filter(|(id, _)| id != sibling_outer_leaf_id)
-                                //    .chain(wip_extra_shapes.iter())
-                                //{
-                                //    // cut against other leaf shape and append resulting points to remove t shaped connections-
-                                //    if let Some(cut_cut_face) =
-                                //        cut_face.intersect_face_polygons(&reprune_shape, plane_id, plane_id)
-                                //    {
-                                //        points.extend(cut_cut_face.points());
-                                //    }
-                                //}
+                                for (_id, reprune_shape) in sibling_outer_leaf_shapes
+                                    .iter()
+                                    .filter(|(id, _)| id != sibling_outer_leaf_id)
+                                //.chain(sibling_inner_leaf_shapes.iter())
+                                {
+                                    // cut against other leaf shape and append resulting points to remove t shaped connections-
+                                    if let Some(cut_cut_face) =
+                                        cut_face.intersect_face_polygons(&reprune_shape, plane_id, plane_id)
+                                    {
+                                        points.extend(cut_cut_face.points());
+                                    }
+                                }
+
+                                for (_id, other_plane_id, reprune_shape) in
+                                    other_plane_ids.iter().flat_map(|other_plane_id| {
+                                        let sibling_id = sibling_mapping[other_plane_id];
+                                        self.iter_subtree_leafs(sibling_id).filter_map(|node_id| {
+                                            Some((node_id, *other_plane_id, leaf_shapes_cache.get(&node_id)?))
+                                        })
+                                    })
+                                {
+                                    if let Some(cut_cut_face) =
+                                        cut_face.intersect_face_polygons(&reprune_shape, plane_id, plane_id)
+                                    {
+                                        points.extend(cut_cut_face.points());
+                                    }
+                                }
 
                                 if !colinear {
                                     outer_faces.push(OuterFace {
@@ -457,7 +482,16 @@ where
         assert![!other.nodes.is_empty()];
         let inner_leafs: Vec<_> = self.iter_inner_leafs_with_shapes().collect(); // TODO: cached
         for (leaf_id, leaf_shape) in inner_leafs {
-            let mut pruned_tree = other.intersect_with_convex_shape(&leaf_shape);
+            //let is_inside = if let Node::Leaf(true) = self.nodes[leaf_id] {
+            //    true
+            //} else {
+            //    false
+            //};
+            let mut pruned_tree = other.clone(); //.intersect_with_convex_shape(&leaf_shape);
+                                                 //if !is_inside {
+                                                 //    pruned_tree.set_is_inside_for_all_leafs(false);
+                                                 //}
+
             if pruned_tree.nodes.len() >= 1 {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
@@ -465,8 +499,8 @@ where
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
-        self.merge_suboptimal_leafs(); //NOTE: removed for now so we can extract the connectivity of the boundary polygons correctly. (by only cutting against the sibling node)
-        self.collapse_non_cutting_nodes();
+        //self.merge_suboptimal_leafs(); //NOTE: removed for now so we can extract the connectivity of the boundary polygons correctly. (by only cutting against the sibling node)
+        //self.collapse_non_cutting_nodes();
     }
 
     /// negates is_inside for all leafs
@@ -474,6 +508,16 @@ where
         for node in self.nodes.iter_mut() {
             match node {
                 Node::Leaf(is_inside) => *is_inside = !*is_inside,
+                Node::Internal(_) => {}
+            };
+        }
+    }
+
+    /// set is_inside for all leafs to value
+    pub fn set_is_inside_for_all_leafs(&mut self, value: bool) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Leaf(is_inside) => *is_inside = value,
                 Node::Internal(_) => {}
             };
         }
