@@ -171,41 +171,38 @@ where
 
     /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
     /// NOTE: expects non-splitting planes to be pruned before this function is called
-    pub fn iter_shapes_with_parent_and_sibling_mapping(
+    pub fn iter_shapes_with_sibling_mapping(
         &self,
-    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>, Option<NodeIndex>, SiblingMapping)> + '_ {
-        let start_node = (0, self.bounding_shape.clone(), None, HashMap::new());
-        TreeDepthFirstIter::new(
-            start_node,
-            |node: &(NodeIndex, ConvexShape<F>, Option<NodeIndex>, SiblingMapping)| {
-                let (node_id, shape, _, sibling_mapping) = node;
-                match self.nodes[*node_id] {
-                    Node::Internal(internal) => match shape.split(internal.plane) {
-                        // SplitResult::Front/Back should be unreachable because non-splitting planes should have been pruned before calling this function.
-                        SplitResult::Front(front) => {
-                            vec![(internal.front, front, Some(*node_id), sibling_mapping.clone())]
-                        }
-                        SplitResult::Back(back) => {
-                            vec![(internal.back, back, Some(*node_id), sibling_mapping.clone())]
-                        }
-                        SplitResult::Split(front, back) => {
-                            let plane_id = shape.last_cutting_plane_index();
-                            let mut front_sibling_mapping = sibling_mapping.clone();
-                            front_sibling_mapping.insert(plane_id, internal.back);
+    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>, SiblingMapping)> + '_ {
+        let start_node = (0, self.bounding_shape.clone(), HashMap::new());
+        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>, SiblingMapping)| {
+            let (node_id, shape, sibling_mapping) = node;
+            match self.nodes[*node_id] {
+                Node::Internal(internal) => match shape.split(internal.plane) {
+                    // SplitResult::Front/Back should generally not be reached because non-splitting planes should have been pruned before calling this function.
+                    SplitResult::Front(front) => {
+                        vec![(internal.front, front, sibling_mapping.clone())]
+                    }
+                    SplitResult::Back(back) => {
+                        vec![(internal.back, back, sibling_mapping.clone())]
+                    }
+                    SplitResult::Split(front, back) => {
+                        let plane_id = shape.last_cutting_plane_index();
+                        let mut front_sibling_mapping = sibling_mapping.clone();
+                        front_sibling_mapping.insert(plane_id, internal.back);
 
-                            let mut back_sibling_mapping = sibling_mapping.clone();
-                            back_sibling_mapping.insert(plane_id, internal.front);
+                        let mut back_sibling_mapping = sibling_mapping.clone();
+                        back_sibling_mapping.insert(plane_id, internal.front);
 
-                            vec![
-                                (internal.front, front, Some(*node_id), front_sibling_mapping),
-                                (internal.back, back, Some(*node_id), back_sibling_mapping),
-                            ]
-                        }
-                    },
-                    Node::Leaf(_) => vec![],
-                }
-            },
-        )
+                        vec![
+                            (internal.front, front, front_sibling_mapping),
+                            (internal.back, back, back_sibling_mapping),
+                        ]
+                    }
+                },
+                Node::Leaf(_) => vec![],
+            }
+        })
     }
 
     /// for pruning iteration; ParentUpdate is what needs to be done to the parent node to correctly connect the new tree
@@ -266,9 +263,9 @@ where
         let mut colinear_plane_count = 0;
 
         // collect all  polygons
-        for (node_id, shape, parent_id, sibling_mapping) in self
-            .iter_shapes_with_parent_and_sibling_mapping()
-            .filter(|(node_id, _shape, _parent_id, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
+        for (node_id, shape, sibling_mapping) in self
+            .iter_shapes_with_sibling_mapping()
+            .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
             for (plane_id, face_polygon) in shape.iter_face_polygons() {
                 let plane = *shape.plane(plane_id);
