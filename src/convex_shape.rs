@@ -252,21 +252,16 @@ where
 
     /// intersection of face-polygons of self and other, where the faces are specified by plane ids
     /// TODO: refactor into polygon struct?
-    pub fn intersect_face_polygons(
-        &self,
-        other: &ConvexShape<F>,
-        self_plane_id: PlaneIndex,
-        othe_plane_id: PlaneIndex,
-    ) -> Option<ConvexShape<F>> {
-        let mut self_polygon = self.get_face_polygon_from_plane_index(self_plane_id)?;
-        let other_polygon = other.get_face_polygon_from_plane_index(othe_plane_id)?;
+    pub fn intersect_shapes_on_plane(&self, other: &ConvexShape<F>, plane_id: PlaneIndex) -> Option<ConvexShape<F>> {
+        let mut self_polygon = self.get_face_polygon_from_plane_index(plane_id)?;
+        let other_polygon = other.get_face_polygon_from_plane_index(plane_id)?;
 
         // generate outwards facing planes for self_polygon:
         let other_outwards_facing_planes = other_polygon
             .planes
             .iter()
-            .filter(|(plane_id, _plane)| **plane_id != othe_plane_id)
-            .map(|(_plane_id, plane)| {
+            .filter(|(test_plane_id, _plane)| **test_plane_id != plane_id)
+            .map(|(_test_plane_id, plane)| {
                 if other_polygon.plane_normal_facing_out(plane) {
                     *plane
                 } else {

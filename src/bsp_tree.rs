@@ -321,7 +321,7 @@ where
 
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
-                            face_polygon.intersect_face_polygons(&sibling_outer_leaf_shape, plane_id, plane_id)
+                            face_polygon.intersect_shapes_on_plane(&sibling_outer_leaf_shape, plane_id)
                         {
                             if let Some(first_point) = cut_face.point_entries().first() {
                                 let mut points = BTreeSet::from_iter(cut_face.points());
@@ -348,7 +348,7 @@ where
                                 {
                                     // cut against other leaf shape and append resulting points to remove t shaped connections-
                                     if let Some(cut_cut_face) =
-                                        cut_face.intersect_face_polygons(&reprune_shape, plane_id, plane_id)
+                                        cut_face.intersect_shapes_on_plane(&reprune_shape, plane_id)
                                     {
                                         points.extend(cut_cut_face.points());
                                     }
@@ -363,7 +363,7 @@ where
                                     })
                                 {
                                     if let Some(cut_cut_face) =
-                                        cut_face.intersect_face_polygons(&reprune_shape, other_plane_id, other_plane_id)
+                                        cut_face.intersect_shapes_on_plane(&reprune_shape, other_plane_id)
                                     {
                                         points.extend(cut_cut_face.points());
                                     }
