@@ -82,40 +82,26 @@ fn main() {
         }
         println!("brush_bsptree finished!~~~");
 
-        let mut carved_bsptree = brush_bsptree.clone();
-        carved_bsptree.translate(0, 30, 0);
-
-        // === boolean operations
-        //carved_bsptree.negate();
-        //carved_bsptree.intersect(brush_bsptree.clone());
-
-        //let mut tree_3 = brush_bsptree.clone();
-        //tree_3.translate(15, 15, 0);
-        //carved_bsptree.union(tree_3.clone());
-
         let mut tree_3 = brush_bsptree.clone();
-        tree_3.translate(-15, -15, 0);
-        carved_bsptree.union(tree_3.clone()); // NOTE: union is problematic atm for polygon connectivity
+
+        tree_3.translate(-15, 15, 0);
+
+        let mut carved_bsptree = brush_bsptree.clone();
+        carved_bsptree.subtract(tree_3.clone()); // NOTE: union is problematic atm for polygon connectivity
 
         println!("carved_bsptree finished!~~~");
+        // ==============================
+        let mut union_bsptree = brush_bsptree.clone();
+        union_bsptree.union(tree_3.clone()); // NOTE: union is problematic atm for polygon connectivity
+
+        println!("union_bsptree finished!~~~");
         // ==============================
 
         dbg!(brush_bsptree.size());
         dbg!(carved_bsptree.size());
+        dbg!(union_bsptree.size());
 
-        // save to obj
-        println!("generate brush_mesh...");
-        //brush_bsptree.merge_suboptimal_nodes();
-        let mut brush_mesh = PolyMesh::from_bsp_tree(&brush_bsptree);
-        let _ = brush_mesh.save_to_obj("./meshes", "brush_mesh_unsimplified");
-        println!("brush_mesh_unsimplified saved!~~~");
-        println!("simplify brush_mesh...!");
-        let remove_count = brush_mesh.simplify();
-        dbg!(remove_count);
-        let _ = brush_mesh.save_to_obj("./meshes", "brush_mesh");
-        println!("brush_mesh saved!~~~");
-
-        println!("generate carved_mesh...");
+        println!("===================== generate carved_mesh... ===================== ");
         //carved_bsptree.merge_suboptimal_nodes();
         let mut carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
         println!("carved_mesh generated!");
@@ -126,5 +112,17 @@ fn main() {
         dbg!(remove_count);
         let _ = carved_mesh.save_to_obj("./meshes", "carved_mesh");
         println!("carved_mesh saved!~~~");
+
+        println!("=====================  generate union_mesh... ===================== ");
+        //union_bsptree.merge_suboptimal_nodes();
+        let mut union_mesh = PolyMesh::from_bsp_tree(&union_bsptree);
+        println!("union_mesh generated!");
+        let _ = union_mesh.save_to_obj("./meshes", "union_mesh_unsimplified");
+        println!("union_mesh_unsimplified saved!~~~");
+        println!("simplify union_mesh...!");
+        let remove_count = union_mesh.simplify();
+        dbg!(remove_count);
+        let _ = union_mesh.save_to_obj("./meshes", "union_mesh");
+        println!("union_mesh saved!~~~");
     }
 }
