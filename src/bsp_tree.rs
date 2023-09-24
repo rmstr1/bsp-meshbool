@@ -341,13 +341,14 @@ where
                                         break;
                                     }
                                 }
+
                                 if !colinear {
+                                    // cut against other leaf shape and append resulting points to remove t shaped connections-
                                     for (_id, reprune_shape) in sibling_outer_leaf_shapes
                                         .iter()
                                         .filter(|(id, _)| id != sibling_outer_leaf_id)
                                         .chain(sibling_inner_leaf_shapes.iter())
                                     {
-                                        // cut against other leaf shape and append resulting points to remove t shaped connections-
                                         if let Some(cut_cut_face) =
                                             cut_face.intersect_shapes_on_plane(&reprune_shape, plane_id)
                                         {

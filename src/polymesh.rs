@@ -115,14 +115,15 @@ where
         let mut holes_found = 0;
         let mut remove_count = 0;
 
-        let mut verts_queue: Vec<_> = self
+        // dont keep vert data in the queue because it might get updated during collapse.
+        let mut vert_ids_queue: Vec<_> = self
             .halfedge_mesh
             .verts
             .iter()
-            .map(|(vert_id, vert)| (vert_id, *vert))
+            .map(|(vert_id, _vert)| vert_id)
             .collect();
 
-        while let Some((vert_id, vert)) = verts_queue.pop() {
+        while let Some(vert_id) = vert_ids_queue.pop() {
             if !self.halfedge_mesh.verts.contains(vert_id) {
                 continue;
             }
@@ -144,6 +145,7 @@ where
                         //}
                     })
                 {
+                    let vert = *self.halfedge_mesh.get_vert(vert_id);
                     let collapse_halfedge_id = if let Some((hole_he_id, _he)) = self
                         .halfedge_mesh
                         .iter_vert_outgoing_halfedges(vert_id)
@@ -200,12 +202,9 @@ where
 
                                 if let Some(collapse_onto_vert_id) = collapse_res {
                                     // add collapse onto verts for second pass
-                                    verts_queue.push((
-                                        collapse_onto_vert_id,
-                                        *self.halfedge_mesh.get_vert(collapse_onto_vert_id),
-                                    ));
+                                    vert_ids_queue.push(collapse_onto_vert_id);
                                 } else {
-                                    println!("^^^^^collapse failed for vert {}", vert_id);
+                                    println!("^^^^^ collapse failed for vert {}", vert_id);
                                 }
 
                                 // remove vert and from aux structure
