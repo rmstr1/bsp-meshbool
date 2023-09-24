@@ -39,52 +39,54 @@ fn main() {
 
     // test boxes..
     {
-        let box_a_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(5, 5)
+        let box_a_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(50, 0)
             .plane_values()
             .copied()
             .collect();
-        let box_b_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(4, 10 + 2)
+        let box_b_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(40, 0)
             .plane_values()
             .copied()
             .collect();
 
-        let mut bsp_a = BspTree::<i128>::new(50);
+        let mut bsp_a = BspTree::<i128>::new(500);
         for split_plane in box_a_planes {
             bsp_a.cut(split_plane);
         }
 
-        let mut bsp_b = BspTree::<i128>::new(50);
+        let mut bsp_b = BspTree::<i128>::new(500);
         for split_plane in box_b_planes {
             bsp_b.cut(split_plane);
         }
 
-        bsp_a.union(bsp_b.clone());
+        let mut bsp_c = bsp_b.clone();
 
-        bsp_b.translate(0, 0, -12);
+        bsp_b.translate(0, -30, -60);
+        bsp_c.translate(0, 30, 60);
 
+        bsp_a.union(bsp_c);
         bsp_a.subtract(bsp_b);
 
         let mut a_mesh = PolyMesh::from_bsp_tree(&bsp_a);
-        let _ = a_mesh.save_to_obj("./meshes", "a_mesh_unsimplified");
+        let _ = a_mesh.save_to_obj("./meshes", "a_mesh_unsimplified", 1.0 / 100.0);
         let remove_count = a_mesh.simplify();
         dbg!(remove_count);
-        let _ = a_mesh.save_to_obj("./meshes", "a_mesh");
+        let _ = a_mesh.save_to_obj("./meshes", "a_mesh", 1.0 / 100.0);
     }
 
     {
-        let mut brush_bsptree = BspTree::<i128>::new(100);
-        let r = 40.0;
+        let mut brush_bsptree = BspTree::<i128>::new(1000);
+        let r = 400.0;
         for _ in 0..50 {
             let dir = random_direction(&mut rng);
             let p = dir * r;
-            let split_plane = Plane::from_n_and_r0_vec3(dir * 100.0, p);
+            let split_plane = Plane::from_n_and_r0_vec3(dir * 1000.0, p);
             brush_bsptree.cut(split_plane);
         }
         println!("brush_bsptree finished!~~~");
 
         let mut tree_3 = brush_bsptree.clone();
 
-        tree_3.translate(-15, 15, 0);
+        tree_3.translate(-150, 150, 0);
 
         let mut carved_bsptree = brush_bsptree.clone();
         carved_bsptree.subtract(tree_3.clone()); // NOTE: union is problematic atm for polygon connectivity
@@ -105,24 +107,24 @@ fn main() {
         //carved_bsptree.merge_suboptimal_nodes();
         let mut carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
         println!("carved_mesh generated!");
-        let _ = carved_mesh.save_to_obj("./meshes", "carved_mesh_unsimplified");
+        let _ = carved_mesh.save_to_obj("./meshes", "carved_mesh_unsimplified", 1.0 / 100.0);
         println!("carved_mesh_unsimplified saved!~~~");
         println!("simplify carved_mesh...!");
         let remove_count = carved_mesh.simplify();
         dbg!(remove_count);
-        let _ = carved_mesh.save_to_obj("./meshes", "carved_mesh");
+        let _ = carved_mesh.save_to_obj("./meshes", "carved_mesh", 1.0 / 100.0);
         println!("carved_mesh saved!~~~");
 
         println!("=====================  generate union_mesh... ===================== ");
         //union_bsptree.merge_suboptimal_nodes();
         let mut union_mesh = PolyMesh::from_bsp_tree(&union_bsptree);
         println!("union_mesh generated!");
-        let _ = union_mesh.save_to_obj("./meshes", "union_mesh_unsimplified");
+        let _ = union_mesh.save_to_obj("./meshes", "union_mesh_unsimplified", 1.0 / 100.0);
         println!("union_mesh_unsimplified saved!~~~");
         println!("simplify union_mesh...!");
         let remove_count = union_mesh.simplify();
         dbg!(remove_count);
-        let _ = union_mesh.save_to_obj("./meshes", "union_mesh");
+        let _ = union_mesh.save_to_obj("./meshes", "union_mesh", 1.0 / 100.0);
         println!("union_mesh saved!~~~");
     }
 }

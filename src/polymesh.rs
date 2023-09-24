@@ -228,14 +228,14 @@ where
         remove_count
     }
 
-    pub fn save_to_obj(&self, save_dir: &str, filename: &str) -> Result<()> {
+    pub fn save_to_obj(&self, save_dir: &str, filename: &str, unit_length: f64) -> Result<()> {
         println!("saving...");
         let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
             format!(
                 "v {:.15} {:.15} {:.15}",
-                pt.x.as_() / pt.w.as_(),
-                pt.y.as_() / pt.w.as_(),
-                pt.z.as_() / pt.w.as_()
+                (pt.x.as_() / pt.w.as_()) * unit_length,
+                (pt.y.as_() / pt.w.as_()) * unit_length,
+                (pt.z.as_() / pt.w.as_()) * unit_length
             )
         });
         println!("save finished!");
