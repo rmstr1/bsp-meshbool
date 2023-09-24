@@ -167,6 +167,17 @@ where
         })
     }
 
+    /// accumulate shapes and iterate over inner leaf nodes with shapes
+    pub fn iter_outer_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F>)> + '_ {
+        self.iter_shapes().filter(|(node_id, _shape)| {
+            if let Node::Leaf(false) = self.nodes[*node_id] {
+                true
+            } else {
+                false
+            }
+        })
+    }
+
     /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
     /// NOTE: expects non-splitting planes to be pruned before this function is called
     pub fn iter_shapes_with_parent_and_sibling_mapping(
@@ -487,12 +498,14 @@ where
             //} else {
             //    false
             //};
-            let mut pruned_tree = other.clone(); //.intersect_with_convex_shape(&leaf_shape);
-                                                 //if !is_inside {
-                                                 //    pruned_tree.set_is_inside_for_all_leafs(false);
-                                                 //}
 
-            if pruned_tree.nodes.len() >= 1 {
+            let mut pruned_tree = other.intersect_with_convex_shape(&leaf_shape);
+
+            //if !is_inside {
+            //    pruned_tree.set_is_inside_for_all_leafs(false);
+            //}
+
+            if !pruned_tree.nodes.is_empty() {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
                 self.nodes[leaf_id] = pruned_tree.nodes[0]; // insert the root at current leaf location
@@ -500,7 +513,7 @@ where
             }
         }
         //self.merge_suboptimal_leafs(); //NOTE: removed for now so we can extract the connectivity of the boundary polygons correctly. (by only cutting against the sibling node)
-        //self.collapse_non_cutting_nodes();
+        self.collapse_non_cutting_nodes();
     }
 
     /// negates is_inside for all leafs
@@ -524,11 +537,20 @@ where
     }
 
     /// !(!self & !other)
-    pub fn union(&mut self, mut other: BspTree<F>) {
-        self.negate();
-        other.negate();
-        self.intersect(other);
-        self.negate();
+    pub fn union(&mut self, other: BspTree<F>) {
+        assert![!other.nodes.is_empty()];
+        let outer_leafs: Vec<_> = self.iter_outer_leafs_with_shapes().collect(); // TODO: cached
+        for (leaf_id, leaf_shape) in outer_leafs {
+            let mut pruned_tree = other.intersect_with_convex_shape(&leaf_shape);
+            if !pruned_tree.nodes.is_empty() {
+                let base_index = self.nodes.len() - 1;
+                pruned_tree.increase_root_index(base_index);
+                self.nodes[leaf_id] = pruned_tree.nodes[0]; // insert the root at current leaf location
+                self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
+            }
+        }
+        //self.merge_suboptimal_leafs(); //NOTE: removed for now so we can extract the connectivity of the boundary polygons correctly. (by only cutting against the sibling node)
+        self.collapse_non_cutting_nodes();
     }
 
     /// self & !other
