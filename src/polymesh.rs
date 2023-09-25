@@ -42,13 +42,16 @@ where
 
         let verts: Vec<_> = points
             .into_iter()
-            .map(|pt| (pt, Vec3::new([pt.x.as_(), pt.y.as_(), pt.z.as_()]) / pt.w.as_()))
+            .map(|pt| (pt, Vec3::<f64>::new([pt.x.as_(), pt.y.as_(), pt.z.as_()]) / pt.w.as_()))
             .collect();
 
-        let face_center = verts.iter().fold(Vec3::new([0.0, 0.0, 0.0]), |acc, (_pt, v)| acc + *v) / verts.len() as f64;
+        let face_center = verts
+            .iter()
+            .fold(Vec3::<f64>::new([0.0, 0.0, 0.0]), |acc, (_pt, v)| acc + *v)
+            / verts.len() as f64;
         let v_zero = (verts[0].1 - face_center).normalize();
 
-        let face_normal_vec3 = Vec3::new([face.a.as_(), face.b.as_(), face.c.as_()]).normalize();
+        let face_normal_vec3 = Vec3::<f64>::new([face.a.as_(), face.b.as_(), face.c.as_()]).normalize();
         let angle_fn = move |v| v_zero.cross(v).dot(face_normal_vec3).atan2(v_zero.dot(v));
 
         let mut verts_and_angles: Vec<_> = verts
@@ -161,17 +164,18 @@ where
                     })
                 {
                     let vert = *self.halfedge_mesh.get_vert(vert_id);
-                    let collapse_halfedge_id = if let Some((hole_he_id, _he)) = self
-                        .halfedge_mesh
-                        .iter_vert_outgoing_halfedges(vert_id)
+                    let outgoing_halfedges: Vec<_> = self.halfedge_mesh.iter_vert_outgoing_halfedges(vert_id).collect();
+
+                    let collapse_halfedge_id = if let Some((hole_he_id, _he)) = outgoing_halfedges
+                        .iter()
                         .find(|(_hole_he_id, he)| he.face_id.is_none())
+                        .copied()
                     {
                         // if there is a hole simplify collapse along the hole halfedge
                         // if there are more holes you cant without posibly enlarging the other hole.
                         holes_found += 1;
-                        if self
-                            .halfedge_mesh
-                            .iter_vert_outgoing_halfedges(vert_id)
+                        if outgoing_halfedges
+                            .iter()
                             .filter(|(_hole_he_id, he)| he.face_id.is_none())
                             .count()
                             > 1
@@ -183,14 +187,58 @@ where
                         }
                     } else {
                         if second_face.is_none() {
-                            // if the vert simply lies on a face, jus take the verts outgoing halfedge
-                            Some(vert.outgoing_halfedge_id)
+                            let reflex_verts: Vec<_> = outgoing_halfedges
+                                .iter()
+                                .filter_map(|(b_id, b)| {
+                                    // TODO: find reflex vert without converting to f64?
+                                    let b_twin = self.halfedge_mesh.get_halfedge(b.twin_id);
+                                    let b_next = self.halfedge_mesh.get_halfedge(b.next_id);
+
+                                    let a_pt = self.halfedge_mesh.get_origin(b_twin.prev_id).data;
+                                    let b_pt = self.halfedge_mesh.get_vert(b_next.origin_id).data;
+                                    let c_pt = self.halfedge_mesh.get_origin(b_next.twin_id).data;
+
+                                    let a_vec =
+                                        Vec3::<f64>::new([a_pt.x.as_(), a_pt.y.as_(), a_pt.z.as_()]) / a_pt.w.as_();
+                                    let b_vec =
+                                        Vec3::<f64>::new([b_pt.x.as_(), b_pt.y.as_(), b_pt.z.as_()]) / b_pt.w.as_();
+                                    let c_vec =
+                                        Vec3::<f64>::new([c_pt.x.as_(), c_pt.y.as_(), c_pt.z.as_()]) / c_pt.w.as_();
+
+                                    let ab = b_vec - a_vec;
+                                    let bc = c_vec - b_vec;
+
+                                    let face_normal = Vec3::<f64>::new([
+                                        first_face.data.a.as_(),
+                                        first_face.data.b.as_(),
+                                        first_face.data.c.as_(),
+                                    ])
+                                    .normalize();
+
+                                    let angle = (ab).cross(bc).dot(face_normal).atan2(ab.dot(bc));
+
+                                    if angle < 0.0 {
+                                        Some(b_id)
+                                    } else {
+                                        None
+                                    }
+                                })
+                                .collect();
+                            dbg!(reflex_verts.len());
+
+                            if let Some(use_he_id) = reflex_verts.first() {
+                                // collapse onto reflex vertex (certex of concave angle)
+                                Some(Some(**use_he_id))
+                            } else {
+                                // no reflex vertex
+                                Some(vert.outgoing_halfedge_id)
+                            }
                         } else {
                             // if vert is between two planes; collapse along the plane border
-                            let (outgoing_halfedge_id, _) = self
-                                .halfedge_mesh
-                                .iter_vert_outgoing_halfedges(vert_id)
+                            let (outgoing_halfedge_id, _) = outgoing_halfedges
+                                .iter()
                                 .find(|(_, he)| he.face_id != self.halfedge_mesh.get_halfedge(he.twin_id).face_id)
+                                .copied()
                                 .unwrap();
                             Some(Some(outgoing_halfedge_id))
                         }
