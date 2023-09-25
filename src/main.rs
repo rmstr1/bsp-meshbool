@@ -58,6 +58,7 @@ fn main() {
             bsp_b.cut(split_plane);
         }
 
+        let mut bsp_b_2 = bsp_b.clone();
         let mut bsp_c = bsp_b.clone();
 
         bsp_b.translate(0, -30, -60);
@@ -85,11 +86,14 @@ fn main() {
         println!("brush_bsptree finished!~~~");
 
         let mut tree_3 = brush_bsptree.clone();
+        let mut tree_4 = brush_bsptree.clone();
 
         tree_3.translate(-250, 250, 0);
+        tree_4.translate(250, 250, 0);
 
         let mut carved_bsptree = brush_bsptree.clone();
         carved_bsptree.subtract(tree_3.clone()); // NOTE: union is problematic atm for polygon connectivity
+        carved_bsptree.subtract(tree_4.clone()); // NOTE: union is problematic atm for polygon connectivity
 
         println!("carved_bsptree finished!~~~");
         // ==============================
