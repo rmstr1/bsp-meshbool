@@ -86,7 +86,7 @@ fn main() {
 
         let mut tree_3 = brush_bsptree.clone();
 
-        tree_3.translate(-150, 150, 0);
+        tree_3.translate(-250, 250, 0);
 
         let mut carved_bsptree = brush_bsptree.clone();
         carved_bsptree.subtract(tree_3.clone()); // NOTE: union is problematic atm for polygon connectivity

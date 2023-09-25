@@ -2,9 +2,9 @@ use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
 use crate::point::Point;
 use gmath::vec3::Vec3;
-use halfedge::halfedge_mesh::{Face, HalfedgeMesh, InsertOrRef};
+use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
 use num_traits::{AsPrimitive, Euclid, PrimInt, Signed};
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Debug;
 use std::hash::Hash;
 use std::io::Result;
@@ -58,23 +58,39 @@ where
 
         verts_and_angles.sort_by(|(_, _, a_angle), (_, _, b_angle)| a_angle.partial_cmp(b_angle).unwrap());
 
-        let verts: Vec<_> = verts_and_angles
+        let mut verts: Vec<_> = verts_and_angles
             .into_iter()
             .map(|(pt, _, _)| {
                 if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
-                    InsertOrRef::Ref(*vert_id)
+                    *vert_id
                 } else {
-                    InsertOrRef::Insert(pt)
+                    let vert_id = self.halfedge_mesh.add_vertex(pt);
+                    self.vertex_reverse_mapping.insert(pt, vert_id);
+                    vert_id
                 }
             })
             .collect();
 
-        if let Ok((_face_id, inserted_verts)) = self.halfedge_mesh.add_face_unconnected(face, &verts, he_mapping) {
-            self.vertex_reverse_mapping
-                .extend(inserted_verts.into_iter().map(|(vert_id, vert)| (vert, vert_id)))
+        // make verts to tris
+        //let fan_center_id = verts.pop().unwrap();
+        //verts.push(verts[0]);
+        //let tris: Vec<_> = verts
+        //    .windows(2)
+        //    .into_iter()
+        //    .map(|window| {
+        //        let b = window[0];
+        //        let c = window[1];
+        //        [fan_center_id, b, c]
+        //    })
+        //    .collect();
+
+        //for tri in tris {
+        if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face, &verts, he_mapping) {
+            //...
         } else {
             println!("face with {} verts already exists.", verts.len());
         }
+        //}
     }
 
     pub fn from_bsp_tree(tree: &BspTree<F>) -> Self {
