@@ -490,7 +490,7 @@ where
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
-        //self.merge_suboptimal_leafs(); //NOTE: removed for now so we can extract the connectivity of the boundary polygons correctly. (by only cutting against the sibling node)
+        self.merge_suboptimal_leafs();
         self.collapse_non_cutting_nodes();
     }
 

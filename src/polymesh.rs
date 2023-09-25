@@ -72,25 +72,24 @@ where
             .collect();
 
         // make verts to tris
-        //let fan_center_id = verts.pop().unwrap();
-        //verts.push(verts[0]);
-        //let tris: Vec<_> = verts
-        //    .windows(2)
-        //    .into_iter()
-        //    .map(|window| {
-        //        let b = window[0];
-        //        let c = window[1];
-        //        [fan_center_id, b, c]
-        //    })
-        //    .collect();
+        let fan_center_id = verts.pop().unwrap();
+        let tris: Vec<_> = verts
+            .windows(2)
+            .into_iter()
+            .map(|window| {
+                let b = window[0];
+                let c = window[1];
+                [fan_center_id, b, c]
+            })
+            .collect();
 
-        //for tri in tris {
-        if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face, &verts, he_mapping) {
-            //...
-        } else {
-            println!("face with {} verts already exists.", verts.len());
+        for tri in tris {
+            if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face, &tri, he_mapping) {
+                //...
+            } else {
+                println!("face with {} verts already exists.", verts.len());
+            }
         }
-        //}
     }
 
     pub fn from_bsp_tree(tree: &BspTree<F>) -> Self {
