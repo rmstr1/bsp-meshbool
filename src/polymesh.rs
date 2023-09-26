@@ -224,19 +224,24 @@ where
                         let a_face_id = self.halfedge_mesh.fill_hole(a_connect_he_id, a_face_data);
                         let b_face_id = self.halfedge_mesh.fill_hole(b_connect_he_id, b_face_data);
 
-                        dbg!(self.halfedge_mesh.iter_face_inner_halfedges(a_face_id).count());
-                        dbg!(self.halfedge_mesh.iter_face_inner_halfedges(b_face_id).count());
-
                         // triangulate reinserted polygons polygons
-                        let a_face_normal =
-                            Vec3::<f64>::new([a_face_data.a.as_(), a_face_data.b.as_(), a_face_data.c.as_()])
-                                .normalize();
-                        self.triangle_star_shaped_polygon(a_connect_he_id, a_face_normal, t_vec);
+                        if self.halfedge_mesh.iter_halfedge_loop(a_connect_he_id).count() == 2 {
+                            self.halfedge_mesh.fuse_2_vertex_face(a_face_id);
+                        } else {
+                            let a_face_normal =
+                                Vec3::<f64>::new([a_face_data.a.as_(), a_face_data.b.as_(), a_face_data.c.as_()])
+                                    .normalize();
+                            self.triangle_star_shaped_polygon(a_connect_he_id, a_face_normal, t_vec);
+                        }
 
-                        let b_face_normal =
-                            Vec3::<f64>::new([b_face_data.a.as_(), b_face_data.b.as_(), b_face_data.c.as_()])
-                                .normalize();
-                        self.triangle_star_shaped_polygon(b_connect_he_id, b_face_normal, t_vec);
+                        if self.halfedge_mesh.iter_halfedge_loop(b_connect_he_id).count() == 2 {
+                            self.halfedge_mesh.fuse_2_vertex_face(b_face_id);
+                        } else {
+                            let b_face_normal =
+                                Vec3::<f64>::new([b_face_data.a.as_(), b_face_data.b.as_(), b_face_data.c.as_()])
+                                    .normalize();
+                            self.triangle_star_shaped_polygon(b_connect_he_id, b_face_normal, t_vec);
+                        }
 
                         //self.halfedge_mesh.collapse(a_he_id);
                     }
