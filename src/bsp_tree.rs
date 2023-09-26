@@ -263,7 +263,7 @@ where
         let mut colinear_faces_count = 0;
 
         // collect all  polygons
-        for (node_id, shape, sibling_mapping) in self
+        for (_node_id, shape, sibling_mapping) in self
             .iter_shapes_with_sibling_mapping()
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {

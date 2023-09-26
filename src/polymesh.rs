@@ -61,7 +61,7 @@ where
 
         verts_and_angles.sort_by(|(_, _, a_angle), (_, _, b_angle)| a_angle.partial_cmp(b_angle).unwrap());
 
-        let mut verts: Vec<_> = verts_and_angles
+        let verts: Vec<_> = verts_and_angles
             .into_iter()
             .map(|(pt, _, _)| {
                 if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
@@ -167,7 +167,14 @@ where
                         // all neighbouring faces of the vertex are in the same plane
                         let vert = *self.halfedge_mesh.get_vert(vert_id);
 
-                        let fill_face_id = self.halfedge_mesh.delete_vert_on_face(vert_id);
+                        let fill_face_data = self
+                            .halfedge_mesh
+                            .iter_vert_adjacent_faces(vert_id)
+                            .next()
+                            .unwrap()
+                            .1
+                            .data;
+                        let fill_face_id = self.halfedge_mesh.delete_vert(vert_id, Some(fill_face_data)).unwrap();
                         let fill_face = self.halfedge_mesh.get_face(fill_face_id);
 
                         // TODO: triangulate fill face
@@ -241,6 +248,8 @@ where
                         self.vertex_reverse_mapping.remove(&vert.data);
                     } else {
                         // all neighbouring faces of the vertex are in one of exactly two differen planes
+                        // TODO: rm vert and make hole; split hole; fill hole with old l and r face; triangulate star-shaped l and r faces; (here, t is never in a potential triangle i think)
+
                         let (collapse_he_id, _) = self
                             .halfedge_mesh
                             .iter_vert_outgoing_halfedges(vert_id)

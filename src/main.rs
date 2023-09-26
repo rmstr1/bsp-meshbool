@@ -58,7 +58,6 @@ fn main() {
             bsp_b.cut(split_plane);
         }
 
-        let mut bsp_b_2 = bsp_b.clone();
         let mut bsp_c = bsp_b.clone();
 
         bsp_b.translate(0, -30, -60);
