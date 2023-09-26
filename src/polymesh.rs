@@ -146,7 +146,7 @@ where
             }
             let ff = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next();
             if let Some((_fist_face_id, first_face)) = ff {
-                let mut second_face: Option<Face<Plane<F>>> = None;
+                //let mut second_face: Option<Face<Plane<F>>> = None;
                 if self
                     .halfedge_mesh
                     .iter_vert_adjacent_faces(vert_id)
@@ -169,7 +169,6 @@ where
                     let vert = *self.halfedge_mesh.get_vert(vert_id);
 
                     let fill_face_id = self.halfedge_mesh.delete_vert_on_face(vert_id);
-                    dbg!(fill_face_id);
                     let fill_face = self.halfedge_mesh.get_face(fill_face_id);
 
                     // TODO: triangulate fill face
@@ -201,13 +200,12 @@ where
                         let b_vec = Vec3::<f64>::new([b_pt.x.as_(), b_pt.y.as_(), b_pt.z.as_()]) / b_pt.w.as_();
                         let c_vec = Vec3::<f64>::new([c_pt.x.as_(), c_pt.y.as_(), c_pt.z.as_()]) / c_pt.w.as_();
 
-                        let ab = b_vec - a_vec;
+                        let ba = a_vec - b_vec;
                         let bc = c_vec - b_vec;
 
-                        let angle = (ab).cross(bc).dot(face_normal).atan2(ab.dot(bc));
+                        let angle = (bc).cross(ba).dot(face_normal).atan2(bc.dot(ba));
 
                         if angle >= 0.0 {
-                            dbg!(a_he.face_id);
                             self.halfedge_mesh.split_face(a_he_id, c_he_id);
                             a_he_id = c_he_id;
                         } else {
