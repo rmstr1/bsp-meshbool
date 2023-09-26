@@ -180,6 +180,8 @@ where
 
                     // triangulate star shaped polygon.
                     // TODO: circular buffer? cache vecs?
+                    let mut last_loop_cut_count = 0;
+                    let mut start_id = a_he_id;
                     loop {
                         let a_he = self.halfedge_mesh.get_halfedge(a_he_id);
                         let b_he_id = a_he.next_id;
@@ -207,9 +209,18 @@ where
 
                         if angle >= 0.0 {
                             self.halfedge_mesh.split_face(a_he_id, c_he_id);
+                            last_loop_cut_count += 1;
                             a_he_id = c_he_id;
                         } else {
                             a_he_id = b_he_id;
+                        }
+
+                        // prevent endless loop (happens if order of verts is clockwise for some reason)
+                        if a_he_id == start_id {
+                            if last_loop_cut_count == 0 {
+                                break;
+                            }
+                            last_loop_cut_count = 0;
                         }
                     }
 
