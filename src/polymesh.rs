@@ -180,8 +180,16 @@ where
 
                     // triangulate star shaped polygon.
                     // TODO: circular buffer? cache vecs?
+                    // TODO: this does not work actually; only connect x if vert is not inside triangle;
+                    // https://mgold.github.io/Triangulating-Star-Shaped-Polygon/
+                    // http://www.cs.uu.nl/research/techreps/repo/CS-1980/1980-03.pdf
+
+                    // point in kernel of polygo
+                    let t_vec =
+                        Vec3::<f64>::new([vert.data.x.as_(), vert.data.y.as_(), vert.data.z.as_()]) / vert.data.w.as_();
+
                     let mut last_loop_cut_count = 0;
-                    let mut start_id = a_he_id;
+                    let mut stopcheck_he_id = a_he_id;
                     loop {
                         let a_he = self.halfedge_mesh.get_halfedge(a_he_id);
                         let b_he_id = a_he.next_id;
@@ -207,17 +215,26 @@ where
 
                         let angle = (bc).cross(ba).dot(face_normal).atan2(bc.dot(ba));
 
-                        if angle >= 0.0 {
-                            self.halfedge_mesh.split_face(a_he_id, c_he_id);
-                            last_loop_cut_count += 1;
+                        // angle_t to check if the point is outside of the triangle;
+                        let ta = a_vec - t_vec;
+                        let tc = c_vec - t_vec;
+                        let angle_t = (ta).cross(tc).dot(face_normal).atan2(ta.dot(tc));
+
+                        if angle >= 0.0 && angle_t >= 0.0 {
+                            if let Some(((left_he_id, _), _)) = self.halfedge_mesh.split_face(a_he_id, c_he_id) {
+                                last_loop_cut_count += 1;
+                                stopcheck_he_id = left_he_id;
+                            }
                             a_he_id = c_he_id;
                         } else {
                             a_he_id = b_he_id;
                         }
 
                         // prevent endless loop (happens if order of verts is clockwise for some reason)
-                        if a_he_id == start_id {
+                        if a_he_id == stopcheck_he_id {
                             if last_loop_cut_count == 0 {
+                                println!("clockwise triangle detected during simplify");
+                                dbg!(stopcheck_he_id);
                                 break;
                             }
                             last_loop_cut_count = 0;
