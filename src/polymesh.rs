@@ -75,24 +75,24 @@ where
             .collect();
 
         // make verts to tris
-        let fan_center_id = verts.pop().unwrap();
-        let tris: Vec<_> = verts
-            .windows(2)
-            .into_iter()
-            .map(|window| {
-                let b = window[0];
-                let c = window[1];
-                [fan_center_id, b, c]
-            })
-            .collect();
+        //let fan_center_id = verts.pop().unwrap();
+        //let tris: Vec<_> = verts
+        //    .windows(2)
+        //    .into_iter()
+        //    .map(|window| {
+        //        let b = window[0];
+        //        let c = window[1];
+        //        [fan_center_id, b, c]
+        //    })
+        //    .collect();
 
-        for tri in tris {
-            if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face, &tri, he_mapping) {
-                //...
-            } else {
-                println!("face with {} verts already exists.", verts.len());
-            }
+        //for tri in tris {
+        if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face, &verts, he_mapping) {
+            //...
+        } else {
+            println!("face with {} verts already exists.", verts.len());
         }
+        //}
     }
 
     pub fn from_bsp_tree(tree: &BspTree<F>) -> Self {
@@ -130,7 +130,6 @@ where
         println!(">>>> BEFORE simplifying: holes near ---> {} <--- verts", n_holes_before);
 
         //let mut cant_collapse = BTreeSet::new();
-        let mut holes_found = 0;
         let mut remove_count = 0;
 
         // dont keep vert data in the queue because it might get updated during collapse.
@@ -163,129 +162,70 @@ where
                         //}
                     })
                 {
+                    //if second_face.is_some() {
+                    //    unimplemented!();
+                    //}
+
                     let vert = *self.halfedge_mesh.get_vert(vert_id);
-                    let outgoing_halfedges: Vec<_> = self.halfedge_mesh.iter_vert_outgoing_halfedges(vert_id).collect();
 
-                    let collapse_halfedge_id = if let Some((hole_he_id, _he)) = outgoing_halfedges
-                        .iter()
-                        .find(|(_hole_he_id, he)| he.face_id.is_none())
-                        .copied()
-                    {
-                        // if there is a hole simplify collapse along the hole halfedge
-                        // if there are more holes you cant without posibly enlarging the other hole.
-                        holes_found += 1;
-                        if outgoing_halfedges
-                            .iter()
-                            .filter(|(_hole_he_id, he)| he.face_id.is_none())
-                            .count()
-                            > 1
-                        {
-                            println!("two holes near vert {}", vert_id);
-                            None
+                    let fill_face_id = self.halfedge_mesh.delete_vert_on_face(vert_id);
+                    dbg!(fill_face_id);
+                    let fill_face = self.halfedge_mesh.get_face(fill_face_id);
+
+                    // TODO: triangulate fill face
+                    let mut a_he_id = fill_face.halfedge_id;
+
+                    let face_normal =
+                        Vec3::<f64>::new([fill_face.data.a.as_(), fill_face.data.b.as_(), fill_face.data.c.as_()])
+                            .normalize();
+
+                    // triangulate star shaped polygon.
+                    // TODO: circular buffer? cache vecs?
+                    loop {
+                        let a_he = self.halfedge_mesh.get_halfedge(a_he_id);
+                        let b_he_id = a_he.next_id;
+                        let b_he = self.halfedge_mesh.get_halfedge(b_he_id);
+                        let c_he_id = b_he.next_id;
+                        let c_he = self.halfedge_mesh.get_halfedge(c_he_id);
+
+                        if c_he.next_id == a_he_id {
+                            // remaining face is a triangle;
+                            break;
+                        }
+
+                        let a_pt = self.halfedge_mesh.get_vert(a_he.origin_id).data;
+                        let b_pt = self.halfedge_mesh.get_vert(b_he.origin_id).data;
+                        let c_pt = self.halfedge_mesh.get_vert(c_he.origin_id).data;
+
+                        let a_vec = Vec3::<f64>::new([a_pt.x.as_(), a_pt.y.as_(), a_pt.z.as_()]) / a_pt.w.as_();
+                        let b_vec = Vec3::<f64>::new([b_pt.x.as_(), b_pt.y.as_(), b_pt.z.as_()]) / b_pt.w.as_();
+                        let c_vec = Vec3::<f64>::new([c_pt.x.as_(), c_pt.y.as_(), c_pt.z.as_()]) / c_pt.w.as_();
+
+                        let ab = b_vec - a_vec;
+                        let bc = c_vec - b_vec;
+
+                        let angle = (ab).cross(bc).dot(face_normal).atan2(ab.dot(bc));
+
+                        if angle >= 0.0 {
+                            dbg!(a_he.face_id);
+                            self.halfedge_mesh.split_face(a_he_id, c_he_id);
+                            a_he_id = c_he_id;
                         } else {
-                            Some(Some(hole_he_id))
+                            a_he_id = b_he_id;
                         }
-                    } else {
-                        if second_face.is_none() {
-                            let reflex_verts: Vec<_> = outgoing_halfedges
-                                .iter()
-                                .filter_map(|(b_id, b)| {
-                                    // TODO: find reflex vert without converting to f64?
-                                    let b_twin = self.halfedge_mesh.get_halfedge(b.twin_id);
-                                    let b_next = self.halfedge_mesh.get_halfedge(b.next_id);
+                    }
 
-                                    let a_pt = self.halfedge_mesh.get_origin(b_twin.prev_id).data;
-                                    let b_pt = self.halfedge_mesh.get_vert(b_next.origin_id).data;
-                                    let c_pt = self.halfedge_mesh.get_origin(b_next.twin_id).data;
+                    // remove vert and from aux structure
+                    self.vertex_reverse_mapping.remove(&vert.data);
 
-                                    let a_vec =
-                                        Vec3::<f64>::new([a_pt.x.as_(), a_pt.y.as_(), a_pt.z.as_()]) / a_pt.w.as_();
-                                    let b_vec =
-                                        Vec3::<f64>::new([b_pt.x.as_(), b_pt.y.as_(), b_pt.z.as_()]) / b_pt.w.as_();
-                                    let c_vec =
-                                        Vec3::<f64>::new([c_pt.x.as_(), c_pt.y.as_(), c_pt.z.as_()]) / c_pt.w.as_();
+                    remove_count += 1;
 
-                                    let ab = b_vec - a_vec;
-                                    let bc = c_vec - b_vec;
-
-                                    let face_normal = Vec3::<f64>::new([
-                                        first_face.data.a.as_(),
-                                        first_face.data.b.as_(),
-                                        first_face.data.c.as_(),
-                                    ])
-                                    .normalize();
-
-                                    let angle = (ab).cross(bc).dot(face_normal).atan2(ab.dot(bc));
-
-                                    if angle < 0.0 {
-                                        Some(b_id)
-                                    } else {
-                                        None
-                                    }
-                                })
-                                .collect();
-                            dbg!(reflex_verts.len());
-
-                            if let Some(use_he_id) = reflex_verts.first() {
-                                // collapse onto reflex vertex (certex of concave angle)
-                                Some(Some(**use_he_id))
-                            } else {
-                                // no reflex vertex
-                                Some(vert.outgoing_halfedge_id)
-                            }
-                        } else {
-                            // if vert is between two planes; collapse along the plane border
-                            let (outgoing_halfedge_id, _) = outgoing_halfedges
-                                .iter()
-                                .find(|(_, he)| he.face_id != self.halfedge_mesh.get_halfedge(he.twin_id).face_id)
-                                .copied()
-                                .unwrap();
-                            Some(Some(outgoing_halfedge_id))
-                        }
-                    };
-
-                    if let Some(collapse_halfedge_id) = collapse_halfedge_id {
-                        {
-                            if let Some(collapse_halfedge_id) = collapse_halfedge_id {
-                                // ------------- dbg stuff ----------
-                                let outs_len = self.halfedge_mesh.iter_vert_outgoing_halfedges(vert_id).count();
-                                let real_outs_len = self
-                                    .halfedge_mesh
-                                    .halfedges
-                                    .iter()
-                                    .filter(|(_, he)| he.origin_id == vert_id)
-                                    .count();
-
-                                if outs_len != real_outs_len {
-                                    dbg!(outs_len, real_outs_len);
-                                }
-                                // -----------------
-
-                                let collapse_res = self.halfedge_mesh.collapse(collapse_halfedge_id);
-
-                                if let Some(collapse_onto_vert_id) = collapse_res {
-                                    // add collapse onto verts for second pass
-                                    vert_ids_queue.push(collapse_onto_vert_id);
-                                } else {
-                                    println!("^^^^^ collapse failed for vert {}", vert_id);
-                                }
-
-                                // remove vert and from aux structure
-                                self.vertex_reverse_mapping.remove(&vert.data);
-
-                                remove_count += 1;
-
-                                if remove_count >= 1000 {
-                                    break;
-                                }
-                            }
-                        }
+                    if remove_count >= 1000 {
+                        break;
                     }
                 }
             }
         }
-
-        println!(">>>> HOLES found during simplify: ---> {} <--- verts", holes_found);
 
         remove_count
     }
