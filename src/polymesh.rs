@@ -163,9 +163,12 @@ where
                             }
                     })
                 {
+                    let vert = *self.halfedge_mesh.get_vert(vert_id);
+                    let t_vec =
+                        Vec3::<f64>::new([vert.data.x.as_(), vert.data.y.as_(), vert.data.z.as_()]) / vert.data.w.as_();
+
                     if second_face.is_none() {
                         // all neighbouring faces of the vertex are in the same plane
-                        let vert = *self.halfedge_mesh.get_vert(vert_id);
 
                         let fill_face_data = self
                             .halfedge_mesh
@@ -178,71 +181,12 @@ where
                         let fill_face = self.halfedge_mesh.get_face(fill_face_id);
 
                         // TODO: triangulate fill face
-                        let mut a_he_id = fill_face.halfedge_id;
-
                         let face_normal =
                             Vec3::<f64>::new([fill_face.data.a.as_(), fill_face.data.b.as_(), fill_face.data.c.as_()])
                                 .normalize();
 
                         // removed vert is in in kernel of polygon
-                        let t_vec = Vec3::<f64>::new([vert.data.x.as_(), vert.data.y.as_(), vert.data.z.as_()])
-                            / vert.data.w.as_();
-
-                        let mut last_loop_cut_count = 0;
-                        let mut stopcheck_he_id = a_he_id;
-                        // triangulate star shaped polygon.
-                        // TODO: circular buffer? cache vecs?
-                        // http://www.cs.uu.nl/research/techreps/repo/CS-1980/1980-03.pdf
-                        loop {
-                            let a_he = self.halfedge_mesh.get_halfedge(a_he_id);
-                            let b_he_id = a_he.next_id;
-                            let b_he = self.halfedge_mesh.get_halfedge(b_he_id);
-                            let c_he_id = b_he.next_id;
-                            let c_he = self.halfedge_mesh.get_halfedge(c_he_id);
-
-                            if c_he.next_id == a_he_id {
-                                // remaining face is a triangle;
-                                break;
-                            }
-
-                            let a_pt = self.halfedge_mesh.get_vert(a_he.origin_id).data;
-                            let b_pt = self.halfedge_mesh.get_vert(b_he.origin_id).data;
-                            let c_pt = self.halfedge_mesh.get_vert(c_he.origin_id).data;
-
-                            let a_vec = Vec3::<f64>::new([a_pt.x.as_(), a_pt.y.as_(), a_pt.z.as_()]) / a_pt.w.as_();
-                            let b_vec = Vec3::<f64>::new([b_pt.x.as_(), b_pt.y.as_(), b_pt.z.as_()]) / b_pt.w.as_();
-                            let c_vec = Vec3::<f64>::new([c_pt.x.as_(), c_pt.y.as_(), c_pt.z.as_()]) / c_pt.w.as_();
-
-                            let ba = a_vec - b_vec;
-                            let bc = c_vec - b_vec;
-
-                            let angle = (bc).cross(ba).dot(face_normal).atan2(bc.dot(ba));
-
-                            // angle_t to check if the point is outside of the triangle;
-                            let ta = a_vec - t_vec;
-                            let tc = c_vec - t_vec;
-                            let angle_t = (ta).cross(tc).dot(face_normal).atan2(ta.dot(tc));
-
-                            if angle >= 0.0 && angle_t >= 0.0 {
-                                if let Some(((left_he_id, _), _)) = self.halfedge_mesh.split_face(a_he_id, c_he_id) {
-                                    last_loop_cut_count += 1;
-                                    stopcheck_he_id = left_he_id;
-                                }
-                                a_he_id = c_he_id;
-                            } else {
-                                a_he_id = b_he_id;
-                            }
-
-                            // prevent endless loop (happens if order of verts is clockwise for some reason)
-                            if a_he_id == stopcheck_he_id {
-                                if last_loop_cut_count == 0 {
-                                    println!("clockwise triangle detected during simplify");
-                                    dbg!(stopcheck_he_id);
-                                    break;
-                                }
-                                last_loop_cut_count = 0;
-                            }
-                        }
+                        self.triangle_star_shaped_polygon(fill_face.halfedge_id, face_normal, t_vec);
 
                         // remove vert and from aux structure
                         self.vertex_reverse_mapping.remove(&vert.data);
@@ -250,17 +194,51 @@ where
                         // all neighbouring faces of the vertex are in one of exactly two differen planes
                         // TODO: rm vert and make hole; split hole; fill hole with old l and r face; triangulate star-shaped l and r faces; (here, t is never in a potential triangle i think)
 
-                        let (collapse_he_id, _) = self
+                        let border_hes: Vec<_> = self
                             .halfedge_mesh
                             .iter_vert_outgoing_halfedges(vert_id)
-                            .find(|(_, he)| {
+                            .filter(|(_, he)| {
                                 let twin = self.halfedge_mesh.get_halfedge(he.twin_id);
                                 let face_a = self.halfedge_mesh.get_face(he.face_id.unwrap());
                                 let face_b = self.halfedge_mesh.get_face(twin.face_id.unwrap());
                                 face_a.data != face_b.data
                             })
-                            .unwrap();
-                        self.halfedge_mesh.collapse(collapse_he_id);
+                            .collect();
+
+                        assert!(border_hes.len() == 2);
+
+                        let (_, a_he) = border_hes[0];
+                        let (_, b_he) = border_hes[1];
+
+                        let a_face_data = self.halfedge_mesh.get_face(a_he.face_id.unwrap()).data;
+                        let b_face_data = self.halfedge_mesh.get_face(b_he.face_id.unwrap()).data;
+
+                        let a_connect_he_id = a_he.next_id;
+                        let b_connect_he_id = b_he.next_id;
+
+                        // remove vertex, split resulting hole where vertes was connected between the two planes; fill holes with saved face data.
+                        self.halfedge_mesh.delete_vert(vert_id, None);
+
+                        let _ = self.halfedge_mesh.split_hole(a_connect_he_id, b_connect_he_id);
+
+                        let a_face_id = self.halfedge_mesh.fill_hole(a_connect_he_id, a_face_data);
+                        let b_face_id = self.halfedge_mesh.fill_hole(b_connect_he_id, b_face_data);
+
+                        dbg!(self.halfedge_mesh.iter_face_inner_halfedges(a_face_id).count());
+                        dbg!(self.halfedge_mesh.iter_face_inner_halfedges(b_face_id).count());
+
+                        // triangulate reinserted polygons polygons
+                        let a_face_normal =
+                            Vec3::<f64>::new([a_face_data.a.as_(), a_face_data.b.as_(), a_face_data.c.as_()])
+                                .normalize();
+                        self.triangle_star_shaped_polygon(a_connect_he_id, a_face_normal, t_vec);
+
+                        let b_face_normal =
+                            Vec3::<f64>::new([b_face_data.a.as_(), b_face_data.b.as_(), b_face_data.c.as_()])
+                                .normalize();
+                        self.triangle_star_shaped_polygon(b_connect_he_id, b_face_normal, t_vec);
+
+                        //self.halfedge_mesh.collapse(a_he_id);
                     }
 
                     remove_count += 1;
@@ -269,6 +247,64 @@ where
         }
 
         remove_count
+    }
+
+    fn triangle_star_shaped_polygon(&mut self, mut a_he_id: usize, face_normal: Vec3<f64>, t_vec: Vec3<f64>) {
+        let mut last_loop_cut_count = 0;
+        let mut stopcheck_he_id = a_he_id;
+        // triangulate star shaped polygon.
+        // TODO: circular buffer? cache vecs?
+        // http://www.cs.uu.nl/research/techreps/repo/CS-1980/1980-03.pdf
+        loop {
+            let a_he = self.halfedge_mesh.get_halfedge(a_he_id);
+            let b_he_id = a_he.next_id;
+            let b_he = self.halfedge_mesh.get_halfedge(b_he_id);
+            let c_he_id = b_he.next_id;
+            let c_he = self.halfedge_mesh.get_halfedge(c_he_id);
+
+            if c_he.next_id == a_he_id {
+                // remaining face is a triangle;
+                break;
+            }
+
+            let a_pt = self.halfedge_mesh.get_vert(a_he.origin_id).data;
+            let b_pt = self.halfedge_mesh.get_vert(b_he.origin_id).data;
+            let c_pt = self.halfedge_mesh.get_vert(c_he.origin_id).data;
+
+            let a_vec = Vec3::<f64>::new([a_pt.x.as_(), a_pt.y.as_(), a_pt.z.as_()]) / a_pt.w.as_();
+            let b_vec = Vec3::<f64>::new([b_pt.x.as_(), b_pt.y.as_(), b_pt.z.as_()]) / b_pt.w.as_();
+            let c_vec = Vec3::<f64>::new([c_pt.x.as_(), c_pt.y.as_(), c_pt.z.as_()]) / c_pt.w.as_();
+
+            let ba = a_vec - b_vec;
+            let bc = c_vec - b_vec;
+
+            let angle = (bc).cross(ba).dot(face_normal).atan2(bc.dot(ba));
+
+            // angle_t to check if the point is outside of the triangle;
+            let ta = a_vec - t_vec;
+            let tc = c_vec - t_vec;
+            let angle_t = (ta).cross(tc).dot(face_normal).atan2(ta.dot(tc));
+
+            if angle >= 0.0 && angle_t >= 0.0 {
+                if let Some(((_, right_he_id), _)) = self.halfedge_mesh.split_face(a_he_id, c_he_id) {
+                    last_loop_cut_count += 1;
+                    stopcheck_he_id = right_he_id;
+                }
+                a_he_id = c_he_id;
+            } else {
+                a_he_id = b_he_id;
+            }
+
+            // prevent endless loop (happens if order of verts is clockwise for some reason)
+            if a_he_id == stopcheck_he_id {
+                if last_loop_cut_count == 0 {
+                    println!("clockwise triangle detected during simplify");
+                    dbg!(stopcheck_he_id);
+                    break;
+                }
+                last_loop_cut_count = 0;
+            }
+        }
     }
 
     pub fn save_to_obj(&self, save_dir: &str, filename: &str, unit_length: f64) -> Result<()> {
