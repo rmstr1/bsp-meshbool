@@ -3,7 +3,7 @@ use crate::plane::Plane;
 use crate::point::Point;
 use crate::tree_traversal::TreeDepthFirstIter;
 use num_traits::{AsPrimitive, Euclid, PrimInt, Signed};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::fmt::Debug;
 use std::hash::Hash;
 
@@ -441,7 +441,6 @@ where
     pub fn boundary_polygons(&self) -> Vec<BoundaryPolygon<F>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
         let mut boundary_polygons = Vec::<BoundaryPolygon<F>>::new();
-        let mut colinear_faces_count = 0;
 
         // collect all  polygons
         for (_node_id, shape, sibling_mapping) in self
@@ -471,8 +470,8 @@ where
 
                     let sibling_id = sibling_mapping[&plane_id];
 
-                    let sibling_outer_leaf_shapes: Vec<_> = self
-                        .iter_subtree_outer_leafs(sibling_id)
+                    let (sibling_inner_leaf_shapes, sibling_outer_leaf_shapes): (Vec<_>, Vec<_>) = self
+                        .iter_subtree_leafs(sibling_id)
                         .filter_map(|index| {
                             let shape = leaf_shapes_cache.get(&index)?;
                             if shape.contains_plane_id(plane_id) {
@@ -481,19 +480,7 @@ where
                                 None
                             }
                         })
-                        .collect();
-
-                    let sibling_inner_leaf_shapes: Vec<_> = self
-                        .iter_subtree_inner_leafs(sibling_id)
-                        .filter_map(|index| {
-                            let shape = leaf_shapes_cache.get(&index)?;
-                            if shape.contains_plane_id(plane_id) {
-                                Some((index, shape))
-                            } else {
-                                None
-                            }
-                        })
-                        .collect();
+                        .partition(|(index, _shape)| self.nodes[*index].is_leaf_inside());
 
                     // cut polygons against outer sibling shapes.
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
