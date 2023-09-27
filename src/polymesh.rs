@@ -176,13 +176,16 @@ where
                         let fill_face_id = self.halfedge_mesh.delete_vert(vert_id, Some(fill_face_data)).unwrap();
                         let fill_face = self.halfedge_mesh.get_face(fill_face_id);
 
-                        // TODO: triangulate fill face
                         let face_normal =
                             Vec3::<f64>::new([fill_face.data.a.as_(), fill_face.data.b.as_(), fill_face.data.c.as_()])
                                 .normalize();
 
-                        // removed vert is in in kernel of polygon
-                        self.triangulate_star_shaped_polygon(fill_face.halfedge_id, face_normal, t_vec);
+                        // triangulate fill face
+                        if self.halfedge_mesh.iter_halfedge_loop(fill_face.halfedge_id).count() == 2 {
+                            self.halfedge_mesh.fuse_2_vertex_face(fill_face_id);
+                        } else {
+                            self.triangulate_star_shaped_polygon(fill_face.halfedge_id, face_normal, t_vec);
+                        }
 
                         // remove vert and from aux structure
                         self.vertex_reverse_mapping.remove(&vert.data);
