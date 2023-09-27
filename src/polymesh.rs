@@ -90,7 +90,7 @@ where
             if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face, &tri, he_mapping) {
                 //...
             } else {
-                println!("WARNING: failed to add face.");
+                println!("failed to add face.");
             }
         }
     }
@@ -101,7 +101,6 @@ where
 
         let boundary_polygons = tree.boundary_polygons();
 
-        println!("add_faces");
         for face in boundary_polygons {
             polymesh.add_face(face.plane, face.points, &mut he_mapping);
         }
@@ -111,13 +110,11 @@ where
         //let collapse_count = polymesh.simplify();
         //dbg!(collapse_count);
 
-        println!("polymesh finished!");
         polymesh
     }
 
     pub fn simplify(&mut self) -> usize {
-        // count holes
-        let n_holes_before = self
+        let holes_count = self
             .halfedge_mesh
             .verts
             .iter()
@@ -127,10 +124,8 @@ where
                     .any(|(_, he)| he.face_id.is_none())
             })
             .count();
-        println!(">>>> BEFORE simplifying: holes near ---> {} <--- verts", n_holes_before);
 
-        //let mut cant_collapse = BTreeSet::new();
-        let mut remove_count = 0;
+        assert!(holes_count == 0);
 
         // dont keep vert data in the queue because it might get updated during collapse.
         let mut vert_ids_queue: Vec<_> = self
@@ -140,6 +135,7 @@ where
             .map(|(vert_id, _vert)| vert_id)
             .collect();
 
+        let mut remove_count = 0;
         while let Some(vert_id) = vert_ids_queue.pop() {
             if !self.halfedge_mesh.verts.contains(vert_id) {
                 continue;
@@ -186,13 +182,12 @@ where
                                 .normalize();
 
                         // removed vert is in in kernel of polygon
-                        self.triangle_star_shaped_polygon(fill_face.halfedge_id, face_normal, t_vec);
+                        self.triangulate_star_shaped_polygon(fill_face.halfedge_id, face_normal, t_vec);
 
                         // remove vert and from aux structure
                         self.vertex_reverse_mapping.remove(&vert.data);
                     } else {
                         // all neighbouring faces of the vertex are in one of exactly two differen planes
-                        // TODO: rm vert and make hole; split hole; fill hole with old l and r face; triangulate star-shaped l and r faces; (here, t is never in a potential triangle i think)
 
                         let border_hes: Vec<_> = self
                             .halfedge_mesh
@@ -224,14 +219,14 @@ where
                         let a_face_id = self.halfedge_mesh.fill_hole(a_connect_he_id, a_face_data);
                         let b_face_id = self.halfedge_mesh.fill_hole(b_connect_he_id, b_face_data);
 
-                        // triangulate reinserted polygons polygons
+                        // triangulate polygon on each side
                         if self.halfedge_mesh.iter_halfedge_loop(a_connect_he_id).count() == 2 {
                             self.halfedge_mesh.fuse_2_vertex_face(a_face_id);
                         } else {
                             let a_face_normal =
                                 Vec3::<f64>::new([a_face_data.a.as_(), a_face_data.b.as_(), a_face_data.c.as_()])
                                     .normalize();
-                            self.triangle_star_shaped_polygon(a_connect_he_id, a_face_normal, t_vec);
+                            self.triangulate_star_shaped_polygon(a_connect_he_id, a_face_normal, t_vec);
                         }
 
                         if self.halfedge_mesh.iter_halfedge_loop(b_connect_he_id).count() == 2 {
@@ -240,7 +235,7 @@ where
                             let b_face_normal =
                                 Vec3::<f64>::new([b_face_data.a.as_(), b_face_data.b.as_(), b_face_data.c.as_()])
                                     .normalize();
-                            self.triangle_star_shaped_polygon(b_connect_he_id, b_face_normal, t_vec);
+                            self.triangulate_star_shaped_polygon(b_connect_he_id, b_face_normal, t_vec);
                         }
                     }
 
@@ -253,7 +248,12 @@ where
     }
 
     /// http://www.cs.uu.nl/research/techreps/repo/CS-1980/1980-03.pdf
-    fn triangle_star_shaped_polygon(&mut self, mut a_he_id: usize, face_normal: Vec3<f64>, t_vec: Vec3<f64>) {
+    /// a_he_id: id of a inner halfedge of the polygon
+    /// face_normal: face normal of the polygon
+    /// t_vec: a point in the kernel of the star shaped polygon
+    ///
+    /// TODO: dont convert to f64 points; use exact arithmetic to test concavity of edges etc.
+    fn triangulate_star_shaped_polygon(&mut self, mut a_he_id: usize, face_normal: Vec3<f64>, t_vec: Vec3<f64>) {
         let mut last_loop_cut_count = 0;
         let mut stopcheck_he_id = a_he_id;
         loop {
@@ -299,8 +299,7 @@ where
             // prevent endless loop (happens if order of verts is clockwise for some reason)
             if a_he_id == stopcheck_he_id {
                 if last_loop_cut_count == 0 {
-                    println!("clockwise triangle detected during simplify");
-                    dbg!(stopcheck_he_id);
+                    println!("clockwise triangle detected during triangulate_star_shaped_polygon.");
                     break;
                 }
                 last_loop_cut_count = 0;
@@ -309,7 +308,6 @@ where
     }
 
     pub fn save_to_obj(&self, save_dir: &str, filename: &str, unit_length: f64) -> Result<()> {
-        println!("saving...");
         let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
             format!(
                 "v {:.15} {:.15} {:.15}",
@@ -318,7 +316,6 @@ where
                 (pt.z.as_() / pt.w.as_()) * unit_length
             )
         });
-        println!("save finished!");
         res
     }
 }
