@@ -61,7 +61,7 @@ where
 
         verts_and_angles.sort_by(|(_, _, a_angle), (_, _, b_angle)| a_angle.partial_cmp(b_angle).unwrap());
 
-        let verts: Vec<_> = verts_and_angles
+        let mut verts: Vec<_> = verts_and_angles
             .into_iter()
             .map(|(pt, _, _)| {
                 if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
@@ -75,34 +75,34 @@ where
             .collect();
 
         // make verts to tris
-        //let fan_center_id = verts.pop().unwrap();
-        //let tris: Vec<_> = verts
-        //    .windows(2)
-        //    .into_iter()
-        //    .map(|window| {
-        //        let b = window[0];
-        //        let c = window[1];
-        //        [fan_center_id, b, c]
-        //    })
-        //    .collect();
+        let fan_center_id = verts.pop().unwrap();
+        let tris: Vec<_> = verts
+            .windows(2)
+            .into_iter()
+            .map(|window| {
+                let b = window[0];
+                let c = window[1];
+                [fan_center_id, b, c]
+            })
+            .collect();
 
-        //for tri in tris {
-        if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face, &verts, he_mapping) {
-            //...
-        } else {
-            println!("face with {} verts already exists.", verts.len());
+        for tri in tris {
+            if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face, &tri, he_mapping) {
+                //...
+            } else {
+                println!("WARNING: failed to add face.");
+            }
         }
-        //}
     }
 
     pub fn from_bsp_tree(tree: &BspTree<F>) -> Self {
         let mut polymesh = Self::new();
         let mut he_mapping = HashMap::new();
 
-        let outer_faces = tree.outer_faces();
+        let boundary_polygons = tree.boundary_polygons();
 
         println!("add_faces");
-        for face in outer_faces {
+        for face in boundary_polygons {
             polymesh.add_face(face.plane, face.points, &mut he_mapping);
         }
 
@@ -242,8 +242,6 @@ where
                                     .normalize();
                             self.triangle_star_shaped_polygon(b_connect_he_id, b_face_normal, t_vec);
                         }
-
-                        //self.halfedge_mesh.collapse(a_he_id);
                     }
 
                     remove_count += 1;
@@ -254,12 +252,10 @@ where
         remove_count
     }
 
+    /// http://www.cs.uu.nl/research/techreps/repo/CS-1980/1980-03.pdf
     fn triangle_star_shaped_polygon(&mut self, mut a_he_id: usize, face_normal: Vec3<f64>, t_vec: Vec3<f64>) {
         let mut last_loop_cut_count = 0;
         let mut stopcheck_he_id = a_he_id;
-        // triangulate star shaped polygon.
-        // TODO: circular buffer? cache vecs?
-        // http://www.cs.uu.nl/research/techreps/repo/CS-1980/1980-03.pdf
         loop {
             let a_he = self.halfedge_mesh.get_halfedge(a_he_id);
             let b_he_id = a_he.next_id;

@@ -75,7 +75,7 @@ pub enum ParentUpdate {
     Replace(NodeIndex),
 }
 
-pub struct OuterFace<F> {
+pub struct BoundaryPolygon<F> {
     pub plane: Plane<F>,
     pub points: BTreeSet<Point<F>>,
 }
@@ -257,137 +257,6 @@ where
         })
     }
 
-    pub fn outer_faces(&self) -> Vec<OuterFace<F>> {
-        let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
-        let mut outer_faces = Vec::<OuterFace<F>>::new();
-        let mut colinear_faces_count = 0;
-
-        // collect all  polygons
-        for (_node_id, shape, sibling_mapping) in self
-            .iter_shapes_with_sibling_mapping()
-            .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
-        {
-            for (plane_id, face_polygon) in shape.iter_face_polygons() {
-                let plane = *shape.plane(plane_id);
-                let outwards_facing_plane = if shape.plane_normal_facing_out(&plane) {
-                    plane
-                } else {
-                    plane.inverse()
-                };
-
-                if plane_id < self.bounding_shape().n_planes() {
-                    // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                    dbg!("hi~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~");
-                    outer_faces.push(OuterFace {
-                        plane: outwards_facing_plane,
-                        points: BTreeSet::from_iter(face_polygon.points()),
-                    });
-                } else {
-                    let other_plane_ids: Vec<_> = face_polygon
-                        .plane_ids()
-                        .filter(|id| **id != plane_id)
-                        .copied()
-                        .collect();
-                    // cut polygons against outer sibling shapes.
-                    // get all outer leafs in the sibling tree that are on the outside, but contain the plane of the current shape
-                    // xxxx| outer polygon
-                    // xxxx| |   outside leaf from sibling tree
-                    // xxxx| v
-                    //------------ <-- inner polygon
-                    //xxx shape xxx
-                    let sibling_id = sibling_mapping[&plane_id];
-                    let sibling_outer_leaf_shapes: Vec<_> = self
-                        .iter_subtree_outer_leafs(sibling_id)
-                        .filter_map(|index| {
-                            let shape = leaf_shapes_cache.get(&index)?;
-                            if shape.contains_plane_id(plane_id) {
-                                Some((index, shape))
-                            } else {
-                                None
-                            }
-                        })
-                        .collect();
-
-                    let sibling_inner_leaf_shapes: Vec<_> = self
-                        .iter_subtree_inner_leafs(sibling_id)
-                        .filter_map(|index| {
-                            let shape = leaf_shapes_cache.get(&index)?;
-                            if shape.contains_plane_id(plane_id) {
-                                Some((index, shape))
-                            } else {
-                                None
-                            }
-                        })
-                        .collect();
-
-                    for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
-                        if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_plane(&sibling_outer_leaf_shape, plane_id)
-                        {
-                            if let Some(first_point) = cut_face.point_entries().first() {
-                                let mut points = BTreeSet::from_iter(cut_face.points());
-
-                                // remove colinear shapes
-                                let mut colinear = false;
-                                for test_plane_id in first_point
-                                    .1
-                                    .into_iter()
-                                    .filter(|test_plane_id| *test_plane_id != plane_id)
-                                {
-                                    let test_plane = cut_face.plane(test_plane_id);
-                                    if points.iter().all(|point| point.classify(test_plane) == F::zero()) {
-                                        colinear_faces_count += 1;
-                                        colinear = true;
-                                        break;
-                                    }
-                                }
-
-                                if !colinear {
-                                    // cut against other leaf shape and append resulting points to remove t shaped connections-
-                                    for (_id, reprune_shape) in sibling_outer_leaf_shapes
-                                        .iter()
-                                        .filter(|(id, _)| id != sibling_outer_leaf_id)
-                                        .chain(sibling_inner_leaf_shapes.iter())
-                                    {
-                                        if let Some(cut_cut_face) =
-                                            cut_face.intersect_shapes_on_plane(&reprune_shape, plane_id)
-                                        {
-                                            points.extend(cut_cut_face.points());
-                                        }
-                                    }
-
-                                    for (_id, other_plane_id, reprune_shape) in
-                                        other_plane_ids.iter().flat_map(|other_plane_id| {
-                                            let sibling_id = sibling_mapping[other_plane_id];
-                                            self.iter_subtree_leafs(sibling_id).filter_map(|node_id| {
-                                                Some((node_id, *other_plane_id, leaf_shapes_cache.get(&node_id)?))
-                                            })
-                                        })
-                                    {
-                                        if let Some(cut_cut_face) =
-                                            cut_face.intersect_shapes_on_plane(&reprune_shape, other_plane_id)
-                                        {
-                                            points.extend(cut_cut_face.points());
-                                        }
-                                    }
-
-                                    outer_faces.push(OuterFace {
-                                        plane: outwards_facing_plane,
-                                        points,
-                                    });
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        dbg!(colinear_faces_count);
-        println!("outer faces finished ~~~");
-        outer_faces
-    }
-
     /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
     fn merge_suboptimal_leafs(&mut self) {
         loop {
@@ -567,4 +436,123 @@ where
     }
 
     // TODO: rotate, scale, shear etc
+
+    //
+    pub fn boundary_polygons(&self) -> Vec<BoundaryPolygon<F>> {
+        let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
+        let mut boundary_polygons = Vec::<BoundaryPolygon<F>>::new();
+        let mut colinear_faces_count = 0;
+
+        // collect all  polygons
+        for (_node_id, shape, sibling_mapping) in self
+            .iter_shapes_with_sibling_mapping()
+            .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
+        {
+            for (plane_id, face_polygon) in shape.iter_face_polygons() {
+                let plane = *shape.plane(plane_id);
+                let outwards_facing_plane = if shape.plane_normal_facing_out(&plane) {
+                    plane
+                } else {
+                    plane.inverse()
+                };
+
+                if plane_id < self.bounding_shape().n_planes() {
+                    // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
+                    boundary_polygons.push(BoundaryPolygon {
+                        plane: outwards_facing_plane,
+                        points: BTreeSet::from_iter(face_polygon.points()),
+                    });
+                } else {
+                    let other_plane_ids: Vec<_> = face_polygon
+                        .plane_ids()
+                        .filter(|id| **id != plane_id)
+                        .copied()
+                        .collect();
+
+                    let sibling_id = sibling_mapping[&plane_id];
+
+                    let sibling_outer_leaf_shapes: Vec<_> = self
+                        .iter_subtree_outer_leafs(sibling_id)
+                        .filter_map(|index| {
+                            let shape = leaf_shapes_cache.get(&index)?;
+                            if shape.contains_plane_id(plane_id) {
+                                Some((index, shape))
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+
+                    let sibling_inner_leaf_shapes: Vec<_> = self
+                        .iter_subtree_inner_leafs(sibling_id)
+                        .filter_map(|index| {
+                            let shape = leaf_shapes_cache.get(&index)?;
+                            if shape.contains_plane_id(plane_id) {
+                                Some((index, shape))
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+
+                    // cut polygons against outer sibling shapes.
+                    for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
+                        if let Some(cut_face) =
+                            face_polygon.intersect_shapes_on_plane(&sibling_outer_leaf_shape, plane_id)
+                        {
+                            if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
+                                let mut points = BTreeSet::from_iter(cut_face.points());
+
+                                let colinear = point_planes
+                                    .into_iter()
+                                    .filter(|test_plane_id| *test_plane_id != plane_id)
+                                    .any(|test_plane_id| {
+                                        let test_plane = cut_face.plane(test_plane_id);
+                                        points.iter().all(|point| point.classify(test_plane) == F::zero())
+                                    });
+
+                                // ignore degenerate (colinear) faces
+                                // cut against other leaf shape and append resulting points to remove t-shaped connections and generate a manifold mesh.
+                                if !colinear {
+                                    for (_id, reprune_shape) in sibling_outer_leaf_shapes
+                                        .iter()
+                                        .filter(|(id, _)| id != sibling_outer_leaf_id)
+                                        .chain(sibling_inner_leaf_shapes.iter())
+                                    {
+                                        if let Some(cut_cut_face) =
+                                            cut_face.intersect_shapes_on_plane(&reprune_shape, plane_id)
+                                        {
+                                            points.extend(cut_cut_face.points());
+                                        }
+                                    }
+
+                                    for (_id, other_plane_id, reprune_shape) in
+                                        other_plane_ids.iter().flat_map(|other_plane_id| {
+                                            let sibling_id = sibling_mapping[other_plane_id];
+                                            self.iter_subtree_leafs(sibling_id).filter_map(|node_id| {
+                                                Some((node_id, *other_plane_id, leaf_shapes_cache.get(&node_id)?))
+                                            })
+                                        })
+                                    {
+                                        if let Some(cut_cut_face) =
+                                            cut_face.intersect_shapes_on_plane(&reprune_shape, other_plane_id)
+                                        {
+                                            points.extend(cut_cut_face.points());
+                                        }
+                                    }
+
+                                    boundary_polygons.push(BoundaryPolygon {
+                                        plane: outwards_facing_plane,
+                                        points,
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        boundary_polygons
+    }
 }
