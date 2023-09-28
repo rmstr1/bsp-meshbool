@@ -7,6 +7,7 @@ use std::ops::Mul;
 /// planese are stored with integer coefficients with x * e1 + y *e2 + z * e3 + w = 0
 /// where (x, y, z) is some vector normal to the plane
 /// w = (x*x0, y*y0, z*z0) for some point (x0, y0, z0) on the plane
+/// TODO: does this correspond to the coefficients in in 4d pga?
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Plane<F> {
     pub x: F, // e4e3e2
@@ -109,9 +110,9 @@ where
         let f = self;
         let l = x.wedge(&y);
         Plane {
-            x: l.vy * f.z - l.vz * f.y,                 // e4e3e2
-            y: l.vx * f.z - l.vz * f.x,                 // e4e3e1
-            z: l.vx * f.y - l.vy * f.x,                 // e4e1e2
+            x: (l.vy * f.z - l.vz * f.y - l.mx * f.w),  // e4e3e2
+            y: (l.vx * f.z - l.vz * f.x - l.my * f.w),  // e4e1e3
+            z: (l.vx * f.y - l.vy * f.x - l.mz * f.w),  // e4e1e2
             w: -(l.mx * f.x + l.my * f.y + l.mz * f.z), // e3e2e1
         }
     }

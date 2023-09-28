@@ -184,7 +184,13 @@ where
                         if self.halfedge_mesh.iter_halfedge_loop(fill_face.halfedge_id).count() == 2 {
                             self.halfedge_mesh.fuse_2_vertex_face(fill_face_id);
                         } else {
-                            self.triangulate_star_shaped_polygon(fill_face.halfedge_id, face_normal, t_vec);
+                            self.triangulate_star_shaped_polygon(
+                                fill_face.halfedge_id,
+                                face_normal,
+                                t_vec,
+                                fill_face.data,
+                                vert.data,
+                            );
                         }
 
                         // remove vert and from aux structure
@@ -229,7 +235,13 @@ where
                             let a_face_normal =
                                 Vec3::<f64>::new([a_face_data.x.as_(), a_face_data.y.as_(), a_face_data.z.as_()])
                                     .normalize();
-                            self.triangulate_star_shaped_polygon(a_connect_he_id, a_face_normal, t_vec);
+                            self.triangulate_star_shaped_polygon(
+                                a_connect_he_id,
+                                a_face_normal,
+                                t_vec,
+                                a_face_data,
+                                vert.data,
+                            );
                         }
 
                         if self.halfedge_mesh.iter_halfedge_loop(b_connect_he_id).count() == 2 {
@@ -238,7 +250,13 @@ where
                             let b_face_normal =
                                 Vec3::<f64>::new([b_face_data.x.as_(), b_face_data.y.as_(), b_face_data.z.as_()])
                                     .normalize();
-                            self.triangulate_star_shaped_polygon(b_connect_he_id, b_face_normal, t_vec);
+                            self.triangulate_star_shaped_polygon(
+                                b_connect_he_id,
+                                b_face_normal,
+                                t_vec,
+                                b_face_data,
+                                vert.data,
+                            );
                         }
                     }
 
@@ -256,7 +274,14 @@ where
     /// t_vec: a point in the kernel of the star shaped polygon
     ///
     /// TODO: dont convert to f64 points; use exact arithmetic to test concavity of edges etc.
-    fn triangulate_star_shaped_polygon(&mut self, mut a_he_id: usize, face_normal: Vec3<f64>, t_vec: Vec3<f64>) {
+    fn triangulate_star_shaped_polygon(
+        &mut self,
+        mut a_he_id: usize,
+        face_normal: Vec3<f64>,
+        t_vec: Vec3<f64>,
+        face_plane: Plane<F>,
+        t_pt: Point<F>,
+    ) {
         let mut last_loop_cut_count = 0;
         let mut stopcheck_he_id = a_he_id;
         loop {
@@ -283,6 +308,18 @@ where
             let bc = c_vec - b_vec;
 
             let angle = (bc).cross(ba).dot(face_normal).atan2(bc.dot(ba));
+
+            // -- new
+            {
+                let test_plane = face_plane.perpendicular_plane_containing_points(&a_pt, &c_pt);
+                //println!(
+                //    "{}, {}",
+                //    angle,
+                //    ((angle > 0.0) == (b_pt.classify(&test_plane) > F::zero()))
+                //);
+            }
+
+            //
 
             // angle_t to check if the point is outside of the triangle;
             let ta = a_vec - t_vec;

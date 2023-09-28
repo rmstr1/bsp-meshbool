@@ -74,9 +74,9 @@ where
     pub fn wedge(&self, q: &Point<F>) -> Line<F> {
         let p = self;
         Line {
-            mx: p.y * q.z - p.z * q.y,    // e2e3
+            mx: (p.y * q.z - p.z * q.y),  // e2e3
             my: -(p.x * q.z - p.z * q.x), // e3e1
-            mz: p.x * q.y - p.y * q.x,    // e1e2
+            mz: (p.x * q.y - p.y * q.x),  // e1e2
             vx: p.w * q.x - p.x * q.w,    // e4e1
             vy: p.w * q.y - p.y * q.w,    // e4e2
             vz: p.w * q.z - p.z * q.w,    // e4e3
@@ -92,4 +92,19 @@ pub struct Line<F> {
     pub vx: F,
     pub vy: F,
     pub vz: F,
+}
+
+impl<F> Line<F>
+where
+    F: PrimInt + Signed,
+{
+    pub fn wedge(&self, p: &Point<F>) -> Plane<F> {
+        let l = self;
+        Plane {
+            x: (l.vy * p.z - l.vz * p.y + self.mx * p.w), // e4e2e3
+            y: (l.vz * p.x - l.vx * p.z + self.my * p.w), // e4e3e1
+            z: (l.vx * p.y - l.vy * p.x + self.mz * p.w), // e4e1e2
+            w: -(l.mx * p.x + l.my * p.y + l.mz * p.z),   // e3e2e1
+        }
+    }
 }

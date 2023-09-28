@@ -37,6 +37,24 @@ pub fn random_direction(rng: &mut ThreadRng) -> Vec3<f64> {
 fn main() {
     let mut rng = thread_rng();
 
+    // sets clif
+    {
+        let p_1 = point::Point::new(0, 0, 0, 1);
+        let p_2 = point::Point::new(0, 1, 0, 1);
+        let p_3 = point::Point::new(0, 0, 1, 2);
+        let l = p_1.wedge(&p_2);
+        dbg!(l);
+        dbg!(p_2.wedge(&p_1));
+        let f = l.wedge(&p_3);
+        dbg!(f);
+
+        let f2 = Plane::from_n_and_r0((1, 1, 1), (1, 0, 0));
+        dbg!(f2);
+
+        let fperp = f.perpendicular_plane_containing_points(&p_1, &p_2);
+        dbg!(fperp);
+    }
+
     // test boxes..
     {
         let box_a_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(50, 0)
