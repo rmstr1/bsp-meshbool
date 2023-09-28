@@ -51,7 +51,7 @@ where
             / verts.len() as f64;
         let v_zero = (verts[0].1 - face_center).normalize();
 
-        let face_normal_vec3 = Vec3::<f64>::new([face.a.as_(), face.b.as_(), face.c.as_()]).normalize();
+        let face_normal_vec3 = Vec3::<f64>::new([face.x.as_(), face.y.as_(), face.z.as_()]).normalize();
         let angle_fn = move |v| v_zero.cross(v).dot(face_normal_vec3).atan2(v_zero.dot(v));
 
         let mut verts_and_angles: Vec<_> = verts
@@ -177,7 +177,7 @@ where
                         let fill_face = self.halfedge_mesh.get_face(fill_face_id);
 
                         let face_normal =
-                            Vec3::<f64>::new([fill_face.data.a.as_(), fill_face.data.b.as_(), fill_face.data.c.as_()])
+                            Vec3::<f64>::new([fill_face.data.x.as_(), fill_face.data.y.as_(), fill_face.data.z.as_()])
                                 .normalize();
 
                         // triangulate fill face
@@ -227,7 +227,7 @@ where
                             self.halfedge_mesh.fuse_2_vertex_face(a_face_id);
                         } else {
                             let a_face_normal =
-                                Vec3::<f64>::new([a_face_data.a.as_(), a_face_data.b.as_(), a_face_data.c.as_()])
+                                Vec3::<f64>::new([a_face_data.x.as_(), a_face_data.y.as_(), a_face_data.z.as_()])
                                     .normalize();
                             self.triangulate_star_shaped_polygon(a_connect_he_id, a_face_normal, t_vec);
                         }
@@ -236,7 +236,7 @@ where
                             self.halfedge_mesh.fuse_2_vertex_face(b_face_id);
                         } else {
                             let b_face_normal =
-                                Vec3::<f64>::new([b_face_data.a.as_(), b_face_data.b.as_(), b_face_data.c.as_()])
+                                Vec3::<f64>::new([b_face_data.x.as_(), b_face_data.y.as_(), b_face_data.z.as_()])
                                     .normalize();
                             self.triangulate_star_shaped_polygon(b_connect_he_id, b_face_normal, t_vec);
                         }

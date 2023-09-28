@@ -58,7 +58,7 @@ where
     }
 
     pub fn dot_plane(&self, plane: &Plane<F>) -> F {
-        self.x * plane.a + self.y * plane.b + self.z * plane.c + self.w * plane.d
+        self.x * plane.x + self.y * plane.y + self.z * plane.z + self.w * plane.w
     }
 
     /// classify self with respect to the plane:
@@ -69,4 +69,27 @@ where
     pub fn classify(&self, plane: &Plane<F>) -> F {
         self.dot_plane(plane).signum() * self.w.signum()
     }
+
+    // returns [e2e3, e1e3, e1e2, e4e1, e4e2, e4e3]
+    pub fn wedge(&self, q: &Point<F>) -> Line<F> {
+        let p = self;
+        Line {
+            mx: p.y * q.z - p.z * q.y,    // e2e3
+            my: -(p.x * q.z - p.z * q.x), // e3e1
+            mz: p.x * q.y - p.y * q.x,    // e1e2
+            vx: p.w * q.x - p.x * q.w,    // e4e1
+            vy: p.w * q.y - p.y * q.w,    // e4e2
+            vz: p.w * q.z - p.z * q.w,    // e4e3
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct Line<F> {
+    pub mx: F,
+    pub my: F,
+    pub mz: F,
+    pub vx: F,
+    pub vy: F,
+    pub vz: F,
 }
