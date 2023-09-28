@@ -39,9 +39,10 @@ fn main() {
 
     // sets clif
     {
-        let p_1 = point::Point::new(0, 0, 0, 1);
+        let p_1 = point::Point::new(1, 0, 0, 1);
+        let p_1_n = point::Point::new(-1, 0, 0, 1);
         let p_2 = point::Point::new(0, 1, 0, 1);
-        let p_3 = point::Point::new(0, 0, 1, 2);
+        let p_3 = point::Point::new(0, 0, 1, 1);
         let l = p_1.wedge(&p_2);
         dbg!(l);
         dbg!(p_2.wedge(&p_1));
@@ -52,6 +53,9 @@ fn main() {
         dbg!(f2);
 
         let fperp = f.perpendicular_plane_containing_points(&p_1, &p_2);
+        dbg!(fperp);
+
+        let fperp2 = f.perpendicular_plane_containing_points(&p_2, &p_1_n);
         dbg!(fperp);
     }
 
