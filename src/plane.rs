@@ -110,8 +110,8 @@ where
         let f = self;
         let l = x.wedge(&y);
         Plane {
-            x: (l.vz * f.y - l.vy * f.z + l.mx * f.w),  // e4e3e2
-            y: (l.vz * f.x - l.vx * f.z + l.my * f.w),  // e4e1e3
+            x: (l.vz * f.y - l.vy * f.z + l.mx * f.w),  // e4e2e3
+            y: (l.vx * f.z - l.vz * f.x + l.my * f.w),  // e4e3e1
             z: (l.vy * f.x - l.vx * f.y + l.mz * f.w),  // e4e1e2
             w: -(l.mx * f.x + l.my * f.y + l.mz * f.z), // e3e2e1
         }

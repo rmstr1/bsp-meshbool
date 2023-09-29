@@ -312,11 +312,11 @@ where
             // -- new
             {
                 let test_plane = face_plane.perpendicular_plane_containing_points(&a_pt, &c_pt);
-                println!(
-                    "{}, {}",
-                    angle,
-                    ((angle > 0.0) == (b_pt.classify(&test_plane) > F::zero()))
-                );
+                //println!(
+                //    "{}, {}",
+                //    angle,
+                //    ((angle > 0.0) == (b_pt.classify(&test_plane) > F::zero()))
+                //);
             }
 
             //

@@ -39,24 +39,35 @@ fn main() {
 
     // sets clif
     {
-        let p_1 = point::Point::new(1, 0, 0, 1);
-        let p_1_n = point::Point::new(-1, 0, 0, 1);
-        let p_2 = point::Point::new(0, 1, 0, 1);
-        let p_3 = point::Point::new(0, 0, 1, 1);
-        let l = p_1.wedge(&p_2);
+        let px = point::Point::new(1, 0, 0, 1);
+        let px_n = point::Point::new(-1, 0, 0, 1);
+        let py = point::Point::new(0, 1, 0, 1);
+        let py_n = point::Point::new(0, -1, 0, 1);
+        let pz = point::Point::new(0, 0, 1, 1);
+        let pz_n = point::Point::new(0, 0, -1, 1);
+        let l = px.wedge(&py);
         dbg!(l);
-        dbg!(p_2.wedge(&p_1));
-        let f = l.wedge(&p_3);
+        dbg!(py.wedge(&px));
+        let f = l.wedge(&pz);
         dbg!(f);
 
-        let f2 = Plane::from_n_and_r0((1, 1, 1), (1, 0, 0));
-        dbg!(f2);
+        let fx = Plane::from_n_and_r0((1, 0, 0), (0, 0, 0));
+        dbg!(fx.perpendicular_plane_containing_points(&pz, &py));
+        dbg!(fx.perpendicular_plane_containing_points(&py, &pz_n));
+        dbg!(fx.perpendicular_plane_containing_points(&pz_n, &py_n));
+        dbg!(fx.perpendicular_plane_containing_points(&py_n, &pz));
 
-        let fperp = f.perpendicular_plane_containing_points(&p_1, &p_2);
-        dbg!(fperp);
+        let fy = Plane::from_n_and_r0((0, 1, 0), (0, 0, 0));
+        dbg!(fy.perpendicular_plane_containing_points(&px, &pz));
+        dbg!(fy.perpendicular_plane_containing_points(&pz, &px_n));
+        dbg!(fy.perpendicular_plane_containing_points(&px_n, &pz_n));
+        dbg!(fy.perpendicular_plane_containing_points(&pz_n, &px));
 
-        let fperp2 = f.perpendicular_plane_containing_points(&p_2, &p_1_n);
-        dbg!(fperp);
+        let fz = Plane::from_n_and_r0((0, 0, 1), (0, 0, 0));
+        dbg!(fz.perpendicular_plane_containing_points(&px, &py));
+        dbg!(fz.perpendicular_plane_containing_points(&py, &px_n));
+        dbg!(fz.perpendicular_plane_containing_points(&px_n, &py_n));
+        dbg!(fz.perpendicular_plane_containing_points(&py_n, &px));
     }
 
     // test boxes..
