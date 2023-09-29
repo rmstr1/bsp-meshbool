@@ -21,6 +21,7 @@ use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
 use crate::polymesh::PolyMesh;
 use gmath::vec3::Vec3;
+use gmath::vec4::ProjVec4;
 use rand::prelude::*;
 
 /// generate random Vec3 uniformly distributed on teh surface of the unit sphere
@@ -41,21 +42,20 @@ fn main() {
     {
         let px = point::Point::new(1, 0, 0, 1);
         let px_n = point::Point::new(-1, 0, 0, 1);
-        let py = point::Point::new(0, 2, 0, 1);
-        let py_n = point::Point::new(0, -2, 0, 1);
-        let pz = point::Point::new(0, 0, 3, 1);
-        let pz_n = point::Point::new(0, 0, -3, 1);
-        dbg!(px.wedge(&py).wedge(&pz));
-        dbg!(Plane::from_n_and_r0((6, 3, 2), (1, 0, 0)));
+        let py = point::Point::new(0, 1, 0, 1);
+        let py_n = point::Point::new(0, -1, 0, 1);
+        let pz = point::Point::new(0, 0, 1, 1);
+        let pz_n = point::Point::new(0, 0, -1, 1);
+        /*dbg!(px.wedge(&py).wedge(&pz));
+        dbg!(Plane::from_n_and_r0((1, 1, 1), (1, 0, 0)));
         dbg!(px_n.wedge(&py_n).wedge(&pz_n));
-        dbg!(Plane::from_n_and_r0((-6, -3, -2), (-1, 0, 0)));
+        dbg!(Plane::from_n_and_r0((-1, -1, -1), (-1, 0, 0)));
         dbg!(px.wedge(&py_n).wedge(&pz_n));
-        dbg!(Plane::from_n_and_r0((6, -3, -2), (1, 0, 0)));
+        dbg!(Plane::from_n_and_r0((1, -1, -1), (1, 0, 0)));
         dbg!(px.wedge(&py).wedge(&pz_n));
-        dbg!(Plane::from_n_and_r0((6, 3, -2), (1, 0, 0)));
+        dbg!(Plane::from_n_and_r0((1, 1, -1), (1, 0, 0)));*/
 
-        /*
-        let fx = Plane::from_n_and_r0((1, 0, 0), (0, 0, 0));
+        /*let fx = Plane::from_n_and_r0((1, 0, 0), (0, 0, 0));
         dbg!(fx.perpendicular_plane_containing_points(&pz, &py));
         dbg!(fx.perpendicular_plane_containing_points(&py, &pz_n));
         dbg!(fx.perpendicular_plane_containing_points(&pz_n, &py_n));
@@ -71,8 +71,7 @@ fn main() {
         dbg!(fz.perpendicular_plane_containing_points(&px, &py));
         dbg!(fz.perpendicular_plane_containing_points(&py, &px_n));
         dbg!(fz.perpendicular_plane_containing_points(&px_n, &py_n));
-        dbg!(fz.perpendicular_plane_containing_points(&py_n, &px));
-        */
+        dbg!(fz.perpendicular_plane_containing_points(&py_n, &px));*/
     }
 
     // test boxes..
@@ -86,12 +85,12 @@ fn main() {
             .copied()
             .collect();
 
-        let mut bsp_a = BspTree::<i128>::new(500);
+        let mut bsp_a = BspTree::<i128>::new(1000);
         for split_plane in box_a_planes {
             bsp_a.cut(split_plane);
         }
 
-        let mut bsp_b = BspTree::<i128>::new(500);
+        let mut bsp_b = BspTree::<i128>::new(1000);
         for split_plane in box_b_planes {
             bsp_b.cut(split_plane);
         }
@@ -167,5 +166,45 @@ fn main() {
         dbg!(remove_count);
         let _ = union_mesh.save_to_obj("./meshes", "union_mesh", 1.0 / 100.0);
         println!("union_mesh saved!~~~");
+    }
+
+    // test hole punching..
+    {
+        println!("===================== generate square_mesh... ===================== ");
+        let mut square_bsp_tree = BspTree::<i128>::new(1000);
+        let box_a_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(100, 0)
+            .plane_values()
+            .copied()
+            .collect();
+        for split_plane in box_a_planes {
+            square_bsp_tree.cut(split_plane);
+        }
+
+        let mut brush_bsptree = BspTree::<i128>::new(1000);
+
+        let dir_z = Vec3::new([0.0, 0.0, 1.0]);
+        brush_bsptree.cut(Plane::from_n_and_r0_vec3(dir_z * 1000.0, dir_z * 350.0));
+        brush_bsptree.cut(Plane::from_n_and_r0_vec3(dir_z * -1000.0, dir_z * -350.0));
+
+        let n_planes = 20;
+        let r = 20.0;
+        for index in 0..n_planes {
+            let phi = std::f64::consts::TAU * (index as f64 / n_planes as f64);
+            let x = phi.cos();
+            let y = phi.sin();
+            let dir = Vec3::new([x, y, 0.0]);
+            let p = dir * r;
+            let split_plane = Plane::from_n_and_r0_vec3(dir * 1000.0, p);
+            brush_bsptree.cut(split_plane);
+        }
+
+        brush_bsptree.translate(0, 0, -25);
+
+        square_bsp_tree.subtract(brush_bsptree.clone());
+
+        let mut square_mesh = PolyMesh::from_bsp_tree(&square_bsp_tree);
+        square_mesh.simplify();
+        let _ = square_mesh.save_to_obj("./meshes", "square_mesh", 1.0 / 100.0);
+        println!("square_mesh saved!~~~");
     }
 }

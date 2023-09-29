@@ -313,21 +313,24 @@ where
             let tc = c_vec - t_vec;
             let angle_t = (ta).cross(tc).dot(face_normal).atan2(ta.dot(tc));
 
-            // -- new
+            let can_triangulate_angle = angle >= 0.0 && angle_t >= 0.0;
 
-            //let test_plane = face_plane.perpendicular_plane_containing_points(&a_pt, &c_pt);
+            // -- new
+            //let test_plane = face_plane.perpendicular_plane_containing_points(&a_pt, &c_pt); // TODO: fix this plane!!!!
             let test_plane = Point::new(F::zero(), F::zero(), F::zero(), F::one())
                 .wedge(&a_pt)
                 .wedge(&c_pt);
-            println!(
-                "{}, {}, {}",
-                (b_pt.classify(&test_plane) == F::zero()),
-                (b_pt.classify(&test_plane) > F::zero()),
-                (angle > 0.0),
-            );
+            let b_classify = b_pt.classify(&test_plane);
+            let t_classify = t_pt.classify(&test_plane);
+            let can_triangulate = b_classify == F::zero() || t_classify != F::zero() && b_classify != t_classify; // invariant wrt plane orientation, except if t_classify is 0.
+                                                                                                                  // TODO: fix endles loops due to t_classify == 0?
 
-            let can_triangulate = angle >= 0.0 && angle_t >= 0.0;
-            //let can_triangulate = b_pt.classify(&test_plane) >= F::zero() && t_pt.classify(&test_plane) < F::zero();
+            //if can_triangulate_angle != can_triangulate {
+            //    println!(
+            //        "angle and plane test disagree; angle: {}, can_triangulate: {}, b_classify: {:?}, t_classify: {:?}",
+            //        angle, can_triangulate, b_classify, t_classify
+            //    );
+            //}
 
             if can_triangulate {
                 if let Some(((_, right_he_id), _)) = self.halfedge_mesh.split_face(a_he_id, c_he_id) {
@@ -342,7 +345,7 @@ where
             // prevent endless loop (happens if order of verts is clockwise for some reason)
             if a_he_id == stopcheck_he_id {
                 if last_loop_cut_count == 0 {
-                    println!("clockwise triangle detected during triangulate_star_shaped_polygon.");
+                    println!("endless loop detected; caused by zero-width or reverse order triangle.");
                     break;
                 }
                 last_loop_cut_count = 0;
