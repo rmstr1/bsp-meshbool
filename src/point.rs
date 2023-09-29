@@ -101,10 +101,10 @@ where
     pub fn wedge(&self, p: &Point<F>) -> Plane<F> {
         let l = self;
         Plane {
-            x: (l.vy * p.z - l.vz * p.y + self.mx * p.w),  // e4e2e3
-            y: -(l.vz * p.x - l.vx * p.z + self.my * p.w), // e4e3e1
-            z: (l.vx * p.y - l.vy * p.x + self.mz * p.w),  // e4e1e2
-            w: -(l.mx * p.x + l.my * p.y + l.mz * p.z),    // e3e2e1
+            x: (l.vy * p.z - l.vz * p.y + self.mx * p.w), // e4e2e3
+            y: (l.vz * p.x - l.vx * p.z + self.my * p.w), // e4e3e1
+            z: (l.vx * p.y - l.vy * p.x + self.mz * p.w), // e4e1e2
+            w: -(l.mx * p.x + l.my * p.y + l.mz * p.z),   // e3e2e1
         }
     }
 }

@@ -306,27 +306,30 @@ where
 
             let ba = a_vec - b_vec;
             let bc = c_vec - b_vec;
-
             let angle = (bc).cross(ba).dot(face_normal).atan2(bc.dot(ba));
-
-            // -- new
-            {
-                let test_plane = face_plane.perpendicular_plane_containing_points(&a_pt, &c_pt);
-                //println!(
-                //    "{}, {}",
-                //    angle,
-                //    ((angle > 0.0) == (b_pt.classify(&test_plane) > F::zero()))
-                //);
-            }
-
-            //
 
             // angle_t to check if the point is outside of the triangle;
             let ta = a_vec - t_vec;
             let tc = c_vec - t_vec;
             let angle_t = (ta).cross(tc).dot(face_normal).atan2(ta.dot(tc));
 
-            if angle >= 0.0 && angle_t >= 0.0 {
+            // -- new
+
+            //let test_plane = face_plane.perpendicular_plane_containing_points(&a_pt, &c_pt);
+            let test_plane = Point::new(F::zero(), F::zero(), F::zero(), F::one())
+                .wedge(&a_pt)
+                .wedge(&c_pt);
+            println!(
+                "{}, {}, {}",
+                (b_pt.classify(&test_plane) == F::zero()),
+                (b_pt.classify(&test_plane) > F::zero()),
+                (angle > 0.0),
+            );
+
+            let can_triangulate = angle >= 0.0 && angle_t >= 0.0;
+            //let can_triangulate = b_pt.classify(&test_plane) >= F::zero() && t_pt.classify(&test_plane) < F::zero();
+
+            if can_triangulate {
                 if let Some(((_, right_he_id), _)) = self.halfedge_mesh.split_face(a_he_id, c_he_id) {
                     last_loop_cut_count += 1;
                     stopcheck_he_id = right_he_id;
