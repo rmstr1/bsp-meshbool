@@ -1,0 +1,48 @@
+use crate::bsp_tree::BspTree;
+use crate::plane::Plane;
+use gmath::vec3::Vec3;
+
+const R_BB: i128 = 1000;
+
+/// generate random Vec3 uniformly distributed on teh surface of the unit sphere
+pub fn random_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
+    //let mut rng = rand::thread_rng();
+    let u = 2.0 * rng.gen::<f64>() - 1.0;
+    let phi = 2.0 * std::f64::consts::PI * rng.gen::<f64>();
+    let x = (1.0 - u * u).sqrt() * phi.cos();
+    let y = (1.0 - u * u).sqrt() * phi.sin();
+    let z = u;
+    Vec3::new([x, y, z])
+}
+
+pub fn random_concave(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspTree<i128> {
+    let mut brush_bsptree = BspTree::<i128>::new(R_BB);
+    for _ in 0..n_planes {
+        let dir = random_direction(rng);
+        let p = dir * r;
+        let split_plane = Plane::from_n_and_r0_vec3(dir * 1000.0, p);
+        brush_bsptree.cut(split_plane);
+    }
+    brush_bsptree
+}
+
+pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes: usize) -> BspTree<i128> {
+    let left_vector = axis.cross(up_vector);
+
+    let mut brush_bsptree = BspTree::<i128>::new(R_BB);
+
+    brush_bsptree.cut(Plane::from_n_and_r0_vec3(axis * 1000.0, axis * h / 2.0));
+    brush_bsptree.cut(Plane::from_n_and_r0_vec3(axis * -1000.0, axis * -h / 2.0));
+
+    for index in 0..n_planes {
+        let phi = std::f64::consts::TAU * (index as f64 / n_planes as f64);
+        let x = phi.cos();
+        let y = phi.sin();
+        let dir = up_vector * x + left_vector * y;
+        let p = dir * r;
+        let split_plane = Plane::from_n_and_r0_vec3(dir * 1000.0, p);
+        brush_bsptree.cut(split_plane);
+    }
+
+    brush_bsptree
+}

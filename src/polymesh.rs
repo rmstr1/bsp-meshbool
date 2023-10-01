@@ -332,7 +332,7 @@ where
             //    );
             //}
 
-            if can_triangulate {
+            if can_triangulate_angle {
                 if let Some(((_, right_he_id), _)) = self.halfedge_mesh.split_face(a_he_id, c_he_id) {
                     last_loop_cut_count += 1;
                     stopcheck_he_id = right_he_id;

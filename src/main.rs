@@ -1,6 +1,7 @@
 #![feature(generic_const_exprs)]
 #![allow(dead_code)]
 
+mod brushes;
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486
@@ -20,20 +21,9 @@ mod tree_traversal;
 use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
 use crate::polymesh::PolyMesh;
-use gmath::vec3::Vec3;
+use gmath::vec3::{vec3, Vec3};
 use gmath::vec4::ProjVec4;
 use rand::prelude::*;
-
-/// generate random Vec3 uniformly distributed on teh surface of the unit sphere
-pub fn random_direction(rng: &mut ThreadRng) -> Vec3<f64> {
-    //let mut rng = rand::thread_rng();
-    let u = 2.0 * rng.gen::<f64>() - 1.0;
-    let phi = 2.0 * std::f64::consts::PI * rng.gen::<f64>();
-    let x = (1.0 - u * u).sqrt() * phi.cos();
-    let y = (1.0 - u * u).sqrt() * phi.sin();
-    let z = u;
-    Vec3::new([x, y, z])
-}
 
 fn main() {
     let mut rng = thread_rng();
@@ -111,15 +101,7 @@ fn main() {
     }
 
     {
-        let mut brush_bsptree = BspTree::<i128>::new(1000);
-        let r = 400.0;
-        for _ in 0..50 {
-            let dir = random_direction(&mut rng);
-            let p = dir * r;
-            let split_plane = Plane::from_n_and_r0_vec3(dir * 1000.0, p);
-            brush_bsptree.cut(split_plane);
-        }
-        println!("brush_bsptree finished!~~~");
+        let brush_bsptree = brushes::random_concave(400.0, 50, &mut rng);
 
         let mut tree_3 = brush_bsptree.clone();
         let mut tree_4 = brush_bsptree.clone();
@@ -180,23 +162,9 @@ fn main() {
             square_bsp_tree.cut(split_plane);
         }
 
-        let mut brush_bsptree = BspTree::<i128>::new(1000);
-
         let dir_z = Vec3::new([0.0, 0.0, 1.0]);
-        brush_bsptree.cut(Plane::from_n_and_r0_vec3(dir_z * 1000.0, dir_z * 350.0));
-        brush_bsptree.cut(Plane::from_n_and_r0_vec3(dir_z * -1000.0, dir_z * -350.0));
-
-        let n_planes = 20;
-        let r = 20.0;
-        for index in 0..n_planes {
-            let phi = std::f64::consts::TAU * (index as f64 / n_planes as f64);
-            let x = phi.cos();
-            let y = phi.sin();
-            let dir = Vec3::new([x, y, 0.0]);
-            let p = dir * r;
-            let split_plane = Plane::from_n_and_r0_vec3(dir * 1000.0, p);
-            brush_bsptree.cut(split_plane);
-        }
+        let dir_x = Vec3::new([1.0, 0.0, 0.0]);
+        let mut brush_bsptree = brushes::cylinder(dir_z, dir_x, 20.0, 700.0, 20);
 
         brush_bsptree.translate(0, 0, -25);
 
