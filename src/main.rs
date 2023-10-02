@@ -42,10 +42,10 @@ fn main() {
         bsp_a.subtract(bsp_b);
 
         let mut a_mesh = PolyMesh::from_bsp_tree(&bsp_a);
-        let _ = a_mesh.save_to_obj("./meshes", "a_mesh_unsimplified", 1.0 / 100.0);
+        let _ = a_mesh.save_to_obj_y_up("./meshes", "a_mesh_unsimplified", 1.0 / 100.0);
         let remove_count = a_mesh.simplify();
         dbg!(remove_count);
-        let _ = a_mesh.save_to_obj("./meshes", "a_mesh", 1.0 / 100.0);
+        let _ = a_mesh.save_to_obj_y_up("./meshes", "a_mesh", 1.0 / 100.0);
     }
 
     {
@@ -77,24 +77,24 @@ fn main() {
         //carved_bsptree.merge_suboptimal_nodes();
         let mut carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
         println!("carved_mesh generated!");
-        let _ = carved_mesh.save_to_obj("./meshes", "carved_mesh_unsimplified", 1.0 / 100.0);
+        let _ = carved_mesh.save_to_obj_y_up("./meshes", "carved_mesh_unsimplified", 1.0 / 100.0);
         println!("carved_mesh_unsimplified saved!~~~");
         println!("simplify carved_mesh...!");
         let remove_count = carved_mesh.simplify();
         dbg!(remove_count);
-        let _ = carved_mesh.save_to_obj("./meshes", "carved_mesh", 1.0 / 100.0);
+        let _ = carved_mesh.save_to_obj_y_up("./meshes", "carved_mesh", 1.0 / 100.0);
         println!("carved_mesh saved!~~~");
 
         println!("=====================  generate union_mesh... ===================== ");
         //union_bsptree.merge_suboptimal_nodes();
         let mut union_mesh = PolyMesh::from_bsp_tree(&union_bsptree);
         println!("union_mesh generated!");
-        let _ = union_mesh.save_to_obj("./meshes", "union_mesh_unsimplified", 1.0 / 100.0);
+        let _ = union_mesh.save_to_obj_y_up("./meshes", "union_mesh_unsimplified", 1.0 / 100.0);
         println!("union_mesh_unsimplified saved!~~~");
         println!("simplify union_mesh...!");
         let remove_count = union_mesh.simplify();
         dbg!(remove_count);
-        let _ = union_mesh.save_to_obj("./meshes", "union_mesh", 1.0 / 100.0);
+        let _ = union_mesh.save_to_obj_y_up("./meshes", "union_mesh", 1.0 / 100.0);
         println!("union_mesh saved!~~~");
     }
 
@@ -142,10 +142,10 @@ fn main() {
 
         dbg!("generating polymesh");
         let mut square_mesh = PolyMesh::from_bsp_tree(&square_bsp_tree);
-        let _ = square_mesh.save_to_obj("./meshes", "square_mesh_unsimplified", 1.0 / 100.0);
+        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh_unsimplified", 1.0 / 100.0);
         dbg!("simplifying");
         square_mesh.simplify();
-        let _ = square_mesh.save_to_obj("./meshes", "square_mesh", 1.0 / 100.0);
+        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh", 1.0 / 100.0);
         println!("square_mesh saved!~~~");
     }
 }

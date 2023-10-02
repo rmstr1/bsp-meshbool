@@ -364,4 +364,16 @@ where
         });
         res
     }
+
+    pub fn save_to_obj_y_up(&self, save_dir: &str, filename: &str, unit_length: f64) -> Result<()> {
+        let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
+            format!(
+                "v {:.15} {:.15} {:.15}",
+                (pt.x.as_() / pt.w.as_()) * unit_length,
+                (pt.z.as_() / pt.w.as_()) * unit_length,
+                (pt.y.as_() / pt.w.as_()) * unit_length
+            )
+        });
+        res
+    }
 }
