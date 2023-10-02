@@ -346,11 +346,29 @@ where
     }
 
     /// computes the intersection of self with other
-    /// at each inner leaf shape of self, add the bsp tree of other, intersected with the leaf shape.
+    /// at each INNER leaf shape of self, add the bsp tree of other, intersected with the leaf shape.
     pub fn intersect(&mut self, other: BspTree<F>) {
         assert![!other.nodes.is_empty()];
         let inner_leafs: Vec<_> = self.iter_inner_leafs_with_shapes().collect(); // TODO: cached
         for (leaf_id, leaf_shape) in inner_leafs {
+            let mut pruned_tree = other.intersect_with_convex_shape(&leaf_shape);
+            if !pruned_tree.nodes.is_empty() {
+                let base_index = self.nodes.len() - 1;
+                pruned_tree.increase_root_index(base_index);
+                self.nodes[leaf_id] = pruned_tree.nodes[0]; // insert the root at current leaf location
+                self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
+            }
+        }
+        self.merge_suboptimal_leafs();
+        self.collapse_non_cutting_nodes();
+    }
+
+    /// computes the union of self with other
+    /// at each OUTER leaf shape of self, add the bsp tree of other, intersected with the leaf shape.
+    pub fn union(&mut self, other: BspTree<F>) {
+        assert![!other.nodes.is_empty()];
+        let outer_leafs: Vec<_> = self.iter_outer_leafs_with_shapes().collect(); // TODO: cached
+        for (leaf_id, leaf_shape) in outer_leafs {
             let mut pruned_tree = other.intersect_with_convex_shape(&leaf_shape);
             if !pruned_tree.nodes.is_empty() {
                 let base_index = self.nodes.len() - 1;
@@ -371,37 +389,6 @@ where
                 Node::Internal(_) => {}
             };
         }
-    }
-
-    /// set is_inside for all leafs to value
-    pub fn set_is_inside_for_all_leafs(&mut self, value: bool) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Leaf(is_inside) => *is_inside = value,
-                Node::Internal(_) => {}
-            };
-        }
-    }
-
-    /// !(!self & !other)
-    pub fn union(&mut self, mut other: BspTree<F>) {
-        self.negate();
-        other.negate();
-        self.intersect(other);
-        self.negate();
-        //assert![!other.nodes.is_empty()];
-        //let outer_leafs: Vec<_> = self.iter_outer_leafs_with_shapes().collect(); // TODO: cached
-        //for (leaf_id, leaf_shape) in outer_leafs {
-        //    let mut pruned_tree = other.intersect_with_convex_shape(&leaf_shape);
-        //    if !pruned_tree.nodes.is_empty() {
-        //        let base_index = self.nodes.len() - 1;
-        //        pruned_tree.increase_root_index(base_index);
-        //        self.nodes[leaf_id] = pruned_tree.nodes[0]; // insert the root at current leaf location
-        //        self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
-        //    }
-        //}
-        //self.merge_suboptimal_leafs();
-        //self.collapse_non_cutting_nodes();
     }
 
     /// self & !other
