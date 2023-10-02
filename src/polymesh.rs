@@ -105,9 +105,6 @@ where
 
         polymesh.halfedge_mesh.connect_boundaries(&he_mapping);
 
-        //let collapse_count = polymesh.simplify();
-        //dbg!(collapse_count);
-
         polymesh
     }
 
