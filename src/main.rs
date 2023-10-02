@@ -66,24 +66,8 @@ fn main() {
 
     // test boxes..
     {
-        let box_a_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(50, 0)
-            .plane_values()
-            .copied()
-            .collect();
-        let box_b_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(40, 0)
-            .plane_values()
-            .copied()
-            .collect();
-
-        let mut bsp_a = BspTree::<i128>::new(1000);
-        for split_plane in box_a_planes {
-            bsp_a.cut(split_plane);
-        }
-
-        let mut bsp_b = BspTree::<i128>::new(1000);
-        for split_plane in box_b_planes {
-            bsp_b.cut(split_plane);
-        }
+        let mut bsp_a = brushes::aa_box(50, 50, 50);
+        let mut bsp_b = brushes::aa_box(40, 40, 40);
 
         let mut bsp_c = bsp_b.clone();
 

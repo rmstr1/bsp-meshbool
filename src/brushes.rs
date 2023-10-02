@@ -1,6 +1,6 @@
 use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
-use gmath::vec3::Vec3;
+use gmath::vec3::{vec3, Vec3};
 
 const R_BB: i128 = 1000;
 
@@ -41,6 +41,19 @@ pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes:
         let dir = up_vector * x + left_vector * y;
         let p = dir * r;
         let split_plane = Plane::from_n_and_r0_vec3(dir * 1000.0, p);
+        brush_bsptree.cut(split_plane);
+    }
+
+    brush_bsptree
+}
+
+pub fn aa_box(rx: i128, ry: i128, rz: i128) -> BspTree<i128> {
+    let mut brush_bsptree = BspTree::<i128>::new(R_BB);
+
+    for ((x, y, z), r) in [((1, 0, 0), rx), ((0, 1, 0), ry), ((0, 0, 1), rz)] {
+        let split_plane = Plane::from_n_and_r0((x, y, z), (x * r, y * r, z * r));
+        brush_bsptree.cut(split_plane);
+        let split_plane = Plane::from_n_and_r0((-x, -y, -z), (-x * r, -y * r, -z * r));
         brush_bsptree.cut(split_plane);
     }
 
