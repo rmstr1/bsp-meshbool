@@ -110,6 +110,8 @@ where
         self.nodes.get(index)
     }
 
+    // ===== iterators =====
+
     /// iter subtree at index
     pub fn iter_subtree(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
         TreeDepthFirstIter::new(index, |node: &usize| match self.nodes[*node] {
@@ -257,6 +259,8 @@ where
         })
     }
 
+    // ===== boolean helper methods =====
+
     /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
     fn merge_suboptimal_leafs(&mut self) {
         loop {
@@ -345,6 +349,8 @@ where
         }
     }
 
+    // ===== boolean ops =====
+
     /// computes the intersection of self with other
     /// at each INNER leaf shape of self, add the bsp tree of other, intersected with the leaf shape.
     pub fn intersect(&mut self, other: BspTree<F>) {
@@ -412,7 +418,8 @@ where
         self.intersect(cut_tree);
     }
 
-    /// translates the bsp tree by x, y, z
+    // ===== edit ops =====
+
     pub fn translate(&mut self, x: F, y: F, z: F) {
         for node in self.nodes.iter_mut() {
             match node {
@@ -485,9 +492,12 @@ where
         }
     }
 
-    // TODO: rotate, scale, shear etc
+    // TODO: scale, shear etc
 
-    //
+    // ===== boundary extraction =====
+
+    /// extract the boundary; cut polygons in a way that they form a manifoly mesh;
+    /// TODO: meshes where two volumes are connected by a single vertex are representable with a bsp tree, but are non-manifold. Add warning for that case.
     pub fn boundary_polygons(&self) -> Vec<BoundaryPolygon<F>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
         let mut boundary_polygons = Vec::<BoundaryPolygon<F>>::new();
