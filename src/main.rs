@@ -105,13 +105,45 @@ fn main() {
 
         let dir_z = Vec3::new([0.0, 0.0, 1.0]);
         let dir_x = Vec3::new([1.0, 0.0, 0.0]);
-        let mut brush_bsptree = brushes::cylinder(dir_z, dir_x, 20.0, 700.0, 20);
+        //let mut brush_bsptree = brushes::cylinder(dir_z, dir_x, 20.0, 700.0, 20);
+        let mut brush_bsptree = brushes::round_arch(20, 80, 700, 5);
 
-        brush_bsptree.translate(0, 0, -25);
+        brush_bsptree.translate(0, 0, 0);
 
         square_bsp_tree.subtract(brush_bsptree.clone());
 
+        brush_bsptree.translate(0, -48, 0);
+        square_bsp_tree.subtract(brush_bsptree.clone());
+
+        brush_bsptree.translate(0, -48, 0);
+        square_bsp_tree.subtract(brush_bsptree.clone());
+
+        brush_bsptree.translate(0, 48 * 3, 0);
+        square_bsp_tree.subtract(brush_bsptree.clone());
+
+        brush_bsptree.translate(0, 48, 0);
+        square_bsp_tree.subtract(brush_bsptree.clone());
+
+        // swap xy
+        brush_bsptree.rotate_x_onto_y();
+        square_bsp_tree.subtract(brush_bsptree.clone());
+
+        brush_bsptree.translate(48, 0, 0);
+        square_bsp_tree.subtract(brush_bsptree.clone());
+
+        brush_bsptree.translate(48, 0, 0);
+        square_bsp_tree.subtract(brush_bsptree.clone());
+
+        brush_bsptree.translate(48, 0, 0);
+        square_bsp_tree.subtract(brush_bsptree.clone());
+
+        brush_bsptree.translate(48, 0, 0);
+        square_bsp_tree.subtract(brush_bsptree.clone());
+
+        dbg!("generating polymesh");
         let mut square_mesh = PolyMesh::from_bsp_tree(&square_bsp_tree);
+        let _ = square_mesh.save_to_obj("./meshes", "square_mesh_unsimplified", 1.0 / 100.0);
+        dbg!("simplifying");
         square_mesh.simplify();
         let _ = square_mesh.save_to_obj("./meshes", "square_mesh", 1.0 / 100.0);
         println!("square_mesh saved!~~~");

@@ -1,6 +1,6 @@
 use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
-use gmath::vec3::Vec3;
+use gmath::vec3::{vec3, Vec3};
 
 const R_BB: i128 = 1000;
 
@@ -58,4 +58,23 @@ pub fn aa_box(rx: i128, ry: i128, rz: i128) -> BspTree<i128> {
     }
 
     brush_bsptree
+}
+
+// round arch with center at bottom
+pub fn round_arch(r: i128, h: i128, thickness: i128, n_quarter_turn_planes: usize) -> BspTree<i128> {
+    let mut cylinder = cylinder(
+        vec3(1.0, 0.0, 0.0),
+        vec3(0.0, 0.0, 1.0),
+        r as f64,
+        thickness as f64,
+        n_quarter_turn_planes * 4,
+    );
+    cylinder.translate(0, 0, h - r);
+
+    let mut doorway = aa_box(thickness, r, (h - r) / 2);
+    doorway.translate(0, 0, (h - r) / 2);
+
+    doorway.union(cylinder);
+
+    doorway
 }

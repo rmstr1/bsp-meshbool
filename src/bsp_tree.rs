@@ -461,6 +461,43 @@ where
             }
         }
     }
+
+    pub fn rotate_x_onto_y(&mut self) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => {
+                    node.plane.swap_x_y();
+                    node.plane.mirror_x()
+                }
+                Node::Leaf(_) => (),
+            }
+        }
+    }
+
+    pub fn rotate_y_onto_z(&mut self) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => {
+                    node.plane.swap_y_z();
+                    node.plane.mirror_y()
+                }
+                Node::Leaf(_) => (),
+            }
+        }
+    }
+
+    pub fn rotate_z_onto_x(&mut self) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => {
+                    node.plane.swap_x_z();
+                    node.plane.mirror_z()
+                }
+                Node::Leaf(_) => (),
+            }
+        }
+    }
+
     // TODO: rotate, scale, shear etc
 
     //

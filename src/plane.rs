@@ -74,6 +74,18 @@ where
         self.z = -self.z;
     }
 
+    pub fn swap_x_y(&mut self) {
+        (self.x, self.y) = (self.y, self.x);
+    }
+
+    pub fn swap_x_z(&mut self) {
+        (self.x, self.z) = (self.z, self.x);
+    }
+
+    pub fn swap_y_z(&mut self) {
+        (self.y, self.z) = (self.z, self.y);
+    }
+
     pub fn translate(&mut self, x: F, y: F, z: F) {
         let w = -(self.x * x + self.y * y + self.z * z);
         self.w = self.w + w;
