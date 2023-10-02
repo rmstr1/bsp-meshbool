@@ -1,6 +1,6 @@
 use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
-use gmath::vec3::{vec3, Vec3};
+use gmath::vec3::Vec3;
 
 const R_BB: i128 = 1000;
 

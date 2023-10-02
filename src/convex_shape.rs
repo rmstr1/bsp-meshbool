@@ -40,12 +40,12 @@ impl<F> ConvexShape<F>
 where
     F: PrimInt + Signed + AsPrimitive<f64> + Hash + Debug,
 {
-    pub fn bounding_box(r: F, z_offset: F) -> ConvexShape<F> {
+    pub fn bounding_box(r: F) -> ConvexShape<F> {
         let _0 = F::zero();
         let _1 = F::one();
 
-        let bottom = Plane::<F>::from_n_and_r0((_0, _0, -_1), (_0, _0, z_offset)); // bottom at z = z_offset,
-        let top = Plane::<F>::from_n_and_r0((_0, _0, _1), (_0, _0, (r + r) + z_offset));
+        let bottom = Plane::<F>::from_n_and_r0((_0, _0, -_1), (_0, _0, -r)); // bottom at -r
+        let top = Plane::<F>::from_n_and_r0((_0, _0, _1), (_0, _0, r));
         let left = Plane::<F>::from_n_and_r0((-_1, _0, _0), (-r, _0, _0));
         let right = Plane::<F>::from_n_and_r0((_1, _0, _0), (r, _0, _0));
         let back = Plane::<F>::from_n_and_r0((_0, -_1, _0), (_0, -r, _0));

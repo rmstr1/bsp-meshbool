@@ -28,42 +28,6 @@ use rand::prelude::*;
 fn main() {
     let mut rng = thread_rng();
 
-    // sets clif
-    {
-        let px = point::Point::new(1, 0, 0, 1);
-        let px_n = point::Point::new(-1, 0, 0, 1);
-        let py = point::Point::new(0, 1, 0, 1);
-        let py_n = point::Point::new(0, -1, 0, 1);
-        let pz = point::Point::new(0, 0, 1, 1);
-        let pz_n = point::Point::new(0, 0, -1, 1);
-        /*dbg!(px.wedge(&py).wedge(&pz));
-        dbg!(Plane::from_n_and_r0((1, 1, 1), (1, 0, 0)));
-        dbg!(px_n.wedge(&py_n).wedge(&pz_n));
-        dbg!(Plane::from_n_and_r0((-1, -1, -1), (-1, 0, 0)));
-        dbg!(px.wedge(&py_n).wedge(&pz_n));
-        dbg!(Plane::from_n_and_r0((1, -1, -1), (1, 0, 0)));
-        dbg!(px.wedge(&py).wedge(&pz_n));
-        dbg!(Plane::from_n_and_r0((1, 1, -1), (1, 0, 0)));*/
-
-        /*let fx = Plane::from_n_and_r0((1, 0, 0), (0, 0, 0));
-        dbg!(fx.perpendicular_plane_containing_points(&pz, &py));
-        dbg!(fx.perpendicular_plane_containing_points(&py, &pz_n));
-        dbg!(fx.perpendicular_plane_containing_points(&pz_n, &py_n));
-        dbg!(fx.perpendicular_plane_containing_points(&py_n, &pz));
-
-        let fy = Plane::from_n_and_r0((0, 1, 0), (0, 0, 0));
-        dbg!(fy.perpendicular_plane_containing_points(&px, &pz));
-        dbg!(fy.perpendicular_plane_containing_points(&pz, &px_n));
-        dbg!(fy.perpendicular_plane_containing_points(&px_n, &pz_n));
-        dbg!(fy.perpendicular_plane_containing_points(&pz_n, &px));
-
-        let fz = Plane::from_n_and_r0((0, 0, 1), (0, 0, 0));
-        dbg!(fz.perpendicular_plane_containing_points(&px, &py));
-        dbg!(fz.perpendicular_plane_containing_points(&py, &px_n));
-        dbg!(fz.perpendicular_plane_containing_points(&px_n, &py_n));
-        dbg!(fz.perpendicular_plane_containing_points(&py_n, &px));*/
-    }
-
     // test boxes..
     {
         let mut bsp_a = brushes::aa_box(50, 50, 50);
@@ -137,14 +101,7 @@ fn main() {
     // test hole punching..
     {
         println!("===================== generate square_mesh... ===================== ");
-        let mut square_bsp_tree = BspTree::<i128>::new(1000);
-        let box_a_planes: Vec<_> = convex_shape::ConvexShape::bounding_box(100, 0)
-            .plane_values()
-            .copied()
-            .collect();
-        for split_plane in box_a_planes {
-            square_bsp_tree.cut(split_plane);
-        }
+        let mut square_bsp_tree = brushes::aa_box(100, 100, 100);
 
         let dir_z = Vec3::new([0.0, 0.0, 1.0]);
         let dir_x = Vec3::new([1.0, 0.0, 0.0]);
