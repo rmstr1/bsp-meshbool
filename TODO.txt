@@ -1,14 +1,16 @@
 simplify:
-FIRST: have to add sibling subtree leaf verts to polygon edges...
+- handle degenerate tris during simplify
+- remove degenerate triangles/polygons after simplify OR: rotate long edge of degenerate faces! (blender: mesh -> clean up -> degenerate dissolve, mltiple times)
 
 general:
 - make this a library.
 
 performance:
 - split mesh into octrees
+- leaf cache
 
 mesh constructions:
-- exapke: generate window mash for certain hole size; punch holes in wall mesh; place wall and windows in the scene.
+- generate window mash for certain hole size; punch holes in wall mesh; place wall and windows in the scene.
 
 for scene export:
 - add collision volumes
