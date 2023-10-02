@@ -112,32 +112,32 @@ fn main() {
 
         square_bsp_tree.subtract(brush_bsptree.clone());
 
-        brush_bsptree.translate(0, -48, 0);
+        brush_bsptree.translate(0, -50, 0);
         square_bsp_tree.subtract(brush_bsptree.clone());
 
-        brush_bsptree.translate(0, -48, 0);
+        brush_bsptree.translate(0, -50, 0);
         square_bsp_tree.subtract(brush_bsptree.clone());
 
-        brush_bsptree.translate(0, 48 * 3, 0);
+        brush_bsptree.translate(0, 50 * 3, 0);
         square_bsp_tree.subtract(brush_bsptree.clone());
 
-        brush_bsptree.translate(0, 48, 0);
+        brush_bsptree.translate(0, 50, 0);
         square_bsp_tree.subtract(brush_bsptree.clone());
 
         // swap xy
         brush_bsptree.rotate_x_onto_y();
         square_bsp_tree.subtract(brush_bsptree.clone());
 
-        brush_bsptree.translate(48, 0, 0);
+        brush_bsptree.translate(50, 0, 0);
         square_bsp_tree.subtract(brush_bsptree.clone());
 
-        brush_bsptree.translate(48, 0, 0);
+        brush_bsptree.translate(50, 0, 0);
         square_bsp_tree.subtract(brush_bsptree.clone());
 
-        brush_bsptree.translate(48, 0, 0);
+        brush_bsptree.translate(50, 0, 0);
         square_bsp_tree.subtract(brush_bsptree.clone());
 
-        brush_bsptree.translate(48, 0, 0);
+        brush_bsptree.translate(50, 0, 0);
         square_bsp_tree.subtract(brush_bsptree.clone());
 
         dbg!("generating polymesh");

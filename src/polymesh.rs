@@ -31,12 +31,10 @@ where
         points: BTreeSet<Point<F>>,
         he_mapping: &mut HashMap<(usize, usize), usize>,
     ) {
-        // TODO: use something like https://stackoverflow.com/questions/7369710/sorting-polygons-points
-
         // abort if face is degenerate
         let n_points = points.len();
         if n_points < 3 {
-            dbg!("2 point face not inserted");
+            println!("2 vertex-face not inserted!");
             return;
         }
 
@@ -371,7 +369,7 @@ where
                 "v {:.15} {:.15} {:.15}",
                 (pt.x.as_() / pt.w.as_()) * unit_length,
                 (pt.z.as_() / pt.w.as_()) * unit_length,
-                (pt.y.as_() / pt.w.as_()) * unit_length
+                (-pt.y.as_() / pt.w.as_()) * unit_length
             )
         });
         res
