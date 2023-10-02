@@ -435,6 +435,32 @@ where
         }
     }
 
+    pub fn mirror_x(&mut self) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => node.plane.mirror_x(),
+                Node::Leaf(_) => (),
+            }
+        }
+    }
+
+    pub fn mirror_y(&mut self) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => node.plane.mirror_y(),
+                Node::Leaf(_) => (),
+            }
+        }
+    }
+
+    pub fn mirror_z(&mut self) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => node.plane.mirror_z(),
+                Node::Leaf(_) => (),
+            }
+        }
+    }
     // TODO: rotate, scale, shear etc
 
     //

@@ -62,6 +62,18 @@ where
         Plane::new(-self.x, -self.y, -self.z, -self.w)
     }
 
+    pub fn mirror_x(&mut self) {
+        self.x = -self.x;
+    }
+
+    pub fn mirror_y(&mut self) {
+        self.y = -self.y;
+    }
+
+    pub fn mirror_z(&mut self) {
+        self.z = -self.z;
+    }
+
     pub fn translate(&mut self, x: F, y: F, z: F) {
         let w = -(self.x * x + self.y * y + self.z * z);
         self.w = self.w + w;
