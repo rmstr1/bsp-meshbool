@@ -30,118 +30,67 @@ fn main() {
 
     // test boxes..
     {
-        let mut bsp_a = brushes::aa_box(50, 50, 50);
-        let mut bsp_b = brushes::aa_box(40, 40, 40);
+        println!("===================== generate test mesh ===================== ");
+        let mut bsp = brushes::aa_box(50, 50, 50);
+        let mut brush_1 = brushes::aa_box(40, 40, 40);
+        let mut brush_2 = brush_1.clone();
 
-        let mut bsp_c = bsp_b.clone();
+        brush_1.translate(0, -30, -60);
+        brush_2.translate(0, 30, 60);
 
-        bsp_b.translate(0, -30, -60);
-        bsp_c.translate(0, 30, 60);
+        bsp.union(brush_2);
+        bsp.subtract(brush_1);
 
-        bsp_a.union(bsp_c);
-        bsp_a.subtract(bsp_b);
-
-        let mut a_mesh = PolyMesh::from_bsp_tree(&bsp_a);
-        let _ = a_mesh.save_to_obj_y_up("./meshes", "a_mesh_unsimplified", 1.0 / 100.0);
-        let remove_count = a_mesh.simplify();
-        dbg!(remove_count);
-        let _ = a_mesh.save_to_obj_y_up("./meshes", "a_mesh", 1.0 / 100.0);
-    }
-
-    {
-        let brush_bsptree = brushes::random_concave(400.0, 50, &mut rng);
-
-        let mut tree_3 = brush_bsptree.clone();
-        let mut tree_4 = brush_bsptree.clone();
-
-        tree_3.translate(-250, 250, 0);
-        tree_4.translate(250, 250, 0);
-
-        let mut carved_bsptree = brush_bsptree.clone();
-        carved_bsptree.subtract(tree_3.clone()); // NOTE: union is problematic atm for polygon connectivity
-        carved_bsptree.subtract(tree_4.clone()); // NOTE: union is problematic atm for polygon connectivity
-
-        println!("carved_bsptree finished!~~~");
-        // ==============================
-        let mut union_bsptree = brush_bsptree.clone();
-        union_bsptree.union(tree_3.clone()); // NOTE: union is problematic atm for polygon connectivity
-
-        println!("union_bsptree finished!~~~");
-        // ==============================
-
-        dbg!(brush_bsptree.size());
-        dbg!(carved_bsptree.size());
-        dbg!(union_bsptree.size());
-
-        println!("===================== generate carved_mesh... ===================== ");
-        //carved_bsptree.merge_suboptimal_nodes();
-        let mut carved_mesh = PolyMesh::from_bsp_tree(&carved_bsptree);
-        println!("carved_mesh generated!");
-        let _ = carved_mesh.save_to_obj_y_up("./meshes", "carved_mesh_unsimplified", 1.0 / 100.0);
-        println!("carved_mesh_unsimplified saved!~~~");
-        println!("simplify carved_mesh...!");
-        let remove_count = carved_mesh.simplify();
-        dbg!(remove_count);
-        let _ = carved_mesh.save_to_obj_y_up("./meshes", "carved_mesh", 1.0 / 100.0);
-        println!("carved_mesh saved!~~~");
-
-        println!("=====================  generate union_mesh... ===================== ");
-        //union_bsptree.merge_suboptimal_nodes();
-        let mut union_mesh = PolyMesh::from_bsp_tree(&union_bsptree);
-        println!("union_mesh generated!");
-        let _ = union_mesh.save_to_obj_y_up("./meshes", "union_mesh_unsimplified", 1.0 / 100.0);
-        println!("union_mesh_unsimplified saved!~~~");
-        println!("simplify union_mesh...!");
-        let remove_count = union_mesh.simplify();
-        dbg!(remove_count);
-        let _ = union_mesh.save_to_obj_y_up("./meshes", "union_mesh", 1.0 / 100.0);
-        println!("union_mesh saved!~~~");
+        let mut a_mesh = PolyMesh::from_bsp_tree(&bsp);
+        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh_unsimplified", 1.0 / 100.0);
+        a_mesh.simplify();
+        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / 100.0);
     }
 
     // test hole punching..
     {
         println!("===================== generate square_mesh... ===================== ");
-        let mut square_bsp_tree = brushes::aa_box(100, 100, 100);
+        let mut bsp = brushes::aa_box(100, 100, 100);
 
         let dir_z = Vec3::new([0.0, 0.0, 1.0]);
         let dir_x = Vec3::new([1.0, 0.0, 0.0]);
         //let mut brush_bsptree = brushes::cylinder(dir_z, dir_x, 20.0, 700.0, 20);
-        let mut brush_bsptree = brushes::round_arch(20, 80, 700, 5);
+        let mut brush = brushes::round_arch(20, 80, 700, 5);
 
-        brush_bsptree.translate(0, 0, 0);
+        brush.translate(0, 0, 0);
 
-        square_bsp_tree.subtract(brush_bsptree.clone());
+        bsp.subtract(brush.clone());
 
-        brush_bsptree.translate(0, -50, 0);
-        square_bsp_tree.subtract(brush_bsptree.clone());
+        brush.translate(0, -50, 0);
+        bsp.subtract(brush.clone());
 
-        brush_bsptree.translate(0, -50, 0);
-        square_bsp_tree.subtract(brush_bsptree.clone());
+        brush.translate(0, -50, 0);
+        bsp.subtract(brush.clone());
 
-        brush_bsptree.translate(0, 50 * 3, 0);
-        square_bsp_tree.subtract(brush_bsptree.clone());
+        brush.translate(0, 50 * 3, 0);
+        bsp.subtract(brush.clone());
 
-        brush_bsptree.translate(0, 50, 0);
-        square_bsp_tree.subtract(brush_bsptree.clone());
+        brush.translate(0, 50, 0);
+        bsp.subtract(brush.clone());
 
-        // swap xy
-        brush_bsptree.rotate_x_onto_y();
-        square_bsp_tree.subtract(brush_bsptree.clone());
+        // rotate
+        brush.rotate_x_onto_y();
+        bsp.subtract(brush.clone());
 
-        brush_bsptree.translate(50, 0, 0);
-        square_bsp_tree.subtract(brush_bsptree.clone());
+        brush.translate(50, 0, 0);
+        bsp.subtract(brush.clone());
 
-        brush_bsptree.translate(50, 0, 0);
-        square_bsp_tree.subtract(brush_bsptree.clone());
+        brush.translate(50, 0, 0);
+        bsp.subtract(brush.clone());
 
-        brush_bsptree.translate(50, 0, 0);
-        square_bsp_tree.subtract(brush_bsptree.clone());
+        brush.translate(50, 0, 0);
+        bsp.subtract(brush.clone());
 
-        brush_bsptree.translate(50, 0, 0);
-        square_bsp_tree.subtract(brush_bsptree.clone());
+        brush.translate(50, 0, 0);
+        bsp.subtract(brush.clone());
 
         dbg!("generating polymesh");
-        let mut square_mesh = PolyMesh::from_bsp_tree(&square_bsp_tree);
+        let mut square_mesh = PolyMesh::from_bsp_tree(&bsp);
         let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh_unsimplified", 1.0 / 100.0);
         dbg!("simplifying");
         square_mesh.simplify();
