@@ -17,6 +17,7 @@ mod point;
 mod polymesh;
 mod sorted_tuple;
 mod tree_traversal;
+mod util;
 
 use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
@@ -28,8 +29,11 @@ use rand::prelude::*;
 fn main() {
     let mut rng = thread_rng();
 
+    let (verts, faces) = util::obj_to_facelist("./meshes/test_mesh_unsimplified.obj");
+    dbg!(verts, faces);
+
     // test boxes..
-    {
+    /*{
         println!("===================== generate test mesh ===================== ");
         let mut bsp = brushes::aa_box(50, 50, 50);
         let mut brush_1 = brushes::aa_box(40, 40, 40);
@@ -96,5 +100,5 @@ fn main() {
         square_mesh.simplify();
         let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh", 1.0 / 100.0);
         println!("square_mesh saved!~~~");
-    }
+    }*/
 }
