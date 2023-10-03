@@ -21,6 +21,7 @@ mod util;
 
 use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
+use crate::point::Point;
 use crate::polymesh::PolyMesh;
 use gmath::vec3::{vec3, Vec3};
 use gmath::vec4::ProjVec4;
@@ -29,18 +30,15 @@ use rand::prelude::*;
 fn main() {
     let mut rng = thread_rng();
 
-    let (verts, faces) = util::obj_to_facelist("./meshes/test_mesh_unsimplified.obj");
-    dbg!(verts, faces);
-
     // test boxes..
-    /*{
+    {
         println!("===================== generate test mesh ===================== ");
         let mut bsp = brushes::aa_box(50, 50, 50);
         let mut brush_1 = brushes::aa_box(40, 40, 40);
         let mut brush_2 = brush_1.clone();
 
         brush_1.translate(0, -30, -60);
-        brush_2.translate(0, 30, 60);
+        brush_2.translate(0, 50, 50);
 
         bsp.union(brush_2);
         bsp.subtract(brush_1);
@@ -50,6 +48,43 @@ fn main() {
         a_mesh.simplify();
         let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / 100.0);
     }
+
+    // test rebuild..
+    {
+        let (verts_f64, faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh.obj");
+        //let (verts_f64, faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj"); // TODO: unsimplified does not work.
+        let unit_length = 100.0;
+        let verts: Vec<_> = verts_f64
+            .into_iter()
+            .map(|vert| {
+                let v_scaled = vert * unit_length;
+                vec3::<i128>(v_scaled.x() as i128, v_scaled.y() as i128, v_scaled.z() as i128)
+            })
+            .collect();
+
+        let mut bsp = BspTree::new(1000);
+        for face in faces.into_iter() {
+            assert!(face.len() > 2);
+            let points: Vec<_> = face.into_iter().map(|vert_id| verts[vert_id]).collect();
+            let normal = (points[1] - points[0]).cross(points[2] - points[1]);
+            let plane = Plane::from_n_and_r0(
+                (normal.x(), normal.y(), normal.z()),
+                (points[0].x(), points[0].y(), points[0].z()),
+            );
+            let pts: Vec<_> = points
+                .into_iter()
+                .map(|point| Point::new(point.x(), point.y(), point.z(), 1))
+                .collect();
+            bsp.insert_polygon(&pts, plane);
+        }
+
+        let mut rebuilt_mesh = PolyMesh::from_bsp_tree(&bsp);
+        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh_unsimplified", 1.0 / 100.0);
+        rebuilt_mesh.simplify();
+        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / 100.0);
+    }
+
+    /*
 
     // test hole punching..
     {

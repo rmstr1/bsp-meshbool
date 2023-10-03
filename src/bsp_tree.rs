@@ -422,7 +422,7 @@ where
     /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
     /// Section 3.6
     /// TODO: plane-based polygons / ConvexShape instead of plane-line intersection to construct points, otherwise point coordinates might get too large?
-    pub fn insert_face(&mut self, points: &[Point<F>], plane: Plane<F>) {
+    pub fn insert_polygon(&mut self, points: &[Point<F>], plane: Plane<F>) {
         let mut traversal = vec![(0, Vec::from(points))];
 
         while let Some((node_id, points)) = traversal.pop() {
@@ -445,10 +445,12 @@ where
 
                             if classify > F::zero() {
                                 back_points.push(new_point);
+
                                 front_points.push(new_point);
                                 front_points.push(point);
                             } else {
                                 front_points.push(new_point);
+
                                 back_points.push(new_point);
                                 back_points.push(point);
                             }
@@ -478,7 +480,7 @@ where
                         traversal.push((internal.back, back_points));
                     }
                 }
-                Node::Leaf(_) => {
+                Node::Leaf(is_inside) => {
                     let front_id = self.nodes.len();
                     let back_id = front_id + 1;
                     self.nodes.push(Node::Leaf(false)); // front leaf is outside by convention

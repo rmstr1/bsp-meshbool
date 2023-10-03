@@ -11,7 +11,7 @@ where
     Ok(io::BufReader::new(file).lines())
 }
 
-pub fn obj_to_facelist(filename: &str) -> (Vec<Vec3<f64>>, Vec<Vec<usize>>) {
+pub fn obj_y_up_to_facelist_z_up(filename: &str) -> (Vec<Vec3<f64>>, Vec<Vec<usize>>) {
     let mut verts = Vec::new();
     let mut faces = Vec::new();
 
@@ -23,8 +23,8 @@ pub fn obj_to_facelist(filename: &str) -> (Vec<Vec3<f64>>, Vec<Vec<usize>>) {
                 match parts[0] {
                     "v" => {
                         let x = parts[1].parse().unwrap();
-                        let y = parts[2].parse().unwrap();
-                        let z = parts[3].parse().unwrap();
+                        let z = parts[2].parse().unwrap();
+                        let y = -(parts[3].parse::<f64>().unwrap()); // y up to z up
                         verts.push(vec3(x, y, z));
                     }
                     "f" => faces.push(Vec::from_iter(
