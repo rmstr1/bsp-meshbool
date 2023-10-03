@@ -180,11 +180,15 @@ where
         for (point, plane_ids) in contact_points {
             for (a, b) in [(0, 1), (1, 2), (2, 0)] {
                 if !Plane::linear_dependent(split_plane, planes[&plane_ids[a]], planes[&plane_ids[b]]) {
-                    front_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
+                    if !front_points.is_empty() {
+                        front_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
+                    }
                     back_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
                 }
             }
-            front_points.push((point, plane_ids));
+            if !front_points.is_empty() {
+                front_points.push((point, plane_ids));
+            }
             back_points.push((point, plane_ids));
         }
 
