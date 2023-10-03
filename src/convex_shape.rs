@@ -160,12 +160,12 @@ where
         }
 
         if contact_points.is_empty() || ignore_zero_volume_split {
-            if back_points.is_empty() {
+            if front_points.is_empty() {
                 // no intersection with split_plane; all points lie in the positive half space
-                return SplitResult::Front(self.clone());
-            } else if front_points.is_empty() {
-                // no intersection with split_plane; all points lie in the negative half space
                 return SplitResult::Back(self.clone());
+            } else if back_points.is_empty() {
+                // no intersection with split_plane; all points lie in the negative half space
+                return SplitResult::Front(self.clone());
             }
         }
 
