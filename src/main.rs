@@ -30,6 +30,8 @@ use rand::prelude::*;
 fn main() {
     let mut rng = thread_rng();
 
+    let unit_length: f64 = 100.0;
+
     // test boxes..
     {
         println!("===================== generate test mesh ===================== ");
@@ -37,23 +39,23 @@ fn main() {
         let mut brush_1 = brushes::aa_box(40, 40, 40);
         let mut brush_2 = brush_1.clone();
 
-        brush_1.translate(0, -30, -60);
-        brush_2.translate(0, 50, 50);
+        brush_1.translate(0, -20, -10);
+        brush_2.translate(0, 30, 50);
 
         bsp.union(brush_2);
         bsp.subtract(brush_1);
 
         let mut a_mesh = PolyMesh::from_bsp_tree(&bsp);
-        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh_unsimplified", 1.0 / 100.0);
+        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh_unsimplified", 1.0 / unit_length);
         a_mesh.simplify();
-        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / 100.0);
+        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / unit_length);
     }
 
     // test rebuild..
     {
-        let (verts_f64, faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh.obj");
-        //let (verts_f64, faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj"); // TODO: unsimplified does not work.
-        let unit_length = 100.0;
+        let (verts_f64, faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
+        //let (verts_f64, faces) = util::obj_y_up_to_facelist_z_up("./meshes/square_mesh.obj"); // TODO: crashes for square_mesh
+        let unit_length = unit_length;
         let verts: Vec<_> = verts_f64
             .into_iter()
             .map(|vert| {
@@ -63,10 +65,15 @@ fn main() {
             .collect();
 
         let mut bsp = BspTree::new(1000);
+        // TODO: randomize order
         for face in faces.into_iter() {
             assert!(face.len() > 2);
             let points: Vec<_> = face.into_iter().map(|vert_id| verts[vert_id]).collect();
             let normal = (points[1] - points[0]).cross(points[2] - points[1]);
+            if normal.x() == 0 && normal.y() == 0 && normal.z() == 0 {
+                //ignore colinear face
+                continue;
+            }
             let plane = Plane::from_n_and_r0(
                 (normal.x(), normal.y(), normal.z()),
                 (points[0].x(), points[0].y(), points[0].z()),
@@ -79,13 +86,12 @@ fn main() {
         }
 
         let mut rebuilt_mesh = PolyMesh::from_bsp_tree(&bsp);
-        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh_unsimplified", 1.0 / 100.0);
+        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh_unsimplified", 1.0 / unit_length);
         rebuilt_mesh.simplify();
-        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / 100.0);
+        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length);
     }
 
     /*
-
     // test hole punching..
     {
         println!("===================== generate square_mesh... ===================== ");
@@ -130,10 +136,11 @@ fn main() {
 
         dbg!("generating polymesh");
         let mut square_mesh = PolyMesh::from_bsp_tree(&bsp);
-        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh_unsimplified", 1.0 / 100.0);
+        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh_unsimplified", 1.0 / unit_length);
         dbg!("simplifying");
         square_mesh.simplify();
-        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh", 1.0 / 100.0);
+        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh", 1.0 / unit_length);
         println!("square_mesh saved!~~~");
-    }*/
+    }
+    */
 }
