@@ -12,7 +12,7 @@ pub type NodeIndex = usize;
 #[derive(Copy, Clone, Debug)]
 pub enum Node<F> {
     Internal(Internal<F>),
-    Leaf(bool),
+    Leaf(bool), // Leaf(is_insied)
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -416,6 +416,81 @@ where
             Node::Leaf(true),
         ];
         self.intersect(cut_tree);
+    }
+
+    /// used to construct bsp tree from polygonal faces.
+    /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
+    /// Section 3.6
+    /// TODO: plane-based polygons / ConvexShape instead of plane-line intersection to construct points, otherwise point coordinates might get too large?
+    pub fn insert_face(&mut self, points: &[Point<F>], plane: Plane<F>) {
+        let mut traversal = vec![(0, Vec::from(points))];
+
+        while let Some((node_id, points)) = traversal.pop() {
+            match self.nodes[node_id] {
+                Node::Internal(internal) => {
+                    let mut front_points = Vec::new();
+                    let mut back_points = Vec::new();
+                    let mut n_contact_points = 0;
+
+                    let mut last_point = *points.iter().last().unwrap();
+                    let mut last_classify = last_point.classify(&internal.plane);
+                    for point in points {
+                        let classify = point.classify(&internal.plane);
+
+                        if last_classify != F::zero() && classify != F::zero() && last_classify != classify {
+                            // edge is split by plane
+                            // => calculate split point and add it to front and back plane, in the correct position.
+
+                            let new_point = last_point.wedge(&point).meet_plane(&internal.plane); // TODO: test meet_plane fn
+
+                            if classify > F::zero() {
+                                back_points.push(new_point);
+                                front_points.push(new_point);
+                                front_points.push(point);
+                            } else {
+                                front_points.push(new_point);
+                                back_points.push(new_point);
+                                back_points.push(point);
+                            }
+                        } else {
+                            // edge is on one side of plane, or one one of the edge points is a contact point.
+                            if classify > F::zero() {
+                                front_points.push(point);
+                            } else if classify < F::zero() {
+                                back_points.push(point);
+                            } else {
+                                front_points.push(point);
+                                back_points.push(point);
+                                n_contact_points += 1;
+                            }
+                        }
+
+                        last_point = point;
+                        last_classify = classify;
+                    }
+
+                    // front_points.len() != n_contact_points to ignore same-plane cut
+                    if !front_points.is_empty() && front_points.len() != n_contact_points {
+                        traversal.push((internal.front, front_points));
+                    }
+
+                    if !back_points.is_empty() && back_points.len() != n_contact_points {
+                        traversal.push((internal.back, back_points));
+                    }
+                }
+                Node::Leaf(_) => {
+                    let front_id = self.nodes.len();
+                    let back_id = front_id + 1;
+                    self.nodes.push(Node::Leaf(false)); // front leaf is outside by convention
+                    self.nodes.push(Node::Leaf(true)); // back leaf is inside by convention
+                    self.nodes[node_id] = Node::Internal(Internal {
+                        plane,
+                        front: front_id,
+                        back: back_id,
+                    })
+                }
+            }
+        }
     }
 
     // ===== edit ops =====
