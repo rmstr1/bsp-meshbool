@@ -23,8 +23,8 @@ pub fn obj_y_up_to_facelist_z_up(filename: &str) -> (Vec<Vec3<f64>>, Vec<Vec<usi
                 match parts[0] {
                     "v" => {
                         let x = parts[1].parse().unwrap();
-                        let z = parts[2].parse().unwrap();
                         let y = -(parts[3].parse::<f64>().unwrap()); // y up to z up
+                        let z = parts[2].parse().unwrap();
                         verts.push(vec3(x, y, z));
                     }
                     "f" => faces.push(Vec::from_iter(
