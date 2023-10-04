@@ -158,7 +158,6 @@ fn main() {
         let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length);
     }
 
-    /*
     // test hole punching..
     {
         println!("===================== generate square_mesh... ===================== ");
@@ -189,16 +188,16 @@ fn main() {
         brush.rotate_x_onto_y();
         bsp.subtract(brush.clone());
 
-        brush.translate(50, 0, 0);
+        brush.translate(-50, 0, 0);
         bsp.subtract(brush.clone());
 
-        brush.translate(50, 0, 0);
+        brush.translate(-50, 0, 0);
         bsp.subtract(brush.clone());
 
-        brush.translate(50, 0, 0);
+        brush.translate(-50, 0, 0);
         bsp.subtract(brush.clone());
 
-        brush.translate(50, 0, 0);
+        brush.translate(-50, 0, 0);
         bsp.subtract(brush.clone());
 
         dbg!("generating polymesh");
@@ -209,5 +208,4 @@ fn main() {
         let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh", 1.0 / unit_length);
         println!("square_mesh saved!~~~");
     }
-    */
 }
