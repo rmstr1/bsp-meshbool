@@ -75,13 +75,13 @@ fn main() {
         // TODO: randomize order
         for face in faces.into_iter() {
             assert!(face.len() > 2);
-            let projvecs: Vec<_> = face
+            let face_projvecs: Vec<_> = face
                 .into_iter()
                 .map(|vert_id| verts[vert_id].with_w(Ratio::one()))
                 .collect();
 
             let plane = Plane {
-                inner: projvecs[0].wedge(projvecs[1]).wedge(projvecs[2]),
+                inner: face_projvecs[0].wedge(face_projvecs[1]).wedge(face_projvecs[2]) / Ratio::<i128>::new(10000, 1), // make plane values smaller <3; why seems only 10k ok?
             };
 
             if plane.x() == Ratio::zero() && plane.y() == Ratio::zero() && plane.z() == Ratio::zero() {
@@ -89,8 +89,8 @@ fn main() {
                 continue;
             }
 
-            //dbg!(projvecs[0], projvecs[1], projvecs[2], plane);
-            let pts: Vec<_> = projvecs
+            //dbg!(face_projvecs[0], face_projvecs[1], face_projvecs[2], plane);
+            let pts: Vec<_> = face_projvecs
                 .into_iter()
                 .map(|projvec| Point::from_projvec4(projvec))
                 .collect();
