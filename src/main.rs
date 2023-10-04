@@ -105,6 +105,41 @@ fn main() {
         });
     }
 
+    {
+        println!("===================== generate portal_mesh... ===================== ");
+        let mut bsp = brushes::aa_box(100, 100, 100);
+        let step_size = 6;
+
+        let mut brush = brushes::round_arch(40, 140, 700, 10);
+        brush.translate(0, 0, -100);
+        bsp.subtract(brush);
+
+        let n_steps = 4;
+
+        for step in 0..n_steps {
+            let mut step_brush = brushes::round_arch(
+                40 + step_size * (step + 1),
+                140 + step_size * (step + 1),
+                step_size * 2,
+                10,
+            );
+            step_brush.translate(-100 + (n_steps - 1 - step) * step_size, 0, -100);
+            bsp.subtract(step_brush.clone());
+        }
+
+        dbg!("generating polymesh");
+        let mut portal_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        let _ = portal_mesh.save_to_obj_y_up("./meshes", "portal_mesh_unsimplified", 1.0 / unit_length, |val| {
+            val.to_f64().unwrap()
+        });
+        dbg!("simplifying");
+        portal_mesh.simplify();
+        let _ = portal_mesh.save_to_obj_y_up("./meshes", "portal_mesh", 1.0 / unit_length, |val| {
+            val.to_f64().unwrap()
+        });
+        println!("portal_mesh saved!~~~");
+    }
+
     // test hole punching..
     {
         println!("===================== generate square_mesh... ===================== ");
