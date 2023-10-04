@@ -1,3 +1,5 @@
+use std::ops::MulAssign;
+
 use crate::plane::Plane;
 use gmath::kvec::KVec;
 use gmath::vec4::ProjVec4;
@@ -13,9 +15,9 @@ where
     F: Copy + Clone + Signed + NumAssign + PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
-        self.x() * other.w() == other.x() * self.w()
-            && self.y() * other.w() == other.y() * self.w()
-            && self.z() * other.w() == other.z() * self.w()
+        self.x().clone() * other.w().clone() == other.x().clone() * self.w().clone()
+            && self.y().clone() * other.w().clone() == other.y().clone() * self.w().clone()
+            && self.z().clone() * other.w().clone() == other.z().clone() * self.w().clone()
     }
 }
 
@@ -35,10 +37,10 @@ where
     F: Copy + Clone + Signed + NumAssign + Ord + Eq,
 {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        let ord = (self.x() * other.w())
-            .cmp(&(other.x() * self.w()))
-            .then((self.y() * other.w()).cmp(&(other.y() * self.w())))
-            .then((self.z() * other.w()).cmp(&(other.z() * self.w())));
+        let ord = (self.x().clone() * other.w().clone())
+            .cmp(&(other.x().clone() * self.w().clone()))
+            .then((self.y().clone() * other.w().clone()).cmp(&(other.y().clone() * self.w().clone())))
+            .then((self.z().clone() * other.w().clone()).cmp(&(other.z().clone() * self.w().clone())));
         if self.w().signum() * other.w().signum() >= F::zero() {
             ord
         } else {
@@ -52,22 +54,22 @@ where
     F: Copy + Clone + Signed + NumAssign,
 {
     #[inline]
-    pub fn x(&self) -> F {
+    pub fn x(&self) -> &F {
         self.inner.x()
     }
 
     #[inline]
-    pub fn y(&self) -> F {
+    pub fn y(&self) -> &F {
         self.inner.y()
     }
 
     #[inline]
-    pub fn z(&self) -> F {
+    pub fn z(&self) -> &F {
         self.inner.z()
     }
 
     #[inline]
-    pub fn w(&self) -> F {
+    pub fn w(&self) -> &F {
         self.inner.w()
     }
 

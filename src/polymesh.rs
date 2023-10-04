@@ -29,7 +29,7 @@ where
         face: Plane<F>,
         points: BTreeSet<Point<F>>,
         he_mapping: &mut HashMap<(usize, usize), usize>,
-        f64_converter_fn: impl Fn(F) -> f64,
+        f64_converter_fn: impl Fn(&F) -> f64,
     ) {
         // abort if face is degenerate
         let n_points = points.len();
@@ -108,7 +108,7 @@ where
         }
     }
 
-    pub fn from_bsp_tree(tree: &BspTree<F>, f64_converter_fn: impl Fn(F) -> f64) -> Self {
+    pub fn from_bsp_tree(tree: &BspTree<F>, f64_converter_fn: impl Fn(&F) -> f64) -> Self {
         let mut polymesh = Self::new();
         let mut he_mapping = HashMap::new();
 
@@ -307,7 +307,7 @@ where
         save_dir: &str,
         filename: &str,
         unit_length: f64,
-        f64_converter_fn: impl Fn(F) -> f64,
+        f64_converter_fn: impl Fn(&F) -> f64,
     ) -> Result<()> {
         let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
             format!(
@@ -325,7 +325,7 @@ where
         save_dir: &str,
         filename: &str,
         unit_length: f64,
-        f64_converter_fn: impl Fn(F) -> f64,
+        f64_converter_fn: impl Fn(&F) -> f64,
     ) -> Result<()> {
         let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
             format!(

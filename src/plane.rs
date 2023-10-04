@@ -62,8 +62,10 @@ where
     }
 
     pub fn from_n_and_r0(n: Vec3<F>, r0: Vec3<F>) -> Plane<F> {
-        let w = -(n.x() * r0.x() + n.y() * r0.y() + n.z() * r0.z()); // w = -(n dot r0);
-        Plane::new(n.x(), n.y(), n.z(), w)
+        let [nx, ny, nz] = n.coefs;
+        let [rx, ry, rz] = r0.coefs;
+        let w = -(nx.clone() * rx + ny.clone() * ry + nz.clone() * rz); // w = -(n dot r0);
+        Plane::new(nx, ny, nz, w)
     }
 
     pub fn from_n_and_r0_float<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
@@ -111,7 +113,7 @@ where
 
     pub fn translate(&mut self, x: F, y: F, z: F) {
         let mut left_complement = self.inner.left_complement();
-        let w = -(left_complement.x() * x + left_complement.y() * y + left_complement.z() * z);
+        let w = -(left_complement.x().clone() * x + left_complement.y().clone() * y + left_complement.z().clone() * z);
         left_complement.coefs[3] += w;
 
         self.inner = left_complement.right_complement();
@@ -119,25 +121,20 @@ where
 
     pub fn normal_direction(&self) -> Vec3<F> {
         let left_complement = self.inner.left_complement();
-        vec3(left_complement.x(), left_complement.y(), left_complement.z())
+        let [x, y, z, _] = left_complement.coefs;
+        vec3(x, y, z)
     }
 
     /// Returns true if the three planes are linear dependent; false otherwise
     pub fn linear_dependent(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> bool {
-        // TODO: better formula?
-        let p_lcomp = p.inner.left_complement();
-        let q_lcomp = q.inner.left_complement();
-        let r_lcomp = r.inner.left_complement();
+        // TODO: better / clif alg formula?
+        let [p_x, p_y, p_z, _] = p.inner.left_complement().coefs;
+        let [q_x, q_y, q_z, _] = q.inner.left_complement().coefs;
+        let [r_x, r_y, r_z, _] = r.inner.left_complement().coefs;
         det3(
-            p_lcomp.x(),
-            p_lcomp.y(),
-            p_lcomp.z(), //
-            q_lcomp.x(),
-            q_lcomp.y(),
-            q_lcomp.z(), //
-            r_lcomp.x(),
-            r_lcomp.y(),
-            r_lcomp.z(),
+            p_x, p_y, p_z, //
+            q_x, q_y, q_z, //
+            r_x, r_y, r_z,
         ) == F::zero()
     }
 

@@ -61,11 +61,11 @@ fn main() {
         let projvecs: Vec<_> = verts3
             .into_iter()
             .map(|vert| {
-                let v_scaled = vert * unit_length;
+                let [x, y, z] = (vert * unit_length).coefs;
                 vec3::<Ratio<i128>>(
-                    Ratio::<i128>::from(v_scaled.x() as i128),
-                    Ratio::<i128>::from(v_scaled.y() as i128),
-                    Ratio::<i128>::from(v_scaled.z() as i128),
+                    Ratio::<i128>::from(x as i128),
+                    Ratio::<i128>::from(y as i128),
+                    Ratio::<i128>::from(z as i128),
                 )
                 .with_w(Ratio::one())
             })
