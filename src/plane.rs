@@ -4,18 +4,10 @@ use gmath::kvec::KVec;
 use gmath::vec3::{vec3, Vec3};
 use gmath::{clif::Clif, vec4::ProjVec4};
 use num_traits::{AsPrimitive, NumAssign, PrimInt, Signed};
-use std::ops::Mul;
 
-/// planese are stored with integer coefficients with x * e1 + y *e2 + z * e3 + w = 0
-/// where (x, y, z) is some vector normal to the plane
-/// w = (x*x0, y*y0, z*z0) for some point (x0, y0, z0) on the plane
-/// TODO: does this correspond to the coefficients in in 4d pga?
 #[derive(Copy, Clone, Debug)]
 pub struct Plane<F> {
-    pub inner: KVec<F, 3, 3, 0, 1>, //pub x: F, // e4e3e2
-                                    //pub y: F, // e4e3e1
-                                    //pub z: F, // e4e1e2
-                                    //pub w: F, // e3e2e1
+    pub inner: KVec<F, 3, 3, 0, 1>,
 }
 
 impl<F> PartialEq for Plane<F>
@@ -132,6 +124,7 @@ where
 
     /// Returns true if the three planes are linear dependent; false otherwise
     pub fn linear_dependent(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> bool {
+        // TODO: better formula?
         let p_lcomp = p.inner.left_complement();
         let q_lcomp = q.inner.left_complement();
         let r_lcomp = r.inner.left_complement();
@@ -150,32 +143,6 @@ where
 
     /// Returns the intersection point of three planes in homogenous coordinates without normalizing w
     pub fn intersect(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> Point<F> {
-        // Coords are calculated by Cramer's rule, whithout applying the division yet but saving the divisor in the w coordinate
-        //
-        // xi = |(np, nq, nr)T|
-        // where the ith column is replaced by -(p.w, q.w, r.w)
-
-        //let x1 = det3(
-        //    -p.w, p.y, p.z, //
-        //    -q.w, q.y, q.z, //
-        //    -r.w, r.y, r.z,
-        //);
-        //let x2 = det3(
-        //    p.x, -p.w, p.z, //
-        //    q.x, -q.w, q.z, //
-        //    r.x, -r.w, r.z,
-        //);
-        //let x3 = det3(
-        //    p.x, p.y, -p.w, //
-        //    q.x, q.y, -q.w, //
-        //    r.x, r.y, -r.w,
-        //);
-        //let x4 = det3(
-        //    p.x, p.y, p.z, //
-        //    q.x, q.y, q.z, //
-        //    r.x, r.y, r.z,
-        //);
-
         let point_inner = p.inner.antiwedge(q.inner).antiwedge(r.inner);
         Point::from_projvec4(point_inner)
     }
@@ -185,11 +152,5 @@ where
         let l = x.inner.wedge(y.inner);
         let new_plane_inner = self.inner.left_complement().wedge(l);
         Plane { inner: new_plane_inner }
-        //Plane {
-        //    x: (l.vz * f.y - l.vy * f.z + l.mx * f.w),  // e4e2e3
-        //    y: (l.vx * f.z - l.vz * f.x + l.my * f.w),  // e4e3e1
-        //    z: (l.vy * f.x - l.vx * f.y + l.mz * f.w),  // e4e1e2
-        //    w: -(l.mx * f.x + l.my * f.y + l.mz * f.z), // e3e2e1
-        //}
     }
 }
