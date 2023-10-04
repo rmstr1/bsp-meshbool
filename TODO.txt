@@ -16,3 +16,13 @@ for scene export:
 - add collision volumes
 - add textures
 - export to glTF 2.0
+
+overflow:
+- import: points get too large;
+- 
+
+checkout geometry stuff:
+- attitude for plane normal??
+https://rigidgeometricalgebra.org/wiki/index.php?title=Attitude
+- Euclidean distance
+https://rigidgeometricalgebra.org/wiki/index.php?title=Euclidean_distance

@@ -295,6 +295,7 @@ where
     ) {
         let mut last_loop_cut_count = 0;
         let mut stopcheck_he_id = a_he_id;
+        let mut skip_checks = false;
         loop {
             let a_he = self.halfedge_mesh.get_halfedge(a_he_id);
             let b_he_id = a_he.next_id;
@@ -307,43 +308,19 @@ where
                 break;
             }
 
-            let a_pt = self.halfedge_mesh.get_vert(a_he.origin_id).data;
-            let b_pt = self.halfedge_mesh.get_vert(b_he.origin_id).data;
-            let c_pt = self.halfedge_mesh.get_vert(c_he.origin_id).data;
+            let can_triangulate = skip_checks || {
+                let a_pt = self.halfedge_mesh.get_vert(a_he.origin_id).data;
+                let b_pt = self.halfedge_mesh.get_vert(b_he.origin_id).data;
+                let c_pt = self.halfedge_mesh.get_vert(c_he.origin_id).data;
 
-            let a_vec = Vec3::<f64>::new([a_pt.x().as_(), a_pt.y().as_(), a_pt.z().as_()]) / a_pt.w().as_();
-            let b_vec = Vec3::<f64>::new([b_pt.x().as_(), b_pt.y().as_(), b_pt.z().as_()]) / b_pt.w().as_();
-            let c_vec = Vec3::<f64>::new([c_pt.x().as_(), c_pt.y().as_(), c_pt.z().as_()]) / c_pt.w().as_();
+                let test_plane = face_plane.perpendicular_plane_containing_points(&a_pt, &c_pt);
+                let b_classify = b_pt.classify(&test_plane);
+                let t_classify = t_pt.classify(&test_plane);
 
-            let ba = a_vec - b_vec;
-            let bc = c_vec - b_vec;
-            let angle = (bc).cross(ba).dot(face_normal).atan2(bc.dot(ba));
+                (b_classify != F::zero()) && (t_classify != F::zero()) && (b_classify != t_classify)
+            };
 
-            // angle_t to check if the point is outside of the triangle;
-            let ta = a_vec - t_vec;
-            let tc = c_vec - t_vec;
-            let angle_t = (ta).cross(tc).dot(face_normal).atan2(ta.dot(tc));
-
-            let can_triangulate_angle = angle >= 0.0 && angle_t >= 0.0;
-
-            // -- new
-            //let test_plane = face_plane.perpendicular_plane_containing_points(&a_pt, &c_pt); // TODO: fix this plane!!!!
-            let test_plane = Point::new(F::zero(), F::zero(), F::zero(), F::one())
-                .wedge(&a_pt)
-                .wedge(&c_pt);
-            let b_classify = b_pt.classify(&test_plane);
-            let t_classify = t_pt.classify(&test_plane);
-            let can_triangulate = b_classify == F::zero() || t_classify != F::zero() && b_classify != t_classify; // invariant wrt plane orientation, except if t_classify is 0.
-                                                                                                                  // TODO: fix endles loops due to t_classify == 0?
-
-            //if can_triangulate_angle != can_triangulate {
-            //    println!(
-            //        "angle and plane test disagree; angle: {}, can_triangulate: {}, b_classify: {:?}, t_classify: {:?}",
-            //        angle, can_triangulate, b_classify, t_classify
-            //    );
-            //}
-
-            if can_triangulate_angle {
+            if can_triangulate {
                 if let Some(((_, right_he_id), _)) = self.halfedge_mesh.split_face(a_he_id, c_he_id) {
                     last_loop_cut_count += 1;
                     stopcheck_he_id = right_he_id;
@@ -353,11 +330,10 @@ where
                 a_he_id = b_he_id;
             }
 
-            // prevent endless loop (happens if order of verts is clockwise for some reason)
+            // prevent endless loop (happens if al remaining verts are colinear; therefore just triangulate the remaining verts.)
             if a_he_id == stopcheck_he_id {
                 if last_loop_cut_count == 0 {
-                    println!("endless loop detected; caused by zero-width or reverse order triangle.");
-                    break;
+                    skip_checks = true;
                 }
                 last_loop_cut_count = 0;
             }

@@ -149,8 +149,11 @@ where
 
     /// TODO: orientation???
     pub fn perpendicular_plane_containing_points(&self, x: &Point<F>, y: &Point<F>) -> Plane<F> {
-        let l = x.inner.wedge(y.inner);
-        let new_plane_inner = self.inner.left_complement().wedge(l);
+        let mut self_lc_weight = self.inner.left_complement();
+        self_lc_weight.coefs[3] = F::zero();
+
+        let line = x.inner.wedge(y.inner);
+        let new_plane_inner = self_lc_weight.wedge(line);
         Plane { inner: new_plane_inner }
     }
 }

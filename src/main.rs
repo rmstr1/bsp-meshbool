@@ -23,14 +23,8 @@ use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::polymesh::PolyMesh;
-use gmath::vec3::{vec3, Vec3};
+use gmath::vec3::vec3;
 use rand::prelude::*;
-
-// TODO:
-// attitude for plane normal??
-// https://rigidgeometricalgebra.org/wiki/index.php?title=Attitude
-// Euclidean distance
-// https://rigidgeometricalgebra.org/wiki/index.php?title=Euclidean_distance
 
 fn main() {
     let mut rng = thread_rng();
@@ -58,6 +52,7 @@ fn main() {
 
     // test rebuild..
     {
+        println!("===================== rebuild test mesh ===================== ");
         let (verts_f64, faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
         //let (verts_f64, faces) = util::obj_y_up_to_facelist_z_up("./meshes/square_mesh.obj"); // TODO: crashes for square_mesh
         let unit_length = unit_length;
@@ -70,19 +65,25 @@ fn main() {
             .collect();
 
         let mut bsp = BspTree::new(1000);
+
         // TODO: randomize order
         for face in faces.into_iter() {
             assert!(face.len() > 2);
-            let points: Vec<_> = face.into_iter().map(|vert_id| verts[vert_id]).collect();
-            let normal = (points[1] - points[0]).cross(points[2] - points[1]);
-            if normal.x() == 0 && normal.y() == 0 && normal.z() == 0 {
-                //ignore colinear face
+            let projvecs: Vec<_> = face.into_iter().map(|vert_id| verts[vert_id].with_w(1)).collect();
+
+            let plane = Plane {
+                inner: projvecs[0].wedge(projvecs[1]).wedge(projvecs[2]),
+            };
+
+            if plane.x() == 0 && plane.y() == 0 && plane.z() == 0 {
+                // discard degenerate face
                 continue;
             }
-            let plane = Plane::from_n_and_r0(normal, points[0]);
-            let pts: Vec<_> = points
+
+            //dbg!(projvecs[0], projvecs[1], projvecs[2], plane);
+            let pts: Vec<_> = projvecs
                 .into_iter()
-                .map(|point| Point::new(point.x(), point.y(), point.z(), 1))
+                .map(|projvec| Point::from_projvec4(projvec))
                 .collect();
             bsp.insert_polygon(&pts, plane);
         }
@@ -98,9 +99,6 @@ fn main() {
         println!("===================== generate square_mesh... ===================== ");
         let mut bsp = brushes::aa_box(100, 100, 100);
 
-        let dir_z = Vec3::new([0.0, 0.0, 1.0]);
-        let dir_x = Vec3::new([1.0, 0.0, 0.0]);
-        //let mut brush_bsptree = brushes::cylinder(dir_z, dir_x, 20.0, 700.0, 20);
         let mut brush = brushes::round_arch(20, 80, 700, 5);
 
         brush.translate(0, 0, 0);

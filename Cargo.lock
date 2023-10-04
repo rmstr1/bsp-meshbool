@@ -14,6 +14,7 @@ version = "0.1.0"
 dependencies = [
  "gmath",
  "halfedge",
+ "num-rational",
  "num-traits",
  "rand",
 ]
@@ -38,7 +39,7 @@ dependencies = [
 [[package]]
 name = "gmath"
 version = "0.3.0"
-source = "git+https://github.com/rmstr1/gmath#f5d844384b0b41e7311a4e15b3fd05201a33c8e5"
+source = "git+https://github.com/rmstr1/gmath#9b56667f567b15a2d44b3e13ddb12bfd9a358447"
 dependencies = [
  "num-traits",
 ]
@@ -56,6 +57,39 @@ name = "libc"
 version = "0.2.148"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9cdc71e17332e86d2e1d38c1f99edcb6288ee11b815fb1a4b049eaa2114d369b"
+
+[[package]]
+name = "num-bigint"
+version = "0.4.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "608e7659b5c3d7cba262d894801b9ec9d00de989e8a82bd4bef91d08da45cdc0"
+dependencies = [
+ "autocfg",
+ "num-integer",
+ "num-traits",
+]
+
+[[package]]
+name = "num-integer"
+version = "0.1.45"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "225d3389fb3509a24c93f5c29eb6bde2586b98d9f016636dff58d7c6f7569cd9"
+dependencies = [
+ "autocfg",
+ "num-traits",
+]
+
+[[package]]
+name = "num-rational"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0638a1c9d0a3c0914158145bc76cff373a75a627e6ecbfb71cbe6f453a5a19b0"
+dependencies = [
+ "autocfg",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+]
 
 [[package]]
 name = "num-traits"

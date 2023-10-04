@@ -480,7 +480,7 @@ where
                         traversal.push((internal.back, back_points));
                     }
                 }
-                Node::Leaf(is_inside) => {
+                Node::Leaf(_) => {
                     let front_id = self.nodes.len();
                     let back_id = front_id + 1;
                     self.nodes.push(Node::Leaf(false)); // front leaf is outside by convention
