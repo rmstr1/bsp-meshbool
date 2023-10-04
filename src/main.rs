@@ -23,85 +23,20 @@ use crate::bsp_tree::BspTree;
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::polymesh::PolyMesh;
-use gmath::clif::Clif;
 use gmath::vec3::{vec3, Vec3};
-use gmath::vec4::ProjVec4;
 use rand::prelude::*;
+
+// TODO:
+// attitude for plane normal??
+// https://rigidgeometricalgebra.org/wiki/index.php?title=Attitude
+// Euclidean distance
+// https://rigidgeometricalgebra.org/wiki/index.php?title=Euclidean_distance
 
 fn main() {
     let mut rng = thread_rng();
 
     let unit_length: f64 = 100.0;
 
-    dbg!(Plane::<i128>::X_ID);
-    dbg!(Plane::<i128>::Y_ID);
-    dbg!(Plane::<i128>::Z_ID);
-    dbg!(Plane::<i128>::W_ID);
-
-    // test stuff;
-    pub fn test_old_plane_coefs(n: Vec3<i128>, r0: Vec3<i128>) -> [i128; 4] {
-        let w = -(n.x() * r0.x() + n.y() * r0.y() + n.z() * r0.z()); // w = -(n dot r0);
-        [n.x(), n.y(), n.z(), w]
-    }
-
-    let origin = vec3::<i128>(0, 0, 0);
-    let x = vec3::<i128>(1, 0, 0);
-    let y = vec3::<i128>(0, 1, 0);
-    let z = vec3::<i128>(0, 0, 1);
-
-    let origin_proj = ProjVec4::<i128>::new([0, 0, 0, 1]);
-    let x_proj = ProjVec4::<i128>::new([1, 0, 0, 1]);
-    let y_proj = ProjVec4::<i128>::new([0, 1, 0, 1]);
-    let z_proj = ProjVec4::<i128>::new([0, 0, 1, 1]);
-
-    let x_pt = Point::<i128>::new(1, 0, 0, 1);
-    let neg_x_pt = Point::<i128>::new(-1, 0, 0, 1);
-    let y_pt = Point::<i128>::new(0, 1, 0, 1);
-    let neg_y_pt = Point::<i128>::new(0, -1, 0, 1);
-    let z_pt = Point::<i128>::new(0, 0, 1, 1);
-    let neg_z_pt = Point::<i128>::new(0, 0, -1, 1);
-
-    let x_plane = Plane::from_n_and_r0(x, origin);
-    let x_plane_2 = z_proj.wedge(origin_proj).wedge(y_proj);
-
-    dbg!(x_plane.inner.left_complement());
-    dbg!(x_plane_2.left_complement());
-
-    dbg!(test_old_plane_coefs(x, origin));
-    dbg!(x_pt.classify(&x_plane));
-    dbg!(neg_x_pt.classify(&x_plane));
-    dbg!(y_pt.classify(&x_plane));
-    dbg!(neg_y_pt.classify(&x_plane));
-    dbg!(z_pt.classify(&x_plane));
-    dbg!(neg_z_pt.classify(&x_plane));
-
-    let y_plane = Plane::from_n_and_r0(y, origin);
-    let y_plane_2 = x_proj.wedge(origin_proj).wedge(z_proj);
-
-    dbg!(test_old_plane_coefs(y, origin));
-    dbg!(y_plane.inner.left_complement());
-    dbg!(y_plane_2.left_complement());
-
-    dbg!(x_pt.classify(&y_plane));
-    dbg!(neg_x_pt.classify(&y_plane));
-    dbg!(y_pt.classify(&y_plane));
-    dbg!(neg_y_pt.classify(&y_plane));
-    dbg!(z_pt.classify(&y_plane));
-    dbg!(neg_z_pt.classify(&y_plane));
-
-    let z_plane = Plane::from_n_and_r0(z, origin);
-    let z_plane_2 = y_proj.wedge(origin_proj).wedge(x_proj);
-
-    dbg!(test_old_plane_coefs(z, origin));
-    dbg!(z_plane.inner.left_complement());
-    dbg!(z_plane_2.left_complement());
-
-    dbg!(x_pt.classify(&z_plane));
-    dbg!(neg_x_pt.classify(&z_plane));
-    dbg!(y_pt.classify(&z_plane));
-    dbg!(neg_y_pt.classify(&z_plane));
-    dbg!(z_pt.classify(&z_plane));
-    dbg!(neg_z_pt.classify(&z_plane));
     // test boxes..
     {
         println!("===================== generate test mesh ===================== ");
