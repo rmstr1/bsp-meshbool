@@ -3,7 +3,7 @@ use crate::plane::Plane;
 use crate::point::Point;
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
-use num_traits::{AsPrimitive, Euclid, NumAssignOps, PrimInt, Signed};
+use num_traits::{AsPrimitive, Euclid, NumAssign, PrimInt, Signed};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Debug;
 use std::hash::Hash;
@@ -16,7 +16,7 @@ pub struct PolyMesh<F> {
 
 impl<F> PolyMesh<F>
 where
-    F: PrimInt + Signed + Euclid + NumAssignOps + AsPrimitive<f64> + Debug + Hash,
+    F: PrimInt + Signed + Euclid + NumAssign + AsPrimitive<f64> + Debug + Hash,
 {
     pub fn new() -> Self {
         Self {
@@ -40,7 +40,12 @@ where
 
         let verts: Vec<_> = points
             .into_iter()
-            .map(|pt| (pt, Vec3::<f64>::new([pt.x.as_(), pt.y.as_(), pt.z.as_()]) / pt.w.as_()))
+            .map(|pt| {
+                (
+                    pt,
+                    Vec3::<f64>::new([pt.x().as_(), pt.y().as_(), pt.z().as_()]) / pt.w().as_(),
+                )
+            })
             .collect();
 
         let face_center = verts
@@ -49,8 +54,10 @@ where
             / verts.len() as f64;
         let v_zero = (verts[0].1 - face_center).normalize();
 
-        let face_normal_vec3 = Vec3::<f64>::new([face.x.as_(), face.y.as_(), face.z.as_()]).normalize();
-        let angle_fn = move |v| v_zero.cross(v).dot(face_normal_vec3).atan2(v_zero.dot(v));
+        let face_normal = face.normal_direction();
+        let face_normal_f64 =
+            Vec3::<f64>::new([face_normal.x().as_(), face_normal.y().as_(), face_normal.z().as_()]).normalize();
+        let angle_fn = move |v| v_zero.cross(v).dot(face_normal_f64).atan2(v_zero.dot(v));
 
         let mut verts_and_angles: Vec<_> = verts
             .into_iter()
@@ -155,8 +162,8 @@ where
                     })
                 {
                     let vert = *self.halfedge_mesh.get_vert(vert_id);
-                    let t_vec =
-                        Vec3::<f64>::new([vert.data.x.as_(), vert.data.y.as_(), vert.data.z.as_()]) / vert.data.w.as_();
+                    let t_vec = Vec3::<f64>::new([vert.data.x().as_(), vert.data.y().as_(), vert.data.z().as_()])
+                        / vert.data.w().as_();
 
                     if second_face.is_none() {
                         // all neighbouring faces of the vertex are in the same plane
@@ -171,8 +178,9 @@ where
                         let fill_face_id = self.halfedge_mesh.delete_vert(vert_id, Some(fill_face_data)).unwrap();
                         let fill_face = self.halfedge_mesh.get_face(fill_face_id);
 
-                        let face_normal =
-                            Vec3::<f64>::new([fill_face.data.x.as_(), fill_face.data.y.as_(), fill_face.data.z.as_()])
+                        let face_normal = fill_face.data.normal_direction();
+                        let face_normal_f64 =
+                            Vec3::<f64>::new([face_normal.x().as_(), face_normal.y().as_(), face_normal.z().as_()])
                                 .normalize();
 
                         // triangulate fill face
@@ -181,7 +189,7 @@ where
                         } else {
                             self.triangulate_star_shaped_polygon(
                                 fill_face.halfedge_id,
-                                face_normal,
+                                face_normal_f64,
                                 t_vec,
                                 fill_face.data,
                                 vert.data,
@@ -227,12 +235,16 @@ where
                         if self.halfedge_mesh.iter_halfedge_loop(a_connect_he_id).count() == 2 {
                             self.halfedge_mesh.fuse_2_vertex_face(a_face_id);
                         } else {
-                            let a_face_normal =
-                                Vec3::<f64>::new([a_face_data.x.as_(), a_face_data.y.as_(), a_face_data.z.as_()])
-                                    .normalize();
+                            let a_face_normal = a_face_data.normal_direction();
+                            let a_face_normal_f64 = Vec3::<f64>::new([
+                                a_face_normal.x().as_(),
+                                a_face_normal.y().as_(),
+                                a_face_normal.z().as_(),
+                            ])
+                            .normalize();
                             self.triangulate_star_shaped_polygon(
                                 a_connect_he_id,
-                                a_face_normal,
+                                a_face_normal_f64,
                                 t_vec,
                                 a_face_data,
                                 vert.data,
@@ -242,12 +254,16 @@ where
                         if self.halfedge_mesh.iter_halfedge_loop(b_connect_he_id).count() == 2 {
                             self.halfedge_mesh.fuse_2_vertex_face(b_face_id);
                         } else {
-                            let b_face_normal =
-                                Vec3::<f64>::new([b_face_data.x.as_(), b_face_data.y.as_(), b_face_data.z.as_()])
-                                    .normalize();
+                            let b_face_normal = b_face_data.normal_direction();
+                            let b_face_normal_f64 = Vec3::<f64>::new([
+                                b_face_normal.x().as_(),
+                                b_face_normal.y().as_(),
+                                b_face_normal.z().as_(),
+                            ])
+                            .normalize();
                             self.triangulate_star_shaped_polygon(
                                 b_connect_he_id,
-                                b_face_normal,
+                                b_face_normal_f64,
                                 t_vec,
                                 b_face_data,
                                 vert.data,
@@ -295,9 +311,9 @@ where
             let b_pt = self.halfedge_mesh.get_vert(b_he.origin_id).data;
             let c_pt = self.halfedge_mesh.get_vert(c_he.origin_id).data;
 
-            let a_vec = Vec3::<f64>::new([a_pt.x.as_(), a_pt.y.as_(), a_pt.z.as_()]) / a_pt.w.as_();
-            let b_vec = Vec3::<f64>::new([b_pt.x.as_(), b_pt.y.as_(), b_pt.z.as_()]) / b_pt.w.as_();
-            let c_vec = Vec3::<f64>::new([c_pt.x.as_(), c_pt.y.as_(), c_pt.z.as_()]) / c_pt.w.as_();
+            let a_vec = Vec3::<f64>::new([a_pt.x().as_(), a_pt.y().as_(), a_pt.z().as_()]) / a_pt.w().as_();
+            let b_vec = Vec3::<f64>::new([b_pt.x().as_(), b_pt.y().as_(), b_pt.z().as_()]) / b_pt.w().as_();
+            let c_vec = Vec3::<f64>::new([c_pt.x().as_(), c_pt.y().as_(), c_pt.z().as_()]) / c_pt.w().as_();
 
             let ba = a_vec - b_vec;
             let bc = c_vec - b_vec;
@@ -352,9 +368,9 @@ where
         let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
             format!(
                 "v {:.15} {:.15} {:.15}",
-                (pt.x.as_() / pt.w.as_()) * unit_length,
-                (pt.y.as_() / pt.w.as_()) * unit_length,
-                (pt.z.as_() / pt.w.as_()) * unit_length
+                (pt.x().as_() / pt.w().as_()) * unit_length,
+                (pt.y().as_() / pt.w().as_()) * unit_length,
+                (pt.z().as_() / pt.w().as_()) * unit_length
             )
         });
         res
@@ -364,9 +380,9 @@ where
         let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
             format!(
                 "v {:.15} {:.15} {:.15}",
-                (pt.x.as_() / pt.w.as_()) * unit_length,
-                (pt.z.as_() / pt.w.as_()) * unit_length,
-                (-pt.y.as_() / pt.w.as_()) * unit_length
+                (pt.x().as_() / pt.w().as_()) * unit_length,
+                (pt.z().as_() / pt.w().as_()) * unit_length,
+                (-pt.y().as_() / pt.w().as_()) * unit_length
             )
         });
         res
