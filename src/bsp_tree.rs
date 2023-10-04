@@ -2,10 +2,9 @@ use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::tree_traversal::TreeDepthFirstIter;
-use num_traits::{AsPrimitive, Euclid, NumAssign, PrimInt, Signed};
+use num_traits::{NumAssign, One, Signed, Zero};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Debug;
-use std::hash::Hash;
 
 pub type NodeIndex = usize;
 
@@ -24,7 +23,7 @@ pub struct Internal<F> {
 
 impl<F> Node<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + Debug + Hash,
+    F: Copy + Clone + Signed + Debug,
 {
     fn unwrap_internal_mut(&mut self) -> &mut Internal<F> {
         match self {
@@ -82,7 +81,7 @@ pub struct BoundaryPolygon<F> {
 
 impl<F> BspTree<F>
 where
-    F: PrimInt + Signed + Euclid + NumAssign + AsPrimitive<f64> + Debug + Hash,
+    F: Copy + Clone + NumAssign + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
     pub fn new(r_bounding_box: F) -> BspTree<F> {
         BspTree {
@@ -220,7 +219,7 @@ where
                 shape: &ConvexShape<F>,
             ) -> Vec<(NodeIndex, ConvexShape<F>, ParentUpdate)>
             where
-                F: PrimInt + Signed + NumAssign + AsPrimitive<f64> + Debug + Hash,
+                F: Copy + Clone + NumAssign + Signed + PartialOrd + Ord + Eq + Debug,
             {
                 match tree.nodes[check_node_id] {
                     Node::Internal(internal) => match shape.split(internal.plane, true) {

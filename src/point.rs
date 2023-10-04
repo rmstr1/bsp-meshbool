@@ -1,7 +1,7 @@
 use crate::plane::Plane;
 use gmath::kvec::KVec;
 use gmath::vec4::ProjVec4;
-use num_traits::{NumAssign, PrimInt, Signed};
+use num_traits::{NumAssign, Signed};
 
 #[derive(Copy, Clone, Debug)]
 pub struct Point<F> {
@@ -10,7 +10,7 @@ pub struct Point<F> {
 
 impl<F> PartialEq for Point<F>
 where
-    F: Copy + Clone + PrimInt + Signed + NumAssign + PartialEq,
+    F: Copy + Clone + Signed + NumAssign + PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
         self.x() * other.w() == other.x() * self.w()
@@ -19,11 +19,11 @@ where
     }
 }
 
-impl<F> Eq for Point<F> where F: Copy + Clone + PrimInt + Signed + NumAssign + PartialEq {}
+impl<F> Eq for Point<F> where F: Copy + Clone + Signed + NumAssign + PartialEq {}
 
 impl<F> PartialOrd for Point<F>
 where
-    F: PrimInt + Signed + NumAssign,
+    F: Copy + Clone + Signed + NumAssign + Ord + Eq,
 {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
@@ -32,7 +32,7 @@ where
 
 impl<F> Ord for Point<F>
 where
-    F: PrimInt + Signed + NumAssign,
+    F: Copy + Clone + Signed + NumAssign + Ord + Eq,
 {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         let ord = (self.x() * other.w())
@@ -49,7 +49,7 @@ where
 
 impl<F> Point<F>
 where
-    F: PrimInt + Signed + NumAssign,
+    F: Copy + Clone + Signed + NumAssign,
 {
     #[inline]
     pub fn x(&self) -> F {
@@ -107,7 +107,7 @@ pub struct Line<F> {
 
 impl<F> Line<F>
 where
-    F: PrimInt + Signed + NumAssign,
+    F: Copy + Clone + Signed + NumAssign,
 {
     pub fn wedge(&self, other: &Point<F>) -> Plane<F> {
         let inner_plane = self.inner.wedge(other.inner);

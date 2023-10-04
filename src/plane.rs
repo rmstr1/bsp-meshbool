@@ -3,7 +3,7 @@ use crate::point::Point;
 use gmath::kvec::KVec;
 use gmath::vec3::{vec3, Vec3};
 use gmath::{clif::Clif, vec4::ProjVec4};
-use num_traits::{AsPrimitive, NumAssign, PrimInt, Signed};
+use num_traits::{AsPrimitive, NumAssign, Signed};
 
 #[derive(Copy, Clone, Debug)]
 pub struct Plane<F> {
@@ -12,7 +12,7 @@ pub struct Plane<F> {
 
 impl<F> PartialEq for Plane<F>
 where
-    F: Copy + PrimInt + Signed + NumAssign + PartialEq,
+    F: Copy + Clone + Signed + NumAssign + PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
         self.x() * other.w() == other.x() * self.w()
@@ -21,11 +21,11 @@ where
     }
 }
 
-impl<F> Eq for Plane<F> where F: Copy + PrimInt + Signed + NumAssign + PartialEq {}
+impl<F> Eq for Plane<F> where F: Copy + Clone + Signed + NumAssign + PartialEq {}
 
 impl<F> Plane<F>
 where
-    F: PrimInt + Signed + NumAssign,
+    F: Copy + Clone + Signed + NumAssign,
 {
     pub fn new(x: F, y: F, z: F, w: F) -> Plane<F> {
         let projvec4 = ProjVec4::new([x, y, z, w]);

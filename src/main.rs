@@ -1,14 +1,12 @@
 #![feature(generic_const_exprs)]
 #![allow(dead_code)]
 
-mod brushes;
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486
 /// https://www.graphics.rwth-aachen.de/media/papers/339/ember_exact_mesh_booleans_via_efficient_and_robust_local_arrangements.pdf
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
-///
-/// NOTES: simplifying leafs after boolean ops not done at the moment so we can extract the correct boundary polygin connectivity.
+mod brushes;
 mod bsp_tree;
 mod convex_shape;
 mod linalg;
@@ -24,6 +22,8 @@ use crate::plane::Plane;
 use crate::point::Point;
 use crate::polymesh::PolyMesh;
 use gmath::vec3::vec3;
+use num_rational::Ratio;
+use num_traits::{One, ToPrimitive, Zero};
 use rand::prelude::*;
 
 fn main() {
@@ -44,10 +44,12 @@ fn main() {
         bsp.union(brush_2);
         bsp.subtract(brush_1);
 
-        let mut a_mesh = PolyMesh::from_bsp_tree(&bsp);
-        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh_unsimplified", 1.0 / unit_length);
+        let mut a_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh_unsimplified", 1.0 / unit_length, |val| {
+            val.to_f64().unwrap()
+        });
         a_mesh.simplify();
-        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / unit_length);
+        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
     }
 
     // test rebuild..
@@ -60,22 +62,29 @@ fn main() {
             .into_iter()
             .map(|vert| {
                 let v_scaled = vert * unit_length;
-                vec3::<i128>(v_scaled.x() as i128, v_scaled.y() as i128, v_scaled.z() as i128)
+                vec3::<Ratio<i128>>(
+                    Ratio::<i128>::from(v_scaled.x() as i128),
+                    Ratio::<i128>::from(v_scaled.y() as i128),
+                    Ratio::<i128>::from(v_scaled.z() as i128),
+                )
             })
             .collect();
 
-        let mut bsp = BspTree::new(1000);
+        let mut bsp = BspTree::new(Ratio::<i128>::from(1000));
 
         // TODO: randomize order
         for face in faces.into_iter() {
             assert!(face.len() > 2);
-            let projvecs: Vec<_> = face.into_iter().map(|vert_id| verts[vert_id].with_w(1)).collect();
+            let projvecs: Vec<_> = face
+                .into_iter()
+                .map(|vert_id| verts[vert_id].with_w(Ratio::one()))
+                .collect();
 
             let plane = Plane {
                 inner: projvecs[0].wedge(projvecs[1]).wedge(projvecs[2]),
             };
 
-            if plane.x() == 0 && plane.y() == 0 && plane.z() == 0 {
+            if plane.x() == Ratio::zero() && plane.y() == Ratio::zero() && plane.z() == Ratio::zero() {
                 // discard degenerate face
                 continue;
             }
@@ -88,10 +97,14 @@ fn main() {
             bsp.insert_polygon(&pts, plane);
         }
 
-        let mut rebuilt_mesh = PolyMesh::from_bsp_tree(&bsp);
-        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh_unsimplified", 1.0 / unit_length);
+        let mut rebuilt_mesh = PolyMesh::from_bsp_tree(&bsp, |ratio| ratio.to_f64().unwrap());
+        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh_unsimplified", 1.0 / unit_length, |ratio| {
+            ratio.to_f64().unwrap()
+        });
         rebuilt_mesh.simplify();
-        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length);
+        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length, |ratio| {
+            ratio.to_f64().unwrap()
+        });
     }
 
     // test hole punching..
@@ -134,11 +147,15 @@ fn main() {
         bsp.subtract(brush.clone());
 
         dbg!("generating polymesh");
-        let mut square_mesh = PolyMesh::from_bsp_tree(&bsp);
-        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh_unsimplified", 1.0 / unit_length);
+        let mut square_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh_unsimplified", 1.0 / unit_length, |val| {
+            val.to_f64().unwrap()
+        });
         dbg!("simplifying");
         square_mesh.simplify();
-        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh", 1.0 / unit_length);
+        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh", 1.0 / unit_length, |val| {
+            val.to_f64().unwrap()
+        });
         println!("square_mesh saved!~~~");
     }
 }

@@ -2,10 +2,9 @@ use crate::plane::Plane;
 use crate::point::Point;
 use crate::sorted_tuple::SortedTuple;
 use gmath::vec3::vec3;
-use num_traits::{AsPrimitive, NumAssign, PrimInt, Signed};
+use num_traits::{NumAssign, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
-use std::hash::Hash;
 
 pub type PlaneIndex = usize;
 type PointEntry<F> = (Point<F>, [PlaneIndex; 3]);
@@ -26,7 +25,7 @@ pub enum SplitResult<F> {
 
 impl<F> SplitResult<F>
 where
-    F: PrimInt + Signed + Hash,
+    F: Copy + Clone + Signed,
 {
     pub fn back(self) -> Option<ConvexShape<F>> {
         match self {
@@ -39,7 +38,7 @@ where
 
 impl<F> ConvexShape<F>
 where
-    F: PrimInt + NumAssign + Signed + AsPrimitive<f64> + Hash + Debug,
+    F: Copy + Clone + NumAssign + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
     pub fn bounding_box(r: F) -> ConvexShape<F> {
         let _0 = F::zero();
