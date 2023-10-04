@@ -81,7 +81,7 @@ fn main() {
                 .collect();
 
             let plane = Plane {
-                inner: face_projvecs[0].wedge(face_projvecs[1]).wedge(face_projvecs[2]) / Ratio::<i128>::new(10000, 1), // make plane values smaller <3; why seems only 10k ok?
+                inner: face_projvecs[0].wedge(face_projvecs[1]).wedge(face_projvecs[2]) / Ratio::<i128>::new(100000, 1), // make plane values smaller <3; why seems only 10k ok?
             };
 
             if plane.x() == Ratio::zero() && plane.y() == Ratio::zero() && plane.z() == Ratio::zero() {
