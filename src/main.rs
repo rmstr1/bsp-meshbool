@@ -55,10 +55,10 @@ fn main() {
     // test rebuild..
     {
         println!("===================== rebuild test mesh ===================== ");
-        let (verts_f64, faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
-        //let (verts_f64, faces) = util::obj_y_up_to_facelist_z_up("./meshes/square_mesh.obj"); // TODO: crashes for square_mesh
+        let (verts3, faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
+        //let (verts3, faces) = util::obj_y_up_to_facelist_z_up("./meshes/square_mesh.obj"); // TODO: crashes for square_mesh
         let unit_length = unit_length;
-        let verts: Vec<_> = verts_f64
+        let projvecs: Vec<_> = verts3
             .into_iter()
             .map(|vert| {
                 let v_scaled = vert * unit_length;
@@ -67,6 +67,7 @@ fn main() {
                     Ratio::<i128>::from(v_scaled.y() as i128),
                     Ratio::<i128>::from(v_scaled.z() as i128),
                 )
+                .with_w(Ratio::one())
             })
             .collect();
 
@@ -75,10 +76,7 @@ fn main() {
         // TODO: randomize order
         for face in faces.into_iter() {
             assert!(face.len() > 2);
-            let face_projvecs: Vec<_> = face
-                .into_iter()
-                .map(|vert_id| verts[vert_id].with_w(Ratio::one()))
-                .collect();
+            let face_projvecs: Vec<_> = face.into_iter().map(|vert_id| projvecs[vert_id]).collect();
 
             let plane = Plane {
                 inner: face_projvecs[0].wedge(face_projvecs[1]).wedge(face_projvecs[2]) / Ratio::<i128>::new(100000, 1), // make plane values smaller <3; why seems only 10k ok?
@@ -89,11 +87,11 @@ fn main() {
                 continue;
             }
 
-            //dbg!(face_projvecs[0], face_projvecs[1], face_projvecs[2], plane);
             let pts: Vec<_> = face_projvecs
                 .into_iter()
                 .map(|projvec| Point::from_projvec4(projvec))
                 .collect();
+
             bsp.insert_polygon(&pts, plane);
         }
 
