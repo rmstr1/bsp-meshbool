@@ -1,7 +1,7 @@
 use crate::linalg::det3;
 use crate::point::Point;
 use gmath::vec3::Vec3;
-use num_traits::{AsPrimitive, NumAssign, PrimInt, Signed};
+use num_traits::{AsPrimitive, NumAssign, NumAssignOps, PrimInt, Signed};
 use std::ops::Mul;
 
 /// planese are stored with integer coefficients with x * e1 + y *e2 + z * e3 + w = 0
@@ -31,22 +31,22 @@ impl<F> Eq for Plane<F> where F: Copy + Mul<Output = F> + PartialEq {}
 
 impl<F> Plane<F>
 where
-    F: PrimInt + Signed,
+    F: PrimInt + Signed + NumAssignOps,
 {
     pub fn new(x: F, y: F, z: F, w: F) -> Plane<F> {
         Plane { x, y, z, w }
     }
 
-    pub fn from_n_and_r0(n: (F, F, F), r0: (F, F, F)) -> Plane<F> {
-        let w = -(n.0 * r0.0 + n.1 * r0.1 + n.2 * r0.2); // w = -(n dot r0);
-        Plane::new(n.0, n.1, n.2, w)
+    pub fn from_n_and_r0(n: Vec3<F>, r0: Vec3<F>) -> Plane<F> {
+        let w = -(n.x() * r0.x() + n.y() * r0.y() + n.z() * r0.z()); // w = -(n dot r0);
+        Plane::new(n.x(), n.y(), n.z(), w)
     }
 
     pub fn normal(&self) -> (F, F, F) {
         (self.x, self.y, self.z)
     }
 
-    pub fn from_n_and_r0_vec3<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
+    pub fn from_n_and_r0_float<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
     where
         F: 'static,
         K: Copy + Clone + NumAssign + Signed + AsPrimitive<F>,

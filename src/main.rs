@@ -74,10 +74,7 @@ fn main() {
                 //ignore colinear face
                 continue;
             }
-            let plane = Plane::from_n_and_r0(
-                (normal.x(), normal.y(), normal.z()),
-                (points[0].x(), points[0].y(), points[0].z()),
-            );
+            let plane = Plane::from_n_and_r0(normal, points[0]);
             let pts: Vec<_> = points
                 .into_iter()
                 .map(|point| Point::new(point.x(), point.y(), point.z(), 1))

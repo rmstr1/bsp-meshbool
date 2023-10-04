@@ -1,7 +1,8 @@
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::sorted_tuple::SortedTuple;
-use num_traits::{AsPrimitive, PrimInt, Signed};
+use gmath::vec3::vec3;
+use num_traits::{AsPrimitive, NumAssignOps, PrimInt, Signed};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 use std::hash::Hash;
@@ -38,18 +39,18 @@ where
 
 impl<F> ConvexShape<F>
 where
-    F: PrimInt + Signed + AsPrimitive<f64> + Hash + Debug,
+    F: PrimInt + Signed + NumAssignOps + AsPrimitive<f64> + Hash + Debug,
 {
     pub fn bounding_box(r: F) -> ConvexShape<F> {
         let _0 = F::zero();
         let _1 = F::one();
 
-        let bottom = Plane::<F>::from_n_and_r0((_0, _0, -_1), (_0, _0, -r)); // bottom at -r
-        let top = Plane::<F>::from_n_and_r0((_0, _0, _1), (_0, _0, r));
-        let left = Plane::<F>::from_n_and_r0((-_1, _0, _0), (-r, _0, _0));
-        let right = Plane::<F>::from_n_and_r0((_1, _0, _0), (r, _0, _0));
-        let back = Plane::<F>::from_n_and_r0((_0, -_1, _0), (_0, -r, _0));
-        let front = Plane::<F>::from_n_and_r0((_0, _1, _0), (_0, r, _0));
+        let bottom = Plane::<F>::from_n_and_r0(vec3(_0, _0, -_1), vec3(_0, _0, -r)); // bottom at -r
+        let top = Plane::<F>::from_n_and_r0(vec3(_0, _0, _1), vec3(_0, _0, r));
+        let left = Plane::<F>::from_n_and_r0(vec3(-_1, _0, _0), vec3(-r, _0, _0));
+        let right = Plane::<F>::from_n_and_r0(vec3(_1, _0, _0), vec3(r, _0, _0));
+        let back = Plane::<F>::from_n_and_r0(vec3(_0, -_1, _0), vec3(_0, -r, _0));
+        let front = Plane::<F>::from_n_and_r0(vec3(_0, _1, _0), vec3(_0, r, _0));
 
         let planes: HashMap<_, _> = vec![bottom, top, left, right, back, front]
             .into_iter()

@@ -3,7 +3,7 @@ use crate::plane::Plane;
 use crate::point::Point;
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
-use num_traits::{AsPrimitive, Euclid, PrimInt, Signed};
+use num_traits::{AsPrimitive, Euclid, NumAssignOps, PrimInt, Signed};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Debug;
 use std::hash::Hash;
@@ -16,7 +16,7 @@ pub struct PolyMesh<F> {
 
 impl<F> PolyMesh<F>
 where
-    F: PrimInt + Signed + Euclid + AsPrimitive<f64> + Debug + Hash,
+    F: PrimInt + Signed + Euclid + NumAssignOps + AsPrimitive<f64> + Debug + Hash,
 {
     pub fn new() -> Self {
         Self {

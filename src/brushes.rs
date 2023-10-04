@@ -20,7 +20,7 @@ pub fn random_concave(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspT
     for _ in 0..n_planes {
         let dir = random_direction(rng);
         let p = dir * r;
-        let split_plane = Plane::from_n_and_r0_vec3(dir * 1000.0, p);
+        let split_plane = Plane::from_n_and_r0_float(dir * 1000.0, p);
         brush_bsptree.cut(split_plane);
     }
     brush_bsptree
@@ -31,8 +31,8 @@ pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes:
 
     let mut brush_bsptree = BspTree::<i128>::new(R_BB);
 
-    brush_bsptree.cut(Plane::from_n_and_r0_vec3(axis * 1000.0, axis * h / 2.0));
-    brush_bsptree.cut(Plane::from_n_and_r0_vec3(axis * -1000.0, axis * -h / 2.0));
+    brush_bsptree.cut(Plane::from_n_and_r0_float(axis * 1000.0, axis * h / 2.0));
+    brush_bsptree.cut(Plane::from_n_and_r0_float(axis * -1000.0, axis * -h / 2.0));
 
     for index in 0..n_planes {
         let phi = std::f64::consts::TAU * (index as f64 / n_planes as f64);
@@ -40,7 +40,7 @@ pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes:
         let y = phi.sin();
         let dir = up_vector * x + left_vector * y;
         let p = dir * r;
-        let split_plane = Plane::from_n_and_r0_vec3(dir * 1000.0, p);
+        let split_plane = Plane::from_n_and_r0_float(dir * 1000.0, p);
         brush_bsptree.cut(split_plane);
     }
 
@@ -50,10 +50,10 @@ pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes:
 pub fn aa_box(rx: i128, ry: i128, rz: i128) -> BspTree<i128> {
     let mut brush_bsptree = BspTree::<i128>::new(R_BB);
 
-    for ((x, y, z), r) in [((1, 0, 0), rx), ((0, 1, 0), ry), ((0, 0, 1), rz)] {
-        let split_plane = Plane::from_n_and_r0((x, y, z), (x * r, y * r, z * r));
+    for (normal, r) in [(vec3(1, 0, 0), rx), (vec3(0, 1, 0), ry), (vec3(0, 0, 1), rz)] {
+        let split_plane = Plane::from_n_and_r0(normal, normal * r);
         brush_bsptree.cut(split_plane);
-        let split_plane = Plane::from_n_and_r0((-x, -y, -z), (-x * r, -y * r, -z * r));
+        let split_plane = Plane::from_n_and_r0(-normal, -normal * r);
         brush_bsptree.cut(split_plane);
     }
 
