@@ -38,7 +38,7 @@ dependencies = [
 [[package]]
 name = "gmath"
 version = "0.3.0"
-source = "git+https://github.com/rmstr1/gmath#4876301812735091b7f3dd1bff0631d0fb38f47d"
+source = "git+https://github.com/rmstr1/gmath#b49eb16a44be4ce15b9238cb144f99ceee310d8c"
 dependencies = [
  "num-traits",
 ]
