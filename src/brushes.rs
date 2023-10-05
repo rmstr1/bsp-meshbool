@@ -4,6 +4,11 @@ use gmath::vec3::{vec3, Vec3};
 
 const R_BB: i128 = 1000;
 
+fn plane_coords_from_n_and_r0(n: Vec3<f64>, r0: Vec3<f64>) -> [f64; 4] {
+    let w = -n.dot(r0);
+    [*n.x(), *n.y(), *n.z(), w]
+}
+
 /// generate random Vec3 uniformly distributed on teh surface of the unit sphere
 pub fn random_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
     //let mut rng = rand::thread_rng();
@@ -20,10 +25,8 @@ pub fn random_concave(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspT
     for _ in 0..n_planes {
         let dir = random_direction(rng);
 
-        let n = Vec3::<i128>::new((dir * 1000.0).coefs.map(|coef| coef as i128));
-        let r0 = Vec3::<i128>::new((dir * r).coefs.map(|coef| coef as i128));
-
-        let split_plane = Plane::from_n_and_r0(n, r0);
+        let [x, y, z, w] = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
+        let split_plane = Plane::new(x as i128, y as i128, z as i128, w as i128);
 
         brush_bsptree.cut(split_plane);
     }
@@ -35,11 +38,11 @@ pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes:
 
     let mut brush_bsptree = BspTree::<i128>::new(R_BB);
 
-    let n = Vec3::<i128>::new((axis * 1000.0).coefs.map(|coef| coef as i128));
-    let r0 = Vec3::<i128>::new((axis * h / 2.0).coefs.map(|coef| coef as i128));
+    let [x, y, z, w] = plane_coords_from_n_and_r0(axis * 1000.0, axis * h / 2.0);
+    let [x_neg, y_neg, z_neg, w_neg] = plane_coords_from_n_and_r0(axis * -1000.0, axis * h / -2.0);
 
-    brush_bsptree.cut(Plane::from_n_and_r0(n, r0));
-    brush_bsptree.cut(Plane::from_n_and_r0(-n, -r0));
+    brush_bsptree.cut(Plane::new(x as i128, y as i128, z as i128, w as i128));
+    brush_bsptree.cut(Plane::new(x_neg as i128, y_neg as i128, z_neg as i128, w_neg as i128));
 
     for index in 0..n_planes {
         let phi = std::f64::consts::TAU * (index as f64 / n_planes as f64);
@@ -48,10 +51,9 @@ pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes:
 
         let dir = up_vector * x + left_vector * y;
 
-        let n = Vec3::<i128>::new((dir * 1000.0).coefs.map(|coef| coef as i128));
-        let r0 = Vec3::<i128>::new((dir * r).coefs.map(|coef| coef as i128));
+        let [x, y, z, w] = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
+        let split_plane = Plane::new(x as i128, y as i128, z as i128, w as i128);
 
-        let split_plane = Plane::from_n_and_r0(n, r0);
         brush_bsptree.cut(split_plane);
     }
 
