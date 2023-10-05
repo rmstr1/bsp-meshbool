@@ -110,11 +110,6 @@ impl<F> Line<F>
 where
     F: Clone + Signed + NumRef + NumAssignRef,
 {
-    pub fn wedge(&self, other: &Point<F>) -> Plane<F> {
-        let inner_plane = self.inner.wedge(other.inner.clone());
-        Plane { inner: inner_plane }
-    }
-
     pub fn meet_plane(&self, f: &Plane<F>) -> Point<F> {
         let new_point_inner = self.inner.antiwedge(f.inner.clone());
         Point { inner: new_point_inner }

@@ -3,7 +3,7 @@ use crate::point::Point;
 use gmath::kvec::KVec;
 use gmath::vec3::{vec3, Vec3};
 use gmath::{clif::Clif, vec4::ProjVec4};
-use num_traits::{AsPrimitive, NumAssignRef, NumRef, Signed};
+use num_traits::{NumAssignRef, NumRef, Signed};
 
 #[derive(Copy, Clone, Debug)]
 pub struct Plane<F> {
@@ -67,18 +67,6 @@ where
         let w = -(rx * &nx + ry * &ny + rz * &nz); // w = -(n dot r0);
         Plane::new(nx, ny, nz, w)
     }
-
-    //pub fn from_n_and_r0_float<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
-    //where
-    //    F: 'static,
-    //    K: Clone + NumRef + NumAssignRef + Signed + AsPrimitive<F>,
-    //{
-    //    let x = n.x().as_();
-    //    let y = n.y().as_();
-    //    let z = n.z().as_();
-    //    let w = -n.dot(r0).as_();
-    //    Plane::new(x, y, z, w)
-    //}
 
     pub fn inverse(&self) -> Plane<F> {
         Plane {
