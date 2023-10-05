@@ -3,7 +3,7 @@ use crate::plane::Plane;
 use crate::point::Point;
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
-use num_traits::{NumAssign, One, Signed, Zero};
+use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Debug;
 use std::io::Result;
@@ -15,7 +15,7 @@ pub struct PolyMesh<F> {
 
 impl<F> PolyMesh<F>
 where
-    F: Copy + Clone + NumAssign + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: Copy + Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
     pub fn new() -> Self {
         Self {

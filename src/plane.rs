@@ -3,7 +3,7 @@ use crate::point::Point;
 use gmath::kvec::KVec;
 use gmath::vec3::{vec3, Vec3};
 use gmath::{clif::Clif, vec4::ProjVec4};
-use num_traits::{AsPrimitive, NumAssign, Signed};
+use num_traits::{AsPrimitive, NumAssignRef, NumRef, Signed};
 
 #[derive(Copy, Clone, Debug)]
 pub struct Plane<F> {
@@ -12,7 +12,7 @@ pub struct Plane<F> {
 
 impl<F> PartialEq for Plane<F>
 where
-    F: Copy + Clone + Signed + NumAssign + PartialEq,
+    F: Copy + Clone + Signed + NumRef + NumAssignRef + PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
         self.x() * other.w() == other.x() * self.w()
@@ -21,11 +21,11 @@ where
     }
 }
 
-impl<F> Eq for Plane<F> where F: Copy + Clone + Signed + NumAssign + PartialEq {}
+impl<F> Eq for Plane<F> where F: Copy + Clone + Signed + NumRef + NumAssignRef + PartialEq {}
 
 impl<F> Plane<F>
 where
-    F: Copy + Clone + Signed + NumAssign,
+    F: Copy + Clone + Signed + NumRef + NumAssignRef,
 {
     pub fn new(x: F, y: F, z: F, w: F) -> Plane<F> {
         let projvec4 = ProjVec4::new([x, y, z, w]);
@@ -64,14 +64,14 @@ where
     pub fn from_n_and_r0(n: Vec3<F>, r0: Vec3<F>) -> Plane<F> {
         let [nx, ny, nz] = n.coefs;
         let [rx, ry, rz] = r0.coefs;
-        let w = -(nx.clone() * rx + ny.clone() * ry + nz.clone() * rz); // w = -(n dot r0);
+        let w = -(rx * &nx + ry * &ny + rz * &nz); // w = -(n dot r0);
         Plane::new(nx, ny, nz, w)
     }
 
     pub fn from_n_and_r0_float<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
     where
         F: 'static,
-        K: Copy + Clone + NumAssign + Signed + AsPrimitive<F>,
+        K: Copy + Clone + NumRef + NumAssignRef + Signed + AsPrimitive<F>,
     {
         let x = n.x().as_();
         let y = n.y().as_();
@@ -113,7 +113,7 @@ where
 
     pub fn translate(&mut self, x: F, y: F, z: F) {
         let mut left_complement = self.inner.left_complement();
-        let w = -(left_complement.x().clone() * x + left_complement.y().clone() * y + left_complement.z().clone() * z);
+        let w = -(x * left_complement.x() + y * left_complement.y() + z * left_complement.z());
         left_complement.coefs[3] += w;
 
         self.inner = left_complement.right_complement();

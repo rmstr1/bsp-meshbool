@@ -2,7 +2,7 @@ use crate::plane::Plane;
 use crate::point::Point;
 use crate::sorted_tuple::SortedTuple;
 use gmath::vec3::vec3;
-use num_traits::{NumAssign, One, Signed, Zero};
+use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
@@ -38,7 +38,7 @@ where
 
 impl<F> ConvexShape<F>
 where
-    F: Copy + Clone + NumAssign + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: Copy + Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
     pub fn bounding_box(r: F) -> ConvexShape<F> {
         let _0 = F::zero();

@@ -3,7 +3,7 @@ use std::ops::MulAssign;
 use crate::plane::Plane;
 use gmath::kvec::KVec;
 use gmath::vec4::ProjVec4;
-use num_traits::{NumAssign, Signed};
+use num_traits::{NumAssignRef, NumRef, Signed};
 
 #[derive(Copy, Clone, Debug)]
 pub struct Point<F> {
@@ -12,20 +12,20 @@ pub struct Point<F> {
 
 impl<F> PartialEq for Point<F>
 where
-    F: Copy + Clone + Signed + NumAssign + PartialEq,
+    F: Copy + Clone + Signed + NumRef + NumAssignRef + PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
-        self.x().clone() * other.w().clone() == other.x().clone() * self.w().clone()
-            && self.y().clone() * other.w().clone() == other.y().clone() * self.w().clone()
-            && self.z().clone() * other.w().clone() == other.z().clone() * self.w().clone()
+        self.x().clone() * other.w() == other.x().clone() * self.w()
+            && self.y().clone() * other.w() == other.y().clone() * self.w()
+            && self.z().clone() * other.w() == other.z().clone() * self.w()
     }
 }
 
-impl<F> Eq for Point<F> where F: Copy + Clone + Signed + NumAssign + PartialEq {}
+impl<F> Eq for Point<F> where F: Copy + Clone + Signed + NumRef + NumAssignRef + PartialEq {}
 
 impl<F> PartialOrd for Point<F>
 where
-    F: Copy + Clone + Signed + NumAssign + Ord + Eq,
+    F: Copy + Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
 {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
@@ -34,13 +34,13 @@ where
 
 impl<F> Ord for Point<F>
 where
-    F: Copy + Clone + Signed + NumAssign + Ord + Eq,
+    F: Copy + Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
 {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        let ord = (self.x().clone() * other.w().clone())
-            .cmp(&(other.x().clone() * self.w().clone()))
-            .then((self.y().clone() * other.w().clone()).cmp(&(other.y().clone() * self.w().clone())))
-            .then((self.z().clone() * other.w().clone()).cmp(&(other.z().clone() * self.w().clone())));
+        let ord = (self.x().clone() * other.w())
+            .cmp(&(other.x().clone() * self.w()))
+            .then((self.y().clone() * other.w()).cmp(&(other.y().clone() * self.w())))
+            .then((self.z().clone() * other.w()).cmp(&(other.z().clone() * self.w())));
         if self.w().signum() * other.w().signum() >= F::zero() {
             ord
         } else {
@@ -51,7 +51,7 @@ where
 
 impl<F> Point<F>
 where
-    F: Copy + Clone + Signed + NumAssign,
+    F: Copy + Clone + Signed + NumRef + NumAssignRef,
 {
     #[inline]
     pub fn x(&self) -> &F {
@@ -109,7 +109,7 @@ pub struct Line<F> {
 
 impl<F> Line<F>
 where
-    F: Copy + Clone + Signed + NumAssign,
+    F: Copy + Clone + Signed + NumRef + NumAssignRef,
 {
     pub fn wedge(&self, other: &Point<F>) -> Plane<F> {
         let inner_plane = self.inner.wedge(other.inner);

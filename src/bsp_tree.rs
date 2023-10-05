@@ -2,7 +2,7 @@ use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
 use crate::plane::Plane;
 use crate::point::Point;
 use crate::tree_traversal::TreeDepthFirstIter;
-use num_traits::{NumAssign, One, Signed, Zero};
+use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Debug;
 
@@ -81,7 +81,7 @@ pub struct BoundaryPolygon<F> {
 
 impl<F> BspTree<F>
 where
-    F: Copy + Clone + NumAssign + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: Copy + Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
     pub fn new(r_bounding_box: F) -> BspTree<F> {
         BspTree {
@@ -219,7 +219,7 @@ where
                 shape: &ConvexShape<F>,
             ) -> Vec<(NodeIndex, ConvexShape<F>, ParentUpdate)>
             where
-                F: Copy + Clone + NumAssign + Signed + PartialOrd + Ord + Eq + Debug,
+                F: Copy + Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + Debug,
             {
                 match tree.nodes[check_node_id] {
                     Node::Internal(internal) => match shape.split(internal.plane, true) {
