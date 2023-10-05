@@ -12,20 +12,20 @@ pub struct Plane<F> {
 
 impl<F> PartialEq for Plane<F>
 where
-    F: Copy + Clone + Signed + NumRef + NumAssignRef + PartialEq,
+    F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
-        self.x() * other.w() == other.x() * self.w()
-            && self.y() * other.w() == other.y() * self.w()
-            && self.z() * other.w() == other.z() * self.w()
+        self.x().clone() * other.w() == other.x().clone() * self.w()
+            && self.y().clone() * other.w() == other.y().clone() * self.w()
+            && self.z().clone() * other.w() == other.z().clone() * self.w()
     }
 }
 
-impl<F> Eq for Plane<F> where F: Copy + Clone + Signed + NumRef + NumAssignRef + PartialEq {}
+impl<F> Eq for Plane<F> where F: Clone + Signed + NumRef + NumAssignRef + PartialEq {}
 
 impl<F> Plane<F>
 where
-    F: Copy + Clone + Signed + NumRef + NumAssignRef,
+    F: Clone + Signed + NumRef + NumAssignRef,
 {
     pub fn new(x: F, y: F, z: F, w: F) -> Plane<F> {
         let projvec4 = ProjVec4::new([x, y, z, w]);
@@ -42,23 +42,23 @@ where
     pub const W_ID: usize = Clif::<F, 3, 0, 1>::DUAL_INDICES[3 + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF;
 
     #[inline]
-    pub fn x(&self) -> F {
-        self.inner.coefs[Self::X_ID]
+    pub fn x(&self) -> &F {
+        &self.inner.coefs[Self::X_ID]
     }
 
     #[inline]
-    pub fn y(&self) -> F {
-        self.inner.coefs[Self::Y_ID]
+    pub fn y(&self) -> &F {
+        &self.inner.coefs[Self::Y_ID]
     }
 
     #[inline]
-    pub fn z(&self) -> F {
-        self.inner.coefs[Self::Z_ID]
+    pub fn z(&self) -> &F {
+        &self.inner.coefs[Self::Z_ID]
     }
 
     #[inline]
-    pub fn w(&self) -> F {
-        self.inner.coefs[Self::W_ID]
+    pub fn w(&self) -> &F {
+        &self.inner.coefs[Self::W_ID]
     }
 
     pub fn from_n_and_r0(n: Vec3<F>, r0: Vec3<F>) -> Plane<F> {
@@ -68,51 +68,59 @@ where
         Plane::new(nx, ny, nz, w)
     }
 
-    pub fn from_n_and_r0_float<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
-    where
-        F: 'static,
-        K: Copy + Clone + NumRef + NumAssignRef + Signed + AsPrimitive<F>,
-    {
-        let x = n.x().as_();
-        let y = n.y().as_();
-        let z = n.z().as_();
-        let w = -n.dot(r0).as_();
-        Plane::new(x, y, z, w)
-    }
+    //pub fn from_n_and_r0_float<K>(n: Vec3<K>, r0: Vec3<K>) -> Plane<F>
+    //where
+    //    F: 'static,
+    //    K: Clone + NumRef + NumAssignRef + Signed + AsPrimitive<F>,
+    //{
+    //    let x = n.x().as_();
+    //    let y = n.y().as_();
+    //    let z = n.z().as_();
+    //    let w = -n.dot(r0).as_();
+    //    Plane::new(x, y, z, w)
+    //}
 
     pub fn inverse(&self) -> Plane<F> {
-        Plane { inner: -self.inner }
+        Plane {
+            inner: -self.inner.clone(),
+        }
     }
 
     pub fn mirror_x(&mut self) {
-        self.inner.coefs[Self::X_ID] = -self.inner.coefs[Self::X_ID];
+        self.inner.coefs[Self::X_ID] = -self.inner.coefs[Self::X_ID].clone();
     }
 
     pub fn mirror_y(&mut self) {
-        self.inner.coefs[Self::Y_ID] = -self.inner.coefs[Self::Y_ID];
+        self.inner.coefs[Self::Y_ID] = -self.inner.coefs[Self::Y_ID].clone();
     }
 
     pub fn mirror_z(&mut self) {
-        self.inner.coefs[Self::Z_ID] = -self.inner.coefs[Self::Z_ID];
+        self.inner.coefs[Self::Z_ID] = -self.inner.coefs[Self::Z_ID].clone();
     }
 
     pub fn swap_x_y(&mut self) {
-        (self.inner.coefs[Self::X_ID], self.inner.coefs[Self::Y_ID]) =
-            (self.inner.coefs[Self::Y_ID], self.inner.coefs[Self::X_ID]);
+        (self.inner.coefs[Self::X_ID], self.inner.coefs[Self::Y_ID]) = (
+            self.inner.coefs[Self::Y_ID].clone(),
+            self.inner.coefs[Self::X_ID].clone(),
+        );
     }
 
     pub fn swap_x_z(&mut self) {
-        (self.inner.coefs[Self::X_ID], self.inner.coefs[Self::Z_ID]) =
-            (self.inner.coefs[Self::Z_ID], self.inner.coefs[Self::X_ID]);
+        (self.inner.coefs[Self::X_ID], self.inner.coefs[Self::Z_ID]) = (
+            self.inner.coefs[Self::Z_ID].clone(),
+            self.inner.coefs[Self::X_ID].clone(),
+        );
     }
 
     pub fn swap_y_z(&mut self) {
-        (self.inner.coefs[Self::Y_ID], self.inner.coefs[Self::Z_ID]) =
-            (self.inner.coefs[Self::Z_ID], self.inner.coefs[Self::Y_ID]);
+        (self.inner.coefs[Self::Y_ID], self.inner.coefs[Self::Z_ID]) = (
+            self.inner.coefs[Self::Z_ID].clone(),
+            self.inner.coefs[Self::Y_ID].clone(),
+        );
     }
 
     pub fn translate(&mut self, x: F, y: F, z: F) {
-        let mut left_complement = self.inner.left_complement();
+        let mut left_complement = self.inner.clone().left_complement();
         let w = -(x * left_complement.x() + y * left_complement.y() + z * left_complement.z());
         left_complement.coefs[3] += w;
 
@@ -120,17 +128,17 @@ where
     }
 
     pub fn normal_direction(&self) -> Vec3<F> {
-        let left_complement = self.inner.left_complement();
+        let left_complement = self.inner.clone().left_complement();
         let [x, y, z, _] = left_complement.coefs;
         vec3(x, y, z)
     }
 
     /// Returns true if the three planes are linear dependent; false otherwise
-    pub fn linear_dependent(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> bool {
+    pub fn linear_dependent(p: &Plane<F>, q: &Plane<F>, r: &Plane<F>) -> bool {
         // TODO: better / clif alg formula?
-        let [p_x, p_y, p_z, _] = p.inner.left_complement().coefs;
-        let [q_x, q_y, q_z, _] = q.inner.left_complement().coefs;
-        let [r_x, r_y, r_z, _] = r.inner.left_complement().coefs;
+        let [p_x, p_y, p_z, _] = p.inner.clone().left_complement().coefs;
+        let [q_x, q_y, q_z, _] = q.inner.clone().left_complement().coefs;
+        let [r_x, r_y, r_z, _] = r.inner.clone().left_complement().coefs;
         det3(
             p_x, p_y, p_z, //
             q_x, q_y, q_z, //
@@ -139,17 +147,17 @@ where
     }
 
     /// Returns the intersection point of three planes in homogenous coordinates without normalizing w
-    pub fn intersect(p: Plane<F>, q: Plane<F>, r: Plane<F>) -> Point<F> {
-        let point_inner = p.inner.antiwedge(q.inner).antiwedge(r.inner);
+    pub fn intersect(p: &Plane<F>, q: &Plane<F>, r: &Plane<F>) -> Point<F> {
+        let point_inner = p.inner.antiwedge(q.inner.clone()).antiwedge(r.inner.clone());
         Point::from_projvec4(point_inner)
     }
 
     /// TODO: orientation???
     pub fn perpendicular_plane_containing_points(&self, x: &Point<F>, y: &Point<F>) -> Plane<F> {
-        let mut self_lc_weight = self.inner.left_complement();
+        let mut self_lc_weight = self.inner.clone().left_complement();
         self_lc_weight.coefs[3] = F::zero();
 
-        let line = x.inner.wedge(y.inner);
+        let line = x.inner.wedge(y.inner.clone());
         let new_plane_inner = self_lc_weight.wedge(line);
         Plane { inner: new_plane_inner }
     }

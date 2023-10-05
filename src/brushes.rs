@@ -19,8 +19,12 @@ pub fn random_concave(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspT
     let mut brush_bsptree = BspTree::<i128>::new(R_BB);
     for _ in 0..n_planes {
         let dir = random_direction(rng);
-        let p = dir * r;
-        let split_plane = Plane::from_n_and_r0_float(dir * 1000.0, p);
+
+        let n = Vec3::<i128>::new((dir * 1000.0).coefs.map(|coef| coef as i128));
+        let r0 = Vec3::<i128>::new((dir * r).coefs.map(|coef| coef as i128));
+
+        let split_plane = Plane::from_n_and_r0(n, r0);
+
         brush_bsptree.cut(split_plane);
     }
     brush_bsptree
@@ -31,16 +35,23 @@ pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes:
 
     let mut brush_bsptree = BspTree::<i128>::new(R_BB);
 
-    brush_bsptree.cut(Plane::from_n_and_r0_float(axis * 1000.0, axis * h / 2.0));
-    brush_bsptree.cut(Plane::from_n_and_r0_float(axis * -1000.0, axis * -h / 2.0));
+    let n = Vec3::<i128>::new((axis * 1000.0).coefs.map(|coef| coef as i128));
+    let r0 = Vec3::<i128>::new((axis * h / 2.0).coefs.map(|coef| coef as i128));
+
+    brush_bsptree.cut(Plane::from_n_and_r0(n, r0));
+    brush_bsptree.cut(Plane::from_n_and_r0(-n, -r0));
 
     for index in 0..n_planes {
         let phi = std::f64::consts::TAU * (index as f64 / n_planes as f64);
         let x = phi.cos();
         let y = phi.sin();
+
         let dir = up_vector * x + left_vector * y;
-        let p = dir * r;
-        let split_plane = Plane::from_n_and_r0_float(dir * 1000.0, p);
+
+        let n = Vec3::<i128>::new((dir * 1000.0).coefs.map(|coef| coef as i128));
+        let r0 = Vec3::<i128>::new((dir * r).coefs.map(|coef| coef as i128));
+
+        let split_plane = Plane::from_n_and_r0(n, r0);
         brush_bsptree.cut(split_plane);
     }
 

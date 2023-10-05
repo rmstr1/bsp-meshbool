@@ -23,7 +23,7 @@ pub struct Internal<F> {
 
 impl<F> Node<F>
 where
-    F: Copy + Clone + Signed + Debug,
+    F: Clone + Signed + Debug,
 {
     fn unwrap_internal_mut(&mut self) -> &mut Internal<F> {
         match self {
@@ -81,7 +81,7 @@ pub struct BoundaryPolygon<F> {
 
 impl<F> BspTree<F>
 where
-    F: Copy + Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
     pub fn new(r_bounding_box: F) -> BspTree<F> {
         BspTree {
@@ -113,7 +113,7 @@ where
 
     /// iter subtree at index
     pub fn iter_subtree(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
-        TreeDepthFirstIter::new(index, |node: &usize| match self.nodes[*node] {
+        TreeDepthFirstIter::new(index, |node: &usize| match &self.nodes[*node] {
             Node::Internal(internal) => vec![internal.front, internal.back],
             Node::Leaf(_) => vec![],
         })
@@ -142,8 +142,8 @@ where
         let start_node = (0, self.bounding_shape.clone());
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>)| {
             let (node_id, shape) = node;
-            match self.nodes[*node_id] {
-                Node::Internal(internal) => match shape.split(internal.plane, true) {
+            match &self.nodes[*node_id] {
+                Node::Internal(internal) => match shape.split(internal.plane.clone(), true) {
                     SplitResult::Front(front) => vec![(internal.front, front)],
                     SplitResult::Back(back) => vec![(internal.back, back)],
                     SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
@@ -178,8 +178,8 @@ where
         let start_node = (0, self.bounding_shape.clone(), HashMap::new());
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>, SiblingMapping)| {
             let (node_id, shape, sibling_mapping) = node;
-            match self.nodes[*node_id] {
-                Node::Internal(internal) => match shape.split(internal.plane, true) {
+            match &self.nodes[*node_id] {
+                Node::Internal(internal) => match shape.split(internal.plane.clone(), true) {
                     // SplitResult::Front/Back should generally not be reached because non-splitting planes should have been pruned before calling this function.
                     SplitResult::Front(front) => {
                         vec![(internal.front, front, sibling_mapping.clone())]
@@ -219,10 +219,10 @@ where
                 shape: &ConvexShape<F>,
             ) -> Vec<(NodeIndex, ConvexShape<F>, ParentUpdate)>
             where
-                F: Copy + Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + Debug,
+                F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + Debug,
             {
-                match tree.nodes[check_node_id] {
-                    Node::Internal(internal) => match shape.split(internal.plane, true) {
+                match &tree.nodes[check_node_id] {
+                    Node::Internal(internal) => match shape.split(internal.plane.clone(), true) {
                         SplitResult::Front(front) => {
                             if let Node::Leaf(_) = tree.nodes[internal.front] {
                                 vec![(internal.front, front, ParentUpdate::Replace(parent_id))]
@@ -268,7 +268,7 @@ where
                 .iter()
                 .enumerate()
                 .filter_map(|(node_id, node)| match node {
-                    Node::Internal(internal) => match (self.nodes[internal.front], self.nodes[internal.back]) {
+                    Node::Internal(internal) => match (&self.nodes[internal.front], &self.nodes[internal.back]) {
                         (Node::Leaf(true), Node::Leaf(true)) => Some((node_id, true)),
                         (Node::Leaf(false), Node::Leaf(false)) => Some((node_id, false)),
                         _ => None,
@@ -306,23 +306,23 @@ where
             match update_parent {
                 ParentUpdate::None => {
                     index_mapping.insert(old_index, new_index);
-                    pruned_nodes.push(self.nodes[old_index]);
+                    pruned_nodes.push(self.nodes[old_index].clone());
                     new_index += 1;
                 }
                 ParentUpdate::Front(parent_id) => {
                     index_mapping.insert(old_index, new_index);
-                    pruned_nodes.push(self.nodes[old_index]);
+                    pruned_nodes.push(self.nodes[old_index].clone());
                     pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().front = new_index;
                     new_index += 1;
                 }
                 ParentUpdate::Back(parent_id) => {
                     index_mapping.insert(old_index, new_index);
-                    pruned_nodes.push(self.nodes[old_index]);
+                    pruned_nodes.push(self.nodes[old_index].clone());
                     pruned_nodes[index_mapping[&parent_id]].unwrap_internal_mut().back = new_index;
                     new_index += 1;
                 }
                 ParentUpdate::Replace(parent_id) => {
-                    pruned_nodes[index_mapping[&parent_id]] = self.nodes[old_index];
+                    pruned_nodes[index_mapping[&parent_id]] = self.nodes[old_index].clone();
                     index_mapping.insert(old_index, index_mapping[&parent_id]); // point from old_index to the replaced index
                 }
             }
@@ -360,7 +360,7 @@ where
             if !pruned_tree.nodes.is_empty() {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
-                self.nodes[leaf_id] = pruned_tree.nodes[0]; // insert the root at current leaf location
+                self.nodes[leaf_id] = pruned_tree.nodes[0].clone(); // insert the root at current leaf location
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
@@ -378,7 +378,7 @@ where
             if !pruned_tree.nodes.is_empty() {
                 let base_index = self.nodes.len() - 1;
                 pruned_tree.increase_root_index(base_index);
-                self.nodes[leaf_id] = pruned_tree.nodes[0]; // insert the root at current leaf location
+                self.nodes[leaf_id] = pruned_tree.nodes[0].clone(); // insert the root at current leaf location
                 self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
             }
         }
@@ -425,13 +425,13 @@ where
         let mut traversal = vec![(0, Vec::from(points))];
 
         while let Some((node_id, points)) = traversal.pop() {
-            match self.nodes[node_id] {
+            match &self.nodes[node_id] {
                 Node::Internal(internal) => {
                     let mut front_points = Vec::new();
                     let mut back_points = Vec::new();
                     let mut n_contact_points = 0;
 
-                    let mut last_point = *points.iter().last().unwrap();
+                    let mut last_point = points.iter().last().unwrap().clone();
                     let mut last_classify = last_point.classify(&internal.plane);
                     for point in points {
                         let classify = point.classify(&internal.plane);
@@ -443,25 +443,25 @@ where
                             let new_point = last_point.wedge(&point).meet_plane(&internal.plane); // TODO: test meet_plane fn
 
                             if classify > F::zero() {
-                                back_points.push(new_point);
+                                back_points.push(new_point.clone());
 
                                 front_points.push(new_point);
-                                front_points.push(point);
+                                front_points.push(point.clone());
                             } else {
-                                front_points.push(new_point);
+                                front_points.push(new_point.clone());
 
                                 back_points.push(new_point);
-                                back_points.push(point);
+                                back_points.push(point.clone());
                             }
                         } else {
                             // edge is on one side of plane, or one one of the edge points is a contact point.
                             if classify > F::zero() {
-                                front_points.push(point);
+                                front_points.push(point.clone());
                             } else if classify < F::zero() {
-                                back_points.push(point);
+                                back_points.push(point.clone());
                             } else {
-                                front_points.push(point);
-                                back_points.push(point);
+                                front_points.push(point.clone());
+                                back_points.push(point.clone());
                                 n_contact_points += 1;
                             }
                         }
@@ -485,7 +485,7 @@ where
                     self.nodes.push(Node::Leaf(false)); // front leaf is outside by convention
                     self.nodes.push(Node::Leaf(true)); // back leaf is inside by convention
                     self.nodes[node_id] = Node::Internal(Internal {
-                        plane,
+                        plane: plane.clone(),
                         front: front_id,
                         back: back_id,
                     })
@@ -499,7 +499,7 @@ where
     pub fn translate(&mut self, x: F, y: F, z: F) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Internal(node) => node.plane.translate(x, y, z),
+                Node::Internal(node) => node.plane.translate(x.clone(), y.clone(), z.clone()),
                 Node::Leaf(_) => (),
             }
         }
@@ -584,11 +584,11 @@ where
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
             for (plane_id, face_polygon) in shape.iter_face_polygons() {
-                let plane = *shape.plane(plane_id);
+                let plane = shape.plane(plane_id).clone();
                 let outwards_facing_plane = if shape.plane_normal_facing_out(&plane) {
-                    plane
+                    plane.clone()
                 } else {
-                    plane.inverse()
+                    plane.clone().inverse()
                 };
 
                 if plane_id < self.bounding_shape().n_planes() {
@@ -665,7 +665,7 @@ where
                                     }
 
                                     boundary_polygons.push(BoundaryPolygon {
-                                        plane: outwards_facing_plane,
+                                        plane: outwards_facing_plane.clone(),
                                         points,
                                     });
                                 }

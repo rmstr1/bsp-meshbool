@@ -10,7 +10,7 @@ pub struct Point<F> {
 
 impl<F> PartialEq for Point<F>
 where
-    F: Copy + Clone + Signed + NumRef + NumAssignRef + PartialEq,
+    F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
         self.x().clone() * other.w() == other.x().clone() * self.w()
@@ -19,11 +19,11 @@ where
     }
 }
 
-impl<F> Eq for Point<F> where F: Copy + Clone + Signed + NumRef + NumAssignRef + PartialEq {}
+impl<F> Eq for Point<F> where F: Clone + Signed + NumRef + NumAssignRef + PartialEq {}
 
 impl<F> PartialOrd for Point<F>
 where
-    F: Copy + Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
+    F: Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
 {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
@@ -32,7 +32,7 @@ where
 
 impl<F> Ord for Point<F>
 where
-    F: Copy + Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
+    F: Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
 {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         let ord = (self.x().clone() * other.w())
@@ -49,7 +49,7 @@ where
 
 impl<F> Point<F>
 where
-    F: Copy + Clone + Signed + NumRef + NumAssignRef,
+    F: Clone + Signed + NumRef + NumAssignRef,
 {
     #[inline]
     pub fn x(&self) -> &F {
@@ -87,15 +87,16 @@ where
     /// 1 if self is above the plane
     /// -1 if self is below the plane
     pub fn classify(&self, plane: &Plane<F>) -> F {
-        let plane_left_complement = plane.inner.left_complement();
-        let geom_norm_squared = self.inner.dot(plane_left_complement) - self.inner.antidot(plane_left_complement); // TODO: check general correctness of formula
+        let plane_left_complement = plane.inner.clone().left_complement();
+        let geom_norm_squared =
+            self.inner.dot(plane_left_complement.clone()) - self.inner.antidot(plane_left_complement); // TODO: check general correctness of formula
         geom_norm_squared.signum() * self.w().signum()
     }
 
     // returns [e2e3, e1e3, e1e2, e4e1, e4e2, e4e3]
     pub fn wedge(&self, other: &Point<F>) -> Line<F> {
         Line {
-            inner: self.inner.wedge(other.inner),
+            inner: self.inner.wedge(other.inner.clone()),
         }
     }
 }
@@ -107,15 +108,15 @@ pub struct Line<F> {
 
 impl<F> Line<F>
 where
-    F: Copy + Clone + Signed + NumRef + NumAssignRef,
+    F: Clone + Signed + NumRef + NumAssignRef,
 {
     pub fn wedge(&self, other: &Point<F>) -> Plane<F> {
-        let inner_plane = self.inner.wedge(other.inner);
+        let inner_plane = self.inner.wedge(other.inner.clone());
         Plane { inner: inner_plane }
     }
 
     pub fn meet_plane(&self, f: &Plane<F>) -> Point<F> {
-        let new_point_inner = self.inner.antiwedge(f.inner);
+        let new_point_inner = self.inner.antiwedge(f.inner.clone());
         Point { inner: new_point_inner }
     }
 }

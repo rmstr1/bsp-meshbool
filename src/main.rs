@@ -22,7 +22,7 @@ use crate::plane::Plane;
 use crate::point::Point;
 use crate::polymesh::PolyMesh;
 use gmath::vec3::vec3;
-use num_rational::Ratio;
+use num_bigint::BigInt;
 use num_traits::{One, ToPrimitive, Zero};
 use rand::prelude::*;
 
@@ -62,27 +62,30 @@ fn main() {
             .into_iter()
             .map(|vert| {
                 let [x, y, z] = (vert * unit_length).coefs;
-                vec3::<Ratio<i128>>(
-                    Ratio::<i128>::from(x as i128),
-                    Ratio::<i128>::from(y as i128),
-                    Ratio::<i128>::from(z as i128),
+                vec3::<BigInt>(
+                    BigInt::from(x as i128),
+                    BigInt::from(y as i128),
+                    BigInt::from(z as i128),
                 )
-                .with_w(Ratio::one())
+                .with_w(BigInt::one())
             })
             .collect();
 
-        let mut bsp = BspTree::new(Ratio::<i128>::from(1000));
+        let mut bsp = BspTree::new(BigInt::from(1000_i128));
 
         // TODO: randomize order
         for face in faces.into_iter() {
             assert!(face.len() > 2);
-            let face_projvecs: Vec<_> = face.into_iter().map(|vert_id| projvecs[vert_id]).collect();
+            let face_projvecs: Vec<_> = face.into_iter().map(|vert_id| projvecs[vert_id].clone()).collect();
 
             let plane = Plane {
-                inner: face_projvecs[0].wedge(face_projvecs[1]).wedge(face_projvecs[2]) / Ratio::<i128>::new(100000, 1), // make plane values smaller <3; why seems only 10k ok?
+                inner: face_projvecs[0]
+                    .clone()
+                    .wedge(face_projvecs[1].clone())
+                    .wedge(face_projvecs[2].clone()), // make plane values smaller <3; why seems only 10k ok?
             };
 
-            if plane.x() == Ratio::zero() && plane.y() == Ratio::zero() && plane.z() == Ratio::zero() {
+            if plane.x() == &BigInt::zero() && plane.y() == &BigInt::zero() && plane.z() == &BigInt::zero() {
                 // discard degenerate face
                 continue;
             }

@@ -25,7 +25,7 @@ pub enum SplitResult<F> {
 
 impl<F> SplitResult<F>
 where
-    F: Copy + Clone + Signed,
+    F: Clone + Signed,
 {
     pub fn back(self) -> Option<ConvexShape<F>> {
         match self {
@@ -38,22 +38,19 @@ where
 
 impl<F> ConvexShape<F>
 where
-    F: Copy + Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
     pub fn bounding_box(r: F) -> ConvexShape<F> {
-        let _0 = F::zero();
-        let _1 = F::one();
+        let x = vec3(F::one(), F::zero(), F::zero());
+        let y = vec3(F::zero(), F::one(), F::zero());
+        let z = vec3(F::zero(), F::zero(), F::one());
 
-        let x = vec3(_1, _0, _0);
-        let y = vec3(_0, _1, _0);
-        let z = vec3(_0, _0, _1);
-
-        let bottom = Plane::<F>::from_n_and_r0(-z, -z * r); // bottom at -r
-        let top = Plane::<F>::from_n_and_r0(z, z * r);
-        let left = Plane::<F>::from_n_and_r0(-x, -x * r);
-        let right = Plane::<F>::from_n_and_r0(x, x * r);
-        let back = Plane::<F>::from_n_and_r0(-y, -y * r);
-        let front = Plane::<F>::from_n_and_r0(y, y * r);
+        let bottom = Plane::<F>::from_n_and_r0(-z.clone(), -z.clone() * r.clone()); // bottom at -r
+        let top = Plane::<F>::from_n_and_r0(z.clone(), z * r.clone());
+        let left = Plane::<F>::from_n_and_r0(-x.clone(), -x.clone() * r.clone());
+        let right = Plane::<F>::from_n_and_r0(x.clone(), x * r.clone());
+        let back = Plane::<F>::from_n_and_r0(-y.clone(), -y.clone() * r.clone());
+        let front = Plane::<F>::from_n_and_r0(y.clone(), y * r.clone());
 
         let planes: HashMap<_, _> = vec![bottom, top, left, right, back, front]
             .into_iter()
@@ -61,7 +58,7 @@ where
             .collect();
 
         let point_entry = |i1: PlaneIndex, i2: PlaneIndex, i3: PlaneIndex| -> PointEntry<F> {
-            (Plane::intersect(planes[&i1], planes[&i2], planes[&i3]), [i1, i2, i3])
+            (Plane::intersect(&planes[&i1], &planes[&i2], &planes[&i3]), [i1, i2, i3])
         };
 
         let mut points = Vec::new();
@@ -106,7 +103,7 @@ where
     }
 
     pub fn points(&self) -> impl Iterator<Item = Point<F>> + '_ {
-        self.points.iter().map(|(point, _)| *point)
+        self.points.iter().map(|(point, _)| point.clone())
     }
 
     pub fn plane(&self, index: PlaneIndex) -> &Plane<F> {
@@ -143,23 +140,23 @@ where
         let mut front_edges = HashSet::new();
         let mut back_edges = HashSet::new();
 
-        for &(point, plane_ids) in self.points.iter() {
+        for (point, plane_ids) in self.points.iter() {
             let classify = point.classify(&split_plane);
             if classify > F::zero() {
                 // point in positive half space
                 for (a, b) in [(0, 1), (1, 2), (2, 0)] {
                     front_edges.insert(SortedTuple::new(plane_ids[a], plane_ids[b]));
                 }
-                front_points.push((point, plane_ids));
+                front_points.push((point.clone(), *plane_ids));
             } else if classify < F::zero() {
                 // point in negative half space
                 for (a, b) in [(0, 1), (1, 2), (2, 0)] {
                     back_edges.insert(SortedTuple::new(plane_ids[a], plane_ids[b]));
                 }
-                back_points.push((point, plane_ids));
+                back_points.push((point.clone(), *plane_ids));
             } else {
                 // point is element of split_plane
-                contact_points.push((point, plane_ids));
+                contact_points.push((point.clone(), *plane_ids));
             }
         }
 
@@ -175,7 +172,7 @@ where
 
         // add a new plane to the shape
         let mut planes = self.planes.clone();
-        planes.insert(self.insertion_index, split_plane);
+        planes.insert(self.insertion_index, split_plane.clone());
 
         // for contact_points we add all intersections,
         // but it is possible that the three planes intersect in a line so we need to check one edge for linear dependence first
@@ -183,15 +180,15 @@ where
         // TODO: rework this to produce less points?
         for (point, plane_ids) in contact_points {
             for (a, b) in [(0, 1), (1, 2), (2, 0)] {
-                if !Plane::linear_dependent(split_plane, planes[&plane_ids[a]], planes[&plane_ids[b]]) {
+                if !Plane::linear_dependent(&split_plane, &planes[&plane_ids[a]], &planes[&plane_ids[b]]) {
                     if !front_points.is_empty() {
-                        front_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
+                        front_points.push((point.clone(), [plane_ids[a], plane_ids[b], self.insertion_index]));
                     }
-                    back_points.push((point, [plane_ids[a], plane_ids[b], self.insertion_index]));
+                    back_points.push((point.clone(), [plane_ids[a], plane_ids[b], self.insertion_index]));
                 }
             }
             if !front_points.is_empty() {
-                front_points.push((point, plane_ids));
+                front_points.push((point.clone(), plane_ids));
             }
             back_points.push((point, plane_ids));
         }
@@ -202,9 +199,9 @@ where
             .into_iter()
             .map(|edge| edge.as_tuple())
         {
-            let point = Plane::intersect(planes[&s1_id], planes[&s2_id], split_plane);
-            front_points.push((point, [s1_id, s2_id, self.insertion_index]));
-            back_points.push((point, [s1_id, s2_id, self.insertion_index]));
+            let point = Plane::intersect(&planes[&s1_id], &planes[&s2_id], &split_plane);
+            front_points.push((point.clone(), [s1_id, s2_id, self.insertion_index]));
+            back_points.push((point.clone(), [s1_id, s2_id, self.insertion_index]));
         }
 
         // construct new shapes; todo: reuse self more efficiently
@@ -230,8 +227,8 @@ where
             for plane_id in plane_ids {
                 faces
                     .entry(*plane_id)
-                    .and_modify(|points: &mut Vec<_>| points.push((*point, *plane_ids)))
-                    .or_insert(vec![(*point, *plane_ids)]);
+                    .and_modify(|points: &mut Vec<_>| points.push((point.clone(), *plane_ids)))
+                    .or_insert(vec![(point.clone(), *plane_ids)]);
             }
         }
         faces.into_iter().map(|(plane_id, points)| {
@@ -251,7 +248,7 @@ where
             .filter(|(_, [s1_id, s2_id, s3_id])| {
                 *s1_id == plane_index || *s2_id == plane_index || *s3_id == plane_index
             })
-            .copied()
+            .cloned()
             .collect();
         let mut polygon = ConvexShape::new(self.insertion_index, self.planes.clone(), points);
         polygon.prune_planes();
@@ -271,11 +268,11 @@ where
             .filter(|(test_plane_id, _plane)| **test_plane_id != plane_id)
             .map(|(_test_plane_id, plane)| {
                 if other_polygon.plane_normal_facing_out(plane) {
-                    *plane
+                    plane.clone()
                 } else {
                     // other points of this convex shape are in front of the plane,
                     // therefore invert the plane so its normal is pointing out of the shape
-                    plane.inverse()
+                    plane.clone().inverse()
                 }
             });
 

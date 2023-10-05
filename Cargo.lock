@@ -14,6 +14,8 @@ version = "0.1.0"
 dependencies = [
  "gmath",
  "halfedge",
+ "num-bigint",
+ "num-integer",
  "num-rational",
  "num-traits",
  "rand",
@@ -47,7 +49,7 @@ dependencies = [
 [[package]]
 name = "halfedge"
 version = "0.2.0"
-source = "git+https://github.com/rmstr1/halfedge#3e19728059cc876bbbf7ec1c609fb525f3b8f775"
+source = "git+https://github.com/rmstr1/halfedge#7d8db559410109c26721a548b27e2e57fac967fd"
 dependencies = [
  "slab",
 ]

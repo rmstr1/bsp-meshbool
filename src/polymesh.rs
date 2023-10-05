@@ -15,7 +15,7 @@ pub struct PolyMesh<F> {
 
 impl<F> PolyMesh<F>
 where
-    F: Copy + Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
     pub fn new() -> Self {
         Self {
@@ -41,14 +41,12 @@ where
         let verts: Vec<_> = points
             .into_iter()
             .map(|pt| {
-                (
-                    pt,
-                    Vec3::<f64>::new([
-                        f64_converter_fn(pt.x()),
-                        f64_converter_fn(pt.y()),
-                        f64_converter_fn(pt.z()),
-                    ]) / f64_converter_fn(pt.w()),
-                )
+                let vec_64 = Vec3::<f64>::new([
+                    f64_converter_fn(pt.x()),
+                    f64_converter_fn(pt.y()),
+                    f64_converter_fn(pt.z()),
+                ]) / f64_converter_fn(pt.w());
+                (pt, vec_64)
             })
             .collect();
 
@@ -80,7 +78,7 @@ where
                 if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
                     *vert_id
                 } else {
-                    let vert_id = self.halfedge_mesh.add_vertex(pt);
+                    let vert_id = self.halfedge_mesh.add_vertex(pt.clone());
                     self.vertex_reverse_mapping.insert(pt, vert_id);
                     vert_id
                 }
@@ -100,7 +98,7 @@ where
             .collect();
 
         for tri in tris {
-            if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face, &tri, he_mapping) {
+            if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face.clone(), &tri, he_mapping) {
                 //...
             } else {
                 println!("failed to add face.");
@@ -160,7 +158,7 @@ where
                     .skip(1)
                     .all(|(_id, check_face)| {
                         first_face.data == check_face.data
-                            || match second_face {
+                            || match &second_face {
                                 Some(second_face) => second_face.data == check_face.data,
                                 _ => {
                                     second_face = Some(check_face);
@@ -169,7 +167,7 @@ where
                             }
                     })
                 {
-                    let vert = *self.halfedge_mesh.get_vert(vert_id);
+                    let vert = self.halfedge_mesh.get_vert(vert_id).clone();
 
                     if second_face.is_none() {
                         // all neighbouring faces of the vertex are in the same plane
@@ -188,7 +186,11 @@ where
                         if self.halfedge_mesh.iter_halfedge_loop(fill_face.halfedge_id).count() == 2 {
                             self.halfedge_mesh.fuse_2_vertex_face(fill_face_id);
                         } else {
-                            self.triangulate_star_shaped_polygon(fill_face.halfedge_id, fill_face.data, vert.data);
+                            self.triangulate_star_shaped_polygon(
+                                fill_face.halfedge_id,
+                                fill_face.data.clone(),
+                                vert.data.clone(),
+                            );
                         }
 
                         // remove vert and from aux structure
@@ -212,8 +214,8 @@ where
                         let (_, a_he) = border_hes[0];
                         let (_, b_he) = border_hes[1];
 
-                        let a_face_data = self.halfedge_mesh.get_face(a_he.face_id.unwrap()).data;
-                        let b_face_data = self.halfedge_mesh.get_face(b_he.face_id.unwrap()).data;
+                        let a_face_data = self.halfedge_mesh.get_face(a_he.face_id.unwrap()).data.clone();
+                        let b_face_data = self.halfedge_mesh.get_face(b_he.face_id.unwrap()).data.clone();
 
                         let a_connect_he_id = a_he.next_id;
                         let b_connect_he_id = b_he.next_id;
@@ -223,14 +225,14 @@ where
 
                         let _ = self.halfedge_mesh.split_hole(a_connect_he_id, b_connect_he_id);
 
-                        let a_face_id = self.halfedge_mesh.fill_hole(a_connect_he_id, a_face_data);
-                        let b_face_id = self.halfedge_mesh.fill_hole(b_connect_he_id, b_face_data);
+                        let a_face_id = self.halfedge_mesh.fill_hole(a_connect_he_id, a_face_data.clone());
+                        let b_face_id = self.halfedge_mesh.fill_hole(b_connect_he_id, b_face_data.clone());
 
                         // triangulate polygon on each side
                         if self.halfedge_mesh.iter_halfedge_loop(a_connect_he_id).count() == 2 {
                             self.halfedge_mesh.fuse_2_vertex_face(a_face_id);
                         } else {
-                            self.triangulate_star_shaped_polygon(a_connect_he_id, a_face_data, vert.data);
+                            self.triangulate_star_shaped_polygon(a_connect_he_id, a_face_data, vert.data.clone());
                         }
 
                         if self.halfedge_mesh.iter_halfedge_loop(b_connect_he_id).count() == 2 {
@@ -271,11 +273,11 @@ where
             }
 
             let can_triangulate = skip_checks || {
-                let a_pt = self.halfedge_mesh.get_vert(a_he.origin_id).data;
-                let b_pt = self.halfedge_mesh.get_vert(b_he.origin_id).data;
-                let c_pt = self.halfedge_mesh.get_vert(c_he.origin_id).data;
+                let a_pt = &self.halfedge_mesh.get_vert(a_he.origin_id).data;
+                let b_pt = &self.halfedge_mesh.get_vert(b_he.origin_id).data;
+                let c_pt = &self.halfedge_mesh.get_vert(c_he.origin_id).data;
 
-                let test_plane = face_plane.perpendicular_plane_containing_points(&a_pt, &c_pt);
+                let test_plane = face_plane.perpendicular_plane_containing_points(a_pt, c_pt);
                 let b_classify = b_pt.classify(&test_plane);
                 let t_classify = t_pt.classify(&test_plane);
 
