@@ -1,5 +1,3 @@
-use std::ops::MulAssign;
-
 use crate::plane::Plane;
 use gmath::kvec::KVec;
 use gmath::vec4::ProjVec4;
