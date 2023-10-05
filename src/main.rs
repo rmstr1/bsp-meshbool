@@ -55,8 +55,9 @@ fn main() {
     // test rebuild..
     {
         println!("===================== rebuild test mesh ===================== ");
-        let (verts3, faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
-        //let (verts3, faces) = util::obj_y_up_to_facelist_z_up("./meshes/square_mesh.obj"); // TODO: crashes for square_mesh
+        let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
+        //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/portal_mesh.obj");
+        //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/vault_mesh.obj"); // TODO: crashes for vault_mesh
         let unit_length = unit_length;
         let projvecs: Vec<_> = verts3
             .into_iter()
@@ -74,6 +75,7 @@ fn main() {
         let mut bsp = BspTree::new(BigInt::from(1000_i128));
 
         // TODO: randomize order
+        faces.shuffle(&mut rng);
         for face in faces.into_iter() {
             assert!(face.len() > 2);
             let face_projvecs: Vec<_> = face.into_iter().map(|vert_id| projvecs[vert_id].clone()).collect();
@@ -145,7 +147,7 @@ fn main() {
 
     // test hole punching..
     {
-        println!("===================== generate square_mesh... ===================== ");
+        println!("===================== generate vault_mesh... ===================== ");
         let mut bsp = brushes::aa_box(100, 100, 100);
 
         let mut brush = brushes::round_arch(20, 80, 700, 5);
@@ -183,15 +185,13 @@ fn main() {
         bsp.subtract(brush.clone());
 
         dbg!("generating polymesh");
-        let mut square_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
-        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh_unsimplified", 1.0 / unit_length, |val| {
+        let mut vault_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh_unsimplified", 1.0 / unit_length, |val| {
             val.to_f64().unwrap()
         });
         dbg!("simplifying");
-        square_mesh.simplify();
-        let _ = square_mesh.save_to_obj_y_up("./meshes", "square_mesh", 1.0 / unit_length, |val| {
-            val.to_f64().unwrap()
-        });
-        println!("square_mesh saved!~~~");
+        vault_mesh.simplify();
+        let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
+        println!("vault_mesh saved!~~~");
     }
 }

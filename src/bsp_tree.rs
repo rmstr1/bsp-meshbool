@@ -568,12 +568,11 @@ where
         }
     }
 
-    // TODO: scale, shear etc
+    // TODO: scale, shear, twist, screw, sweep, extrude, shrink etc
 
     // ===== boundary extraction =====
 
-    /// extract the boundary; cut polygons in a way that they form a manifoly mesh;
-    /// TODO: meshes where two volumes are connected by a single vertex are representable with a bsp tree, but are non-manifold. Add warning for that case.
+    /// extract the boundary; cut polygons in a way that they form a manifoly mesh (no T-shaped connectsions that would introduce holes in halfedge mesh);
     pub fn boundary_polygons(&self) -> Vec<BoundaryPolygon<F>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
         let mut boundary_polygons = Vec::<BoundaryPolygon<F>>::new();
@@ -626,6 +625,8 @@ where
                             if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
                                 let mut points = BTreeSet::from_iter(cut_face.points());
 
+                                // Test both point planes that are not the polygon normal plane against all other points;
+                                // if one of the plane contains all other points, the face is degenerate.
                                 let colinear = point_planes
                                     .into_iter()
                                     .filter(|test_plane_id| *test_plane_id != plane_id)
@@ -664,6 +665,81 @@ where
                                         }
                                     }
 
+                                    boundary_polygons.push(BoundaryPolygon {
+                                        plane: outwards_facing_plane.clone(),
+                                        points,
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        boundary_polygons
+    }
+
+    /// extract the boundary polygons without cutting polygons against other sibling nodes, so that the resulting polygon mesh may have t-connections
+    /// used for bsp simplifiyation by reconstruction.
+    pub fn boundary_polygons_non_manifold(&self) -> Vec<BoundaryPolygon<F>> {
+        let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
+        let mut boundary_polygons = Vec::<BoundaryPolygon<F>>::new();
+
+        // collect all  polygons
+        for (_node_id, shape, sibling_mapping) in self
+            .iter_shapes_with_sibling_mapping()
+            .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
+        {
+            for (plane_id, face_polygon) in shape.iter_face_polygons() {
+                let plane = shape.plane(plane_id).clone();
+                let outwards_facing_plane = if shape.plane_normal_facing_out(&plane) {
+                    plane.clone()
+                } else {
+                    plane.clone().inverse()
+                };
+
+                if plane_id < self.bounding_shape().n_planes() {
+                    // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
+                    boundary_polygons.push(BoundaryPolygon {
+                        plane: outwards_facing_plane,
+                        points: BTreeSet::from_iter(face_polygon.points()),
+                    });
+                } else {
+                    let sibling_id = sibling_mapping[&plane_id];
+
+                    let sibling_outer_leaf_shapes: Vec<_> = self
+                        .iter_subtree_outer_leafs(sibling_id)
+                        .filter_map(|index| {
+                            let shape = leaf_shapes_cache.get(&index)?;
+                            if shape.contains_plane_id(plane_id) {
+                                Some(shape)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+
+                    // cut polygons against outer sibling shapes.
+                    for sibling_outer_leaf_shape in sibling_outer_leaf_shapes.iter() {
+                        if let Some(cut_face) =
+                            face_polygon.intersect_shapes_on_plane(sibling_outer_leaf_shape, plane_id)
+                        {
+                            if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
+                                let points = BTreeSet::from_iter(cut_face.points());
+
+                                // Test both point planes that are not the polygon normal plane against all other points;
+                                // if one of the plane contains all other points, the face is degenerate.
+                                let colinear = point_planes
+                                    .into_iter()
+                                    .filter(|test_plane_id| *test_plane_id != plane_id)
+                                    .any(|test_plane_id| {
+                                        let test_plane = cut_face.plane(test_plane_id);
+                                        points.iter().all(|point| point.classify(test_plane) == F::zero())
+                                    });
+
+                                // ignore degenerate (colinear) faces
+                                if !colinear {
                                     boundary_polygons.push(BoundaryPolygon {
                                         plane: outwards_facing_plane.clone(),
                                         points,
