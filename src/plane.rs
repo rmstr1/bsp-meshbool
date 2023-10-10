@@ -3,6 +3,7 @@ use crate::point::Point;
 use gmath::kvec::KVec;
 use gmath::vec3::{vec3, Vec3};
 use gmath::{clif::Clif, vec4::ProjVec4};
+use num_integer::{gcd, Integer};
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 #[derive(Copy, Clone, Debug)]
@@ -148,5 +149,14 @@ where
         let line = x.inner.wedge(y.inner.clone());
         let new_plane_inner = self_lc_weight.wedge(line);
         Plane { inner: new_plane_inner }
+    }
+
+    pub fn simplify_integer_coefs(&mut self)
+    where
+        F: Integer,
+    {
+        let [x, y, z, w] = self.inner.coefs.clone();
+        let divisor = gcd(x, gcd(y, gcd(z, w)));
+        self.inner /= divisor;
     }
 }

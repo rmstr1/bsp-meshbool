@@ -9,6 +9,7 @@
 mod brushes;
 mod bsp_tree;
 mod convex_shape;
+mod curves;
 mod linalg;
 mod plane;
 mod point;
@@ -55,8 +56,8 @@ fn main() {
     // test rebuild..
     {
         println!("===================== rebuild test mesh ===================== ");
-        let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
-        //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/portal_mesh.obj");
+        //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
+        let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/portal_mesh.obj");
         //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/vault_mesh.obj"); // TODO: crashes for vault_mesh
         let unit_length = unit_length;
         let projvecs: Vec<_> = verts3
@@ -80,17 +81,19 @@ fn main() {
             assert!(face.len() > 2);
             let face_projvecs: Vec<_> = face.into_iter().map(|vert_id| projvecs[vert_id].clone()).collect();
 
-            let plane = Plane {
+            let mut plane = Plane {
                 inner: face_projvecs[0]
                     .clone()
                     .wedge(face_projvecs[1].clone())
-                    .wedge(face_projvecs[2].clone()), // make plane values smaller <3; why seems only 10k ok?
+                    .wedge(face_projvecs[2].clone()),
             };
 
             if plane.x() == &BigInt::zero() && plane.y() == &BigInt::zero() && plane.z() == &BigInt::zero() {
                 // discard degenerate face
                 continue;
             }
+
+            plane.simplify_integer_coefs();
 
             let pts: Vec<_> = face_projvecs
                 .into_iter()
