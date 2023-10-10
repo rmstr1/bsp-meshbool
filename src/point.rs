@@ -88,9 +88,13 @@ where
     /// -1 if self is below the plane
     pub fn classify(&self, plane: &Plane<F>) -> F {
         let plane_left_complement = plane.inner.clone().left_complement();
-        let geom_norm_squared =
-            self.inner.dot(plane_left_complement.clone()) - self.inner.antidot(plane_left_complement); // TODO: check general correctness of formula
-        geom_norm_squared.signum() * self.w().signum()
+
+        let [px, py, pz, pw] = self.inner.coefs.clone();
+        let [fx, fy, fz, fw] = plane_left_complement.coefs;
+
+        let numerator = px * fx + py * fy + pz * fz + pw * fw; // TODO: use formula from point-plane distance
+
+        numerator.signum() * self.w().signum()
     }
 
     // returns [e2e3, e1e3, e1e2, e4e1, e4e2, e4e3]
