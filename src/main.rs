@@ -11,6 +11,7 @@ mod bsp_tree;
 mod convex_shape;
 mod curves;
 mod linalg;
+mod mesh_util;
 mod plane;
 mod point;
 mod polymesh;

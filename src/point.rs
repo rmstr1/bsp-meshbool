@@ -97,7 +97,6 @@ where
         numerator.signum() * self.w().signum()
     }
 
-    // returns [e2e3, e1e3, e1e2, e4e1, e4e2, e4e3]
     pub fn wedge(&self, other: &Point<F>) -> Line<F> {
         Line {
             inner: self.inner.wedge(other.inner.clone()),
