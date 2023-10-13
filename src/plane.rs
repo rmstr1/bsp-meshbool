@@ -162,7 +162,7 @@ where
 
     pub fn flip_by(&mut self, other: &Plane<F>) {
         let plane_clif = other.inner.clone().to_clif();
-        let plane_clif_rev = plane_clif.reverse();
-        self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_rev)).grade_project::<3>();
+        let plane_clif_arev = plane_clif.antireverse();
+        self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_arev)).grade_project::<3>();
     }
 }
