@@ -102,6 +102,12 @@ where
             inner: self.inner.wedge(other.inner.clone()),
         }
     }
+
+    pub fn flip_by(&mut self, other: &Plane<F>) {
+        let plane_clif = other.inner.clone().to_clif();
+        let plane_clif_rev = plane_clif.reverse();
+        self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_rev)).grade_project::<1>();
+    }
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -116,5 +122,11 @@ where
     pub fn meet_plane(&self, f: &Plane<F>) -> Point<F> {
         let new_point_inner = self.inner.antiwedge(f.inner.clone());
         Point { inner: new_point_inner }
+    }
+
+    pub fn flip_by(&mut self, other: &Plane<F>) {
+        let plane_clif = other.inner.clone().to_clif();
+        let plane_clif_rev = plane_clif.reverse();
+        self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_rev)).grade_project::<2>();
     }
 }

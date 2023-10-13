@@ -159,4 +159,10 @@ where
         let divisor = gcd(x, gcd(y, gcd(z, w)));
         self.inner /= divisor;
     }
+
+    pub fn flip_by(&mut self, other: &Plane<F>) {
+        let plane_clif = other.inner.clone().to_clif();
+        let plane_clif_rev = plane_clif.reverse();
+        self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_rev)).grade_project::<3>();
+    }
 }
