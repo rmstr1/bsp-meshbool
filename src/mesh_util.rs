@@ -1,6 +1,8 @@
-use gmath::rotor3::Rotor3;
+use gmath::motor4::Motor4;
 use gmath::vec3::Vec3;
 use num_traits::{Float, NumAssignRef, NumRef, Signed};
+
+use crate::plane::Plane;
 
 // NOTE: triangles are facing out if ring indices are provided in counterclockwise order
 pub fn ring_triangles<F>(a_verts: &[Vec3<F>], b_verts: &[Vec3<F>]) -> Vec<[Vec3<F>; 3]>
@@ -30,28 +32,44 @@ where
     tris
 }
 
-pub fn curve_extruded_triangles<F>(
+pub fn curve_points_to_motors_and_planes<F>(
     curve: &[Vec3<F>],
     start_direction: Vec3<F>,
     end_direction: Vec3<F>,
-    start_up_vector: Vec3<F>,
-    shape: &[Vec3<F>],
-) -> Vec<[Vec3<F>; 3]>
+) -> Vec<(Motor4<F>, Plane<F>)>
 where
     F: NumAssignRef + NumRef + Signed + Float,
 {
-    let mut directions = vec![start_direction];
+    assert!(curve.len() >= 2);
+    let start_point = curve[0];
+    let mut directions_padded = vec![start_direction, start_direction];
 
-    directions.extend(curve.windows(3).map(|window| {
-        let prev = window[0];
-        let v = window[1];
-        let next = window[2];
-        ((next - v).normalize() + (v - prev).normalize()) / F::from(2.0).unwrap()
+    directions_padded.extend(curve.windows(2).map(|window| {
+        let v = window[0];
+        let next = window[1];
+        (next - v).normalize()
     }));
 
-    directions.push(end_direction);
+    directions_padded.extend([end_direction, end_direction]);
 
-    for (center, normal) in curve.iter().zip(directions.iter()) {}
+    curve
+        .iter()
+        .zip(directions_padded.windows(2).map(|window| [window[0], window[1]]))
+        .map(|(center, [prev_direction, current_direction])| {
+            let r = if prev_direction.is_close(current_direction, F::epsilon()) {
+                Motor4::identity()
+            } else {
+                Motor4::from_angle_and_axis(
+                    start_direction.dot(current_direction).acos(),
+                    start_direction.cross(current_direction),
+                )
+            };
+            let t = Motor4::from_translation_vector(*center - start_point);
 
-    unimplemented!()
+            let average_direction = (prev_direction + current_direction) / F::from(2.0).unwrap();
+            (r.antigprod(&t), Plane::from_n_and_r0(average_direction, *center))
+        })
+        .collect()
 }
+
+// TODO: sweep shape
