@@ -2,19 +2,17 @@ use gmath::vec2::Vec2;
 use num_traits::{Float, FloatConst, NumAssignRef, NumRef, Signed};
 
 // points on a circle, counterclockwise
-pub fn circle<F>(center: Vec2<F>, start_dir: Vec2<F>, r: F, n_corners: usize) -> Vec<Vec2<F>>
+pub fn iter_circle_curve<F>(start_dir: Vec2<F>, r: F, n_corners: usize) -> impl Iterator<Item = Vec2<F>>
 where
     F: NumRef + NumAssignRef + Signed + Float + FloatConst,
 {
-    assert!(n_corners > 0);
     let n_corners_f = F::from(n_corners).unwrap();
-    (0..n_corners)
-        .map(|index| {
-            let angle = F::TAU() * F::from(index).unwrap() / n_corners_f;
-            let r = start_dir.rotate(angle) * r + center;
-            r
-        })
-        .collect()
+    assert!(n_corners > 0);
+    (0..n_corners).map(move |index| {
+        let angle = F::TAU() * F::from(index).unwrap() / n_corners_f;
+        let r = start_dir.rotate(angle) * r;
+        r
+    })
 }
 
 // 3D curves
