@@ -10,6 +10,7 @@ mod brushes;
 mod bsp_tree;
 mod convex_shape;
 mod curves;
+mod interpolation;
 mod linalg;
 mod mesh_util;
 mod plane;
