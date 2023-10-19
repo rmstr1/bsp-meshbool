@@ -1,5 +1,5 @@
 use crate::bsp_tree::BspTree;
-use crate::plane::Plane;
+use crate::primitives_3d::Plane;
 use gmath::vec3::{vec3, Vec3};
 
 const R_BB: i128 = 1000;

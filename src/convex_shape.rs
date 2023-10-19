@@ -1,5 +1,4 @@
-use crate::plane::Plane;
-use crate::point::Point;
+use crate::primitives_3d::{Plane, Point};
 use crate::sorted_tuple::SortedTuple;
 use gmath::vec3::vec3;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};

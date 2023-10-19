@@ -1,6 +1,5 @@
 use crate::bsp_tree::BspTree;
-use crate::plane::Plane;
-use crate::point::Point;
+use crate::primitives_3d::{Plane, Point};
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};

@@ -2,7 +2,7 @@ use gmath::motor4::Motor4;
 use gmath::vec3::Vec3;
 use num_traits::{Float, NumAssignRef, NumRef, Signed};
 
-use crate::plane::Plane;
+use crate::primitives_3d::Plane;
 
 // NOTE: triangles are facing out if ring indices are provided in counterclockwise order
 pub fn ring_triangles<F>(a_verts: &[Vec3<F>], b_verts: &[Vec3<F>]) -> Vec<[Vec3<F>; 3]>

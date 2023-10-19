@@ -1,6 +1,5 @@
 use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
-use crate::plane::Plane;
-use crate::point::Point;
+use crate::primitives_3d::{Plane, Point};
 use crate::tree_traversal::TreeDepthFirstIter;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{BTreeSet, HashMap};
