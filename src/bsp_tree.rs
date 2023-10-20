@@ -387,7 +387,7 @@ where
                             // edge is split by plane
                             // => calculate split point and add it to front and back plane, in the correct position.
 
-                            let new_point = last_point.wedge(&point).meet_plane(&internal.splitter); // TODO: test meet_plane fn
+                            let new_point = last_point.wedge(&point).meet_plane(&internal.splitter);
 
                             if classify > F::zero() {
                                 back_points.push(new_point.clone());
