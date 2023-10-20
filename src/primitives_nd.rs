@@ -102,37 +102,39 @@ where
         self.inner /= divisor;
     }
 
-    /*
-
-    /// classify self with respect to the plane:
+    /// classify self with respect to the dual point:
     /// returns:
     /// 0 if self is contained in plane
     /// 1 if self is above the plane
     /// -1 if self is below the plane
-    pub fn classify(&self, plane: &DualPoint<F, DIM>) -> F {
-        let plane_left_complement = plane.inner.clone().left_complement();
+    pub fn classify(&self, dual_point: &DualPoint<F, DIM>) -> F
+    where
+        [(); binomial(DIM + 0 + 1, DIM)]:,
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
+    {
+        let dual_point_left_complement = dual_point.inner.clone().left_complement();
 
-        let [px, py, pz, pw] = self.inner.coefs.clone();
-        let [fx, fy, fz, fw] = plane_left_complement.coefs;
-
-        let numerator = px * fx + py * fy + pz * fz + pw * fw; // TODO: use formula from point-plane distance
+        let numerator = self
+            .inner
+            .coefs
+            .iter()
+            .zip(dual_point_left_complement.coefs.iter())
+            .map(|(p_coef, f_coef)| p_coef.clone() * f_coef)
+            .reduce(|acc, val| acc + val)
+            .unwrap();
 
         numerator.signum() * self.w().signum()
     }
 
-    pub fn wedge(&self, other: &PointN<F, DIM>) -> Line<F> {
-        Line {
-            inner: self.inner.wedge(other.inner.clone()),
-        }
-    }
-
-    pub fn flip_by(&mut self, other: &DualPoint<F, DIM>) {
+    pub fn flip_by(&mut self, other: &DualPoint<F, DIM>)
+    where
+        [(); binomial(DIM + 0 + 1, DIM)]:,
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
+    {
         let plane_clif = other.inner.clone().to_clif();
         let plane_clif_arev = plane_clif.antireverse();
         self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_arev)).grade_project::<1>();
     }
-
-    */
 }
 
 /*
@@ -300,9 +302,9 @@ where
         self.inner /= divisor;
     }
 
-    //pub fn flip_by(&mut self, other: &Self) {
-    //    let plane_clif = other.inner.clone().to_clif();
-    //    let plane_clif_arev = plane_clif.antireverse();
-    //    self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_arev)).grade_project::<3>();
-    //}
+    pub fn flip_by(&mut self, other: &Self) {
+        let plane_clif = other.inner.clone().to_clif();
+        let plane_clif_arev = plane_clif.antireverse();
+        self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_arev)).grade_project::<DIM>();
+    }
 }
