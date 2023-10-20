@@ -1,6 +1,6 @@
 use crate::bsp_tree_node::{Internal, Node, NodeIndex};
 use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
-use crate::primitives_3d::{Plane, Point};
+use crate::primitives_3d::{Plane3D, Point3D};
 use crate::tree_traversal::TreeDepthFirstIter;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{BTreeSet, HashMap};
@@ -23,8 +23,8 @@ pub enum ParentUpdate {
 }
 
 pub struct BoundaryPolygon<F> {
-    pub plane: Plane<F>,
-    pub points: BTreeSet<Point<F>>,
+    pub plane: Plane3D<F>,
+    pub points: BTreeSet<Point3D<F>>,
 }
 
 impl<F> BspTree<F>
@@ -351,7 +351,7 @@ where
     }
 
     /// computes the plane cut of self by cut_plane
-    pub fn cut(&mut self, cut_plane: Plane<F>) {
+    pub fn cut(&mut self, cut_plane: Plane3D<F>) {
         let mut cut_tree = BspTree::<F>::with_bounding_shape(self.bounding_shape().clone());
         cut_tree.nodes = vec![
             Node::Internal(Internal {
@@ -368,7 +368,7 @@ where
     /// used to construct bsp tree from polygonal faces.
     /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
     /// Section 3.6
-    pub fn insert_polygon(&mut self, points: &[Point<F>], plane: Plane<F>) {
+    pub fn insert_polygon(&mut self, points: &[Point3D<F>], plane: Plane3D<F>) {
         let mut traversal = vec![(0, Vec::from(points))];
 
         while let Some((node_id, points)) = traversal.pop() {

@@ -202,7 +202,7 @@ where
     const GRADE_OFFSET_SELF: usize = Clif::<F, DIM, 0, 1>::GRADE_OFFSETS[DIM];
     const GRADE_OFFSET_DUAL: usize = Clif::<F, DIM, 0, 1>::GRADE_OFFSETS[(DIM + 0 + 1) - DIM];
 
-    pub const fn index_mapping(index: usize) -> usize {
+    pub const fn dual_coef_index_mapping(index: usize) -> usize {
         Clif::<F, DIM, 0, 1>::DUAL_INDICES[index + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF
     }
 
@@ -210,7 +210,7 @@ where
     //pub const Y_ID: usize = Clif::<F, 3, 0, 1>::DUAL_INDICES[1 + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF;
     //pub const Z_ID: usize = Clif::<F, 3, 0, 1>::DUAL_INDICES[2 + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF;
 
-    pub const W_ID: usize = Self::index_mapping(DIM);
+    pub const W_ID: usize = Self::dual_coef_index_mapping(DIM);
 
     #[inline]
     pub fn non_proj_coefs(&self) -> impl Iterator<Item = &F> + '_ {
@@ -231,13 +231,13 @@ where
     }
 
     pub fn mirror_dim(&mut self, dim: usize) {
-        let dim_id = Self::index_mapping(dim);
+        let dim_id = Self::dual_coef_index_mapping(dim);
         self.inner.coefs[dim_id] = -self.inner.coefs[dim_id].clone();
     }
 
-    pub fn swap_dim_a_dim_b(&mut self, dim_a: usize, dim_b: usize) {
-        let dim_a_id = Self::index_mapping(dim_a);
-        let dim_b_id = Self::index_mapping(dim_b);
+    pub fn swap_dims(&mut self, dim_a: usize, dim_b: usize) {
+        let dim_a_id = Self::dual_coef_index_mapping(dim_a);
+        let dim_b_id = Self::dual_coef_index_mapping(dim_b);
         (self.inner.coefs[dim_a_id], self.inner.coefs[dim_b_id]) =
             (self.inner.coefs[dim_b_id].clone(), self.inner.coefs[dim_a_id].clone());
     }

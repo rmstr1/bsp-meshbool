@@ -1,4 +1,4 @@
-use crate::primitives_3d::Plane;
+use crate::primitives_3d::Plane3D;
 use num_traits::Signed;
 use std::fmt::Debug;
 
@@ -12,7 +12,7 @@ pub(crate) enum Node<F> {
 
 #[derive(Copy, Clone, Debug)]
 pub(crate) struct Internal<F> {
-    pub(crate) splitter: Plane<F>,
+    pub(crate) splitter: Plane3D<F>,
     pub(crate) front: NodeIndex,
     pub(crate) back: NodeIndex,
 }

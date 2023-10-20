@@ -1,55 +1,12 @@
 use crate::linalg::det2;
+use crate::primitives_nd::{DualPoint, PointN};
 use gmath::{
-    clif::Clif,
-    kvec::KVec,
     vec2::{vec2, Vec2},
     vec3::ProjVec3,
 };
-use num_integer::{gcd, Integer};
 use num_traits::{NumAssignRef, NumRef, Signed};
-use std::fmt::Debug;
 
-#[derive(Copy, Clone, Debug)]
-pub struct Point2D<F> {
-    pub inner: ProjVec3<F>,
-}
-
-impl<F> PartialEq for Point2D<F>
-where
-    F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
-{
-    fn eq(&self, other: &Self) -> bool {
-        self.x().clone() * other.w() == other.x().clone() * self.w()
-            && self.y().clone() * other.w() == other.y().clone() * self.w()
-    }
-}
-
-impl<F> Eq for Point2D<F> where F: Clone + Signed + NumRef + NumAssignRef + PartialEq {}
-
-impl<F> PartialOrd for Point2D<F>
-where
-    F: Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
-{
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl<F> Ord for Point2D<F>
-where
-    F: Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
-{
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        let ord = (self.x().clone() * other.w())
-            .cmp(&(other.x().clone() * self.w()))
-            .then((self.y().clone() * other.w()).cmp(&(other.y().clone() * self.w())));
-        if self.w().signum() * other.w().signum() >= F::zero() {
-            ord
-        } else {
-            ord.reverse()
-        }
-    }
-}
+pub type Point2D<F> = PointN<F, 2>;
 
 impl<F> Point2D<F>
 where
@@ -65,11 +22,6 @@ where
         self.inner.y()
     }
 
-    #[inline]
-    pub fn w(&self) -> &F {
-        self.inner.w()
-    }
-
     pub fn new(x: F, y: F, w: F) -> Point2D<F> {
         Point2D {
             inner: ProjVec3::new([x, y, w]),
@@ -80,51 +32,14 @@ where
         Point2D { inner: projvec }
     }
 
-    /// classify self with respect to the line:
-    /// returns:
-    /// 0 if self is contained in line
-    /// 1 if self is right? the line
-    /// -1 if self is left? the line
-    pub fn classify(&self, plane: &Line2D<F>) -> F {
-        let plane_left_complement = plane.inner.clone().left_complement();
-
-        let [px, py, pw] = self.inner.coefs.clone();
-        let [fx, fy, fw] = plane_left_complement.coefs;
-
-        let numerator = px * fx + py * fy + pw * fw; // TODO: use formula from point-plane distance
-
-        numerator.signum() * self.w().signum()
-    }
-
     pub fn wedge(&self, other: &Point2D<F>) -> Line2D<F> {
         Line2D {
             inner: self.inner.wedge(other.inner.clone()),
         }
     }
-
-    pub fn flip_by(&mut self, other: &Line2D<F>) {
-        let plane_clif = other.inner.clone().to_clif();
-        let plane_clif_arev = plane_clif.antireverse();
-        self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_arev)).grade_project::<1>();
-    }
 }
 
-#[derive(Copy, Clone, Debug)]
-pub struct Line2D<F> {
-    pub inner: KVec<F, 2, 2, 0, 1>,
-}
-
-impl<F> PartialEq for Line2D<F>
-where
-    F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
-{
-    fn eq(&self, other: &Self) -> bool {
-        self.x().clone() * other.w() == other.x().clone() * self.w()
-            && self.y().clone() * other.w() == other.y().clone() * self.w()
-    }
-}
-
-impl<F> Eq for Line2D<F> where F: Clone + Signed + NumRef + NumAssignRef + PartialEq {}
+pub type Line2D<F> = DualPoint<F, 2>;
 
 impl<F> Line2D<F>
 where
@@ -143,46 +58,26 @@ where
         }
     }
 
-    const GRADE_OFFSET_SELF: usize = Clif::<F, 2, 0, 1>::GRADE_OFFSETS[2];
-    const GRADE_OFFSET_DUAL: usize = Clif::<F, 2, 0, 1>::GRADE_OFFSETS[(2 + 0 + 1) - 2];
-    pub const X_ID: usize = Clif::<F, 2, 0, 1>::DUAL_INDICES[0 + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF;
-    pub const Y_ID: usize = Clif::<F, 2, 0, 1>::DUAL_INDICES[1 + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF;
-    pub const W_ID: usize = Clif::<F, 2, 0, 1>::DUAL_INDICES[2 + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF;
-
     #[inline]
     pub fn x(&self) -> &F {
-        &self.inner.coefs[Self::X_ID]
+        &self.inner.coefs[Self::dual_coef_index_mapping(0)]
     }
 
     #[inline]
     pub fn y(&self) -> &F {
-        &self.inner.coefs[Self::Y_ID]
-    }
-
-    #[inline]
-    pub fn w(&self) -> &F {
-        &self.inner.coefs[Self::W_ID]
-    }
-
-    pub fn inverse(&self) -> Self {
-        Line2D {
-            inner: -self.inner.clone(),
-        }
+        &self.inner.coefs[Self::dual_coef_index_mapping(1)]
     }
 
     pub fn mirror_x(&mut self) {
-        self.inner.coefs[Self::X_ID] = -self.inner.coefs[Self::X_ID].clone();
+        self.mirror_dim(0);
     }
 
     pub fn mirror_y(&mut self) {
-        self.inner.coefs[Self::Y_ID] = -self.inner.coefs[Self::Y_ID].clone();
+        self.mirror_dim(1);
     }
 
     pub fn swap_x_y(&mut self) {
-        (self.inner.coefs[Self::X_ID], self.inner.coefs[Self::Y_ID]) = (
-            self.inner.coefs[Self::Y_ID].clone(),
-            self.inner.coefs[Self::X_ID].clone(),
-        );
+        self.swap_dims(0, 1);
     }
 
     pub fn translate(&mut self, x: F, y: F) {
@@ -222,20 +117,5 @@ where
 
         let new_line_inner = self_lc_weight.wedge(p.inner.clone());
         Line2D { inner: new_line_inner }
-    }
-
-    pub fn simplify_integer_coefs(&mut self)
-    where
-        F: Integer,
-    {
-        let [x, y, w] = self.inner.coefs.clone();
-        let divisor = gcd(x, gcd(y, w));
-        self.inner /= divisor;
-    }
-
-    pub fn flip_by(&mut self, other: &Self) {
-        let plane_clif = other.inner.clone().to_clif();
-        let plane_clif_arev = plane_clif.antireverse();
-        self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_arev)).grade_project::<2>();
     }
 }

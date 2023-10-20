@@ -1,5 +1,5 @@
 use crate::bsp_tree::BspTree;
-use crate::primitives_3d::{Plane, Point};
+use crate::primitives_3d::{Plane3D, Point3D};
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
@@ -8,8 +8,8 @@ use std::fmt::Debug;
 use std::io::Result;
 
 pub struct PolyMesh<F> {
-    halfedge_mesh: HalfedgeMesh<Point<F>, Plane<F>>,
-    vertex_reverse_mapping: BTreeMap<Point<F>, usize>,
+    halfedge_mesh: HalfedgeMesh<Point3D<F>, Plane3D<F>>,
+    vertex_reverse_mapping: BTreeMap<Point3D<F>, usize>,
 }
 
 impl<F> PolyMesh<F>
@@ -25,8 +25,8 @@ where
 
     pub fn add_face(
         &mut self,
-        face: Plane<F>,
-        points: BTreeSet<Point<F>>,
+        face: Plane3D<F>,
+        points: BTreeSet<Point3D<F>>,
         he_mapping: &mut HashMap<(usize, usize), usize>,
         f64_converter_fn: impl Fn(&F) -> f64,
     ) {
@@ -150,7 +150,7 @@ where
 
             let ff = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next();
             if let Some((_fist_face_id, first_face)) = ff {
-                let mut second_face: Option<Face<Plane<F>>> = None;
+                let mut second_face: Option<Face<Plane3D<F>>> = None;
                 if self
                     .halfedge_mesh
                     .iter_vert_adjacent_faces(vert_id)
@@ -255,7 +255,7 @@ where
     /// t_vec: a point in the kernel of the star shaped polygon
     ///
     /// TODO: dont convert to f64 points; use exact arithmetic to test concavity of edges etc.
-    fn triangulate_star_shaped_polygon(&mut self, mut a_he_id: usize, face_plane: Plane<F>, t_pt: Point<F>) {
+    fn triangulate_star_shaped_polygon(&mut self, mut a_he_id: usize, face_plane: Plane3D<F>, t_pt: Point3D<F>) {
         let mut last_loop_cut_count = 0;
         let mut stopcheck_he_id = a_he_id;
         let mut skip_checks = false;

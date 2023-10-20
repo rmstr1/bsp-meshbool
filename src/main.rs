@@ -25,8 +25,8 @@ mod util;
 
 use crate::bsp_tree::BspTree;
 use crate::polymesh::PolyMesh;
-use crate::primitives_3d::Plane;
-use crate::primitives_3d::Point;
+use crate::primitives_3d::Plane3D;
+use crate::primitives_3d::Point3D;
 use gmath::vec3::vec3;
 use num_bigint::BigInt;
 use num_traits::{One, ToPrimitive, Zero};
@@ -86,7 +86,7 @@ fn main() {
             assert!(face.len() > 2);
             let face_projvecs: Vec<_> = face.into_iter().map(|vert_id| projvecs[vert_id].clone()).collect();
 
-            let mut plane = Plane {
+            let mut plane = Plane3D {
                 inner: face_projvecs[0]
                     .clone()
                     .wedge(face_projvecs[1].clone())
@@ -102,7 +102,7 @@ fn main() {
 
             let pts: Vec<_> = face_projvecs
                 .into_iter()
-                .map(|projvec| Point::from_projvec4(projvec))
+                .map(|projvec| Point3D::from_projvec4(projvec))
                 .collect();
 
             bsp.insert_polygon(&pts, plane);

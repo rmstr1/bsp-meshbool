@@ -2,7 +2,7 @@ use gmath::motor4::Motor4;
 use gmath::vec3::Vec3;
 use num_traits::{Float, NumAssignRef, NumRef, Signed};
 
-use crate::primitives_3d::Plane;
+use crate::primitives_3d::Plane3D;
 
 // NOTE: triangles are facing out if ring indices are provided in counterclockwise order
 pub fn ring_triangles<F>(a_verts: &[Vec3<F>], b_verts: &[Vec3<F>]) -> Vec<[Vec3<F>; 3]>
@@ -36,7 +36,7 @@ pub fn curve_points_to_motors_and_planes<F>(
     curve: &[Vec3<F>],
     start_direction: Vec3<F>,
     end_direction: Vec3<F>,
-) -> Vec<(Motor4<F>, Plane<F>)>
+) -> Vec<(Motor4<F>, Plane3D<F>)>
 where
     F: NumAssignRef + NumRef + Signed + Float,
 {
@@ -67,7 +67,7 @@ where
             let t = Motor4::from_translation_vector(*center - start_point);
 
             let average_direction = (prev_direction + current_direction) / F::from(2.0).unwrap();
-            (r.antigprod(&t), Plane::from_n_and_r0(average_direction, *center))
+            (r.antigprod(&t), Plane3D::from_n_and_r0(average_direction, *center))
         })
         .collect()
 }

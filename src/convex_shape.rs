@@ -1,4 +1,4 @@
-use crate::primitives_3d::{Plane, Point};
+use crate::primitives_3d::{Plane3D, Point3D};
 use crate::sorted_tuple::SortedTuple;
 use gmath::vec3::vec3;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
@@ -6,12 +6,12 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
 pub type PlaneIndex = usize;
-type PointEntry<F> = (Point<F>, [PlaneIndex; 3]);
+type PointEntry<F> = (Point3D<F>, [PlaneIndex; 3]);
 
 #[derive(Clone, Debug, Default)]
 pub struct ConvexShape<F> {
     insertion_index: PlaneIndex,
-    planes: HashMap<PlaneIndex, Plane<F>>,
+    planes: HashMap<PlaneIndex, Plane3D<F>>,
     points: Vec<PointEntry<F>>, // point and intersection plane indices
 }
 
@@ -44,12 +44,12 @@ where
         let y = vec3(F::zero(), F::one(), F::zero());
         let z = vec3(F::zero(), F::zero(), F::one());
 
-        let bottom = Plane::<F>::from_n_and_r0(-z.clone(), -z.clone() * r.clone()); // bottom at -r
-        let top = Plane::<F>::from_n_and_r0(z.clone(), z * r.clone());
-        let left = Plane::<F>::from_n_and_r0(-x.clone(), -x.clone() * r.clone());
-        let right = Plane::<F>::from_n_and_r0(x.clone(), x * r.clone());
-        let back = Plane::<F>::from_n_and_r0(-y.clone(), -y.clone() * r.clone());
-        let front = Plane::<F>::from_n_and_r0(y.clone(), y * r.clone());
+        let bottom = Plane3D::<F>::from_n_and_r0(-z.clone(), -z.clone() * r.clone()); // bottom at -r
+        let top = Plane3D::<F>::from_n_and_r0(z.clone(), z * r.clone());
+        let left = Plane3D::<F>::from_n_and_r0(-x.clone(), -x.clone() * r.clone());
+        let right = Plane3D::<F>::from_n_and_r0(x.clone(), x * r.clone());
+        let back = Plane3D::<F>::from_n_and_r0(-y.clone(), -y.clone() * r.clone());
+        let front = Plane3D::<F>::from_n_and_r0(y.clone(), y * r.clone());
 
         let planes: HashMap<_, _> = vec![bottom, top, left, right, back, front]
             .into_iter()
@@ -57,7 +57,10 @@ where
             .collect();
 
         let point_entry = |i1: PlaneIndex, i2: PlaneIndex, i3: PlaneIndex| -> PointEntry<F> {
-            (Plane::intersect(&planes[&i1], &planes[&i2], &planes[&i3]), [i1, i2, i3])
+            (
+                Plane3D::intersect(&planes[&i1], &planes[&i2], &planes[&i3]),
+                [i1, i2, i3],
+            )
         };
 
         let mut points = Vec::new();
@@ -79,7 +82,7 @@ where
 
     fn new(
         insertion_index: PlaneIndex,
-        planes: HashMap<PlaneIndex, Plane<F>>,
+        planes: HashMap<PlaneIndex, Plane3D<F>>,
         points: Vec<PointEntry<F>>,
     ) -> ConvexShape<F> {
         ConvexShape {
@@ -101,15 +104,15 @@ where
         &self.points
     }
 
-    pub fn points(&self) -> impl Iterator<Item = Point<F>> + '_ {
+    pub fn points(&self) -> impl Iterator<Item = Point3D<F>> + '_ {
         self.points.iter().map(|(point, _)| point.clone())
     }
 
-    pub fn plane(&self, index: PlaneIndex) -> &Plane<F> {
+    pub fn plane(&self, index: PlaneIndex) -> &Plane3D<F> {
         &self.planes[&index]
     }
 
-    pub fn planes(&self) -> impl Iterator<Item = (&PlaneIndex, &Plane<F>)> + '_ {
+    pub fn planes(&self) -> impl Iterator<Item = (&PlaneIndex, &Plane3D<F>)> + '_ {
         self.planes.iter()
     }
 
@@ -117,7 +120,7 @@ where
         self.planes.keys()
     }
 
-    pub fn plane_values(&self) -> impl Iterator<Item = &Plane<F>> + '_ {
+    pub fn plane_values(&self) -> impl Iterator<Item = &Plane3D<F>> + '_ {
         self.planes.values()
     }
 
@@ -131,7 +134,7 @@ where
 
     /// splits self by split_plane into SplitResult
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should never be exposed by the api
-    pub fn split(&self, split_plane: Plane<F>, ignore_zero_volume_split: bool) -> SplitResult<F> {
+    pub fn split(&self, split_plane: Plane3D<F>, ignore_zero_volume_split: bool) -> SplitResult<F> {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split plane
@@ -179,7 +182,7 @@ where
         // TODO: rework this to produce less points?
         for (point, plane_ids) in contact_points {
             for (a, b) in [(0, 1), (1, 2), (2, 0)] {
-                if !Plane::linear_dependent(&split_plane, &planes[&plane_ids[a]], &planes[&plane_ids[b]]) {
+                if !Plane3D::linear_dependent(&split_plane, &planes[&plane_ids[a]], &planes[&plane_ids[b]]) {
                     if !front_points.is_empty() {
                         front_points.push((point.clone(), [plane_ids[a], plane_ids[b], self.insertion_index]));
                     }
@@ -198,7 +201,7 @@ where
             .into_iter()
             .map(|edge| edge.as_tuple())
         {
-            let point = Plane::intersect(&planes[&s1_id], &planes[&s2_id], &split_plane);
+            let point = Plane3D::intersect(&planes[&s1_id], &planes[&s2_id], &split_plane);
             front_points.push((point.clone(), [s1_id, s2_id, self.insertion_index]));
             back_points.push((point, [s1_id, s2_id, self.insertion_index]));
         }
@@ -285,7 +288,7 @@ where
     /// Checks if the plane normal is facing out by checking if the first point that is not on the plane is in front or in the back;
     /// defautls to true
     /// Only gives the correct answer for for concave shapes with non-zero volume, and if the plane does not pass through the shape.
-    pub(crate) fn plane_normal_facing_out(&self, plane: &Plane<F>) -> bool {
+    pub(crate) fn plane_normal_facing_out(&self, plane: &Plane3D<F>) -> bool {
         self.points
             .iter()
             .find_map(|(point, _)| {
