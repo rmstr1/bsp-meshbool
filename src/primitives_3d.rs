@@ -2,6 +2,7 @@ use crate::linalg::det3;
 use gmath::{
     clif::Clif,
     kvec::KVec,
+    vec2::{vec2, Vec2},
     vec3::{vec3, Vec3},
     vec4::ProjVec4,
 };
@@ -77,14 +78,14 @@ where
         self.inner.w()
     }
 
-    pub fn new(x: F, y: F, z: F, w: F) -> Point<F> {
-        Point {
+    pub fn new(x: F, y: F, z: F, w: F) -> Self {
+        Self {
             inner: ProjVec4::new([x, y, z, w]),
         }
     }
 
-    pub fn from_projvec4(projvec: ProjVec4<F>) -> Point<F> {
-        Point { inner: projvec }
+    pub fn from_projvec4(projvec: ProjVec4<F>) -> Self {
+        Self { inner: projvec }
     }
 
     /// classify self with respect to the plane:
@@ -159,9 +160,9 @@ impl<F> Plane<F>
 where
     F: Clone + Signed + NumRef + NumAssignRef,
 {
-    pub fn new(x: F, y: F, z: F, w: F) -> Plane<F> {
+    pub fn new(x: F, y: F, z: F, w: F) -> Self {
         let projvec4 = ProjVec4::new([x, y, z, w]);
-        Plane {
+        Self {
             inner: projvec4.right_complement(),
         }
     }
@@ -193,15 +194,15 @@ where
         &self.inner.coefs[Self::W_ID]
     }
 
-    pub fn from_n_and_r0(n: Vec3<F>, r0: Vec3<F>) -> Plane<F> {
+    pub fn from_n_and_r0(n: Vec3<F>, r0: Vec3<F>) -> Self {
         let [nx, ny, nz] = n.coefs;
         let [rx, ry, rz] = r0.coefs;
         let w = -(rx * &nx + ry * &ny + rz * &nz); // w = -(n dot r0);
-        Plane::new(nx, ny, nz, w)
+        Self::new(nx, ny, nz, w)
     }
 
-    pub fn inverse(&self) -> Plane<F> {
-        Plane {
+    pub fn inverse(&self) -> Self {
+        Self {
             inner: -self.inner.clone(),
         }
     }
@@ -254,7 +255,7 @@ where
     }
 
     /// Returns true if the three planes are linear dependent; false otherwise
-    pub fn linear_dependent(p: &Plane<F>, q: &Plane<F>, r: &Plane<F>) -> bool {
+    pub fn linear_dependent(p: &Self, q: &Self, r: &Self) -> bool {
         // TODO: better / clif alg formula?
         let [p_x, p_y, p_z, _] = p.inner.clone().left_complement().coefs;
         let [q_x, q_y, q_z, _] = q.inner.clone().left_complement().coefs;
@@ -267,19 +268,19 @@ where
     }
 
     /// Returns the intersection point of three planes in homogenous coordinates without normalizing w
-    pub fn intersect(p: &Plane<F>, q: &Plane<F>, r: &Plane<F>) -> Point<F> {
+    pub fn intersect(p: &Self, q: &Self, r: &Self) -> Point<F> {
         let point_inner = p.inner.antiwedge(q.inner.clone()).antiwedge(r.inner.clone());
         Point::from_projvec4(point_inner)
     }
 
     /// TODO: orientation???
-    pub fn perpendicular_plane_containing_points(&self, x: &Point<F>, y: &Point<F>) -> Plane<F> {
+    pub fn perpendicular_plane_containing_points(&self, x: &Point<F>, y: &Point<F>) -> Self {
         let mut self_lc_weight = self.inner.clone().left_complement();
         self_lc_weight.coefs[3] = F::zero();
 
         let line = x.inner.wedge(y.inner.clone());
         let new_plane_inner = self_lc_weight.wedge(line);
-        Plane { inner: new_plane_inner }
+        Self { inner: new_plane_inner }
     }
 
     pub fn simplify_integer_coefs(&mut self)
@@ -291,7 +292,7 @@ where
         self.inner /= divisor;
     }
 
-    pub fn flip_by(&mut self, other: &Plane<F>) {
+    pub fn flip_by(&mut self, other: &Self) {
         let plane_clif = other.inner.clone().to_clif();
         let plane_clif_arev = plane_clif.antireverse();
         self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_arev)).grade_project::<3>();

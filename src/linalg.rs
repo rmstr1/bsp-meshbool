@@ -13,3 +13,13 @@ where
         - (b * &d * &i)
         - (a * &f * &h)
 }
+
+/// calculate the determinant
+/// | a b |
+/// | c d |
+pub fn det2<F>(a: F, b: F, c: F, d: F) -> F
+where
+    F: Clone + NumRef + Signed,
+{
+    a * d - b * c
+}

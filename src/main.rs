@@ -8,12 +8,14 @@
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
 mod brushes;
 mod bsp_tree;
+mod convex_polygon;
 mod convex_shape;
 mod curves;
 mod interpolation;
 mod linalg;
 mod mesh_util;
 mod polymesh;
+mod primitives_2d;
 mod primitives_3d;
 mod sorted_tuple;
 mod tree_traversal;
