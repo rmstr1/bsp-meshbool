@@ -1,5 +1,4 @@
 use crate::primitives_2d::{Line2D, Point2D};
-use crate::sorted_tuple::SortedTuple;
 use gmath::vec2::vec2;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
@@ -209,7 +208,7 @@ where
         self.lines.retain(|line_id, _| keep_indices.contains(line_id));
     }
 
-    pub fn iter_face_polygons(&self) -> impl Iterator<Item = (LineIndex, ConvexPolygon<F>)> + '_ {
+    pub fn iter_edges(&self) -> impl Iterator<Item = (LineIndex, ConvexPolygon<F>)> + '_ {
         let mut faces = HashMap::new();
         for (point, line_ids) in self.point_entries().iter() {
             for line_id in line_ids {
@@ -226,7 +225,7 @@ where
         })
     }
 
-    pub fn get_face_polygon_from_line_index(&self, line_index: LineIndex) -> Option<ConvexPolygon<F>> {
+    pub fn get_edge_from_line_index(&self, line_index: LineIndex) -> Option<ConvexPolygon<F>> {
         if self.lines.get(&line_index).is_none() {
             return None;
         }
@@ -241,10 +240,10 @@ where
         Some(polygon)
     }
 
-    /// Checks if the line normal is facing out by checking if the first point that is not on the line is in front or in the back;
-    /// defautls to true
+    /// Checks if the line normal is counterclockwise by checking if the first point that is not on the line is in front(right) or in the back(öeft);
+    /// defauts to true
     /// Only gives the correct answer for for concave shapes with non-zero volume, and if the line does not pass through the shape.
-    pub(crate) fn line_normal_facing_out(&self, line: &Line2D<F>) -> bool {
+    pub(crate) fn edge_line_is_counterclockwise(&self, line: &Line2D<F>) -> bool {
         self.points
             .iter()
             .find_map(|(point, _)| {

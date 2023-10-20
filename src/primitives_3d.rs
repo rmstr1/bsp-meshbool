@@ -2,7 +2,6 @@ use crate::linalg::det3;
 use gmath::{
     clif::Clif,
     kvec::KVec,
-    vec2::{vec2, Vec2},
     vec3::{vec3, Vec3},
     vec4::ProjVec4,
 };

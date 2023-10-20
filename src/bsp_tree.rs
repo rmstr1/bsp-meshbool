@@ -1,61 +1,10 @@
+use crate::bsp_tree_node::{Internal, Node, NodeIndex};
 use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
 use crate::primitives_3d::{Plane, Point};
 use crate::tree_traversal::TreeDepthFirstIter;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Debug;
-
-pub type NodeIndex = usize;
-
-#[derive(Copy, Clone, Debug)]
-pub enum Node<F> {
-    Internal(Internal<F>),
-    Leaf(bool), // Leaf(is_insied)
-}
-
-#[derive(Copy, Clone, Debug)]
-pub struct Internal<F> {
-    plane: Plane<F>,
-    front: NodeIndex,
-    back: NodeIndex,
-}
-
-impl<F> Node<F>
-where
-    F: Clone + Signed + Debug,
-{
-    fn unwrap_internal_mut(&mut self) -> &mut Internal<F> {
-        match self {
-            Node::Internal(node) => node,
-            _ => panic!(),
-        }
-    }
-
-    pub fn is_internal(&self) -> bool {
-        match self {
-            Node::Internal(_) => true,
-            _ => false,
-        }
-    }
-
-    pub fn is_leaf(&self) -> bool {
-        !self.is_internal()
-    }
-
-    pub fn is_leaf_outside(&self) -> bool {
-        match self {
-            Node::Leaf(false) => true,
-            _ => false,
-        }
-    }
-
-    pub fn is_leaf_inside(&self) -> bool {
-        match self {
-            Node::Leaf(true) => true,
-            _ => false,
-        }
-    }
-}
 
 #[derive(Clone, Debug)]
 pub struct BspTree<F> {
@@ -142,7 +91,7 @@ where
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>)| {
             let (node_id, shape) = node;
             match &self.nodes[*node_id] {
-                Node::Internal(internal) => match shape.split(internal.plane.clone(), true) {
+                Node::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
                     SplitResult::Front(front) => vec![(internal.front, front)],
                     SplitResult::Back(back) => vec![(internal.back, back)],
                     SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
@@ -178,7 +127,7 @@ where
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F>, SiblingMapping)| {
             let (node_id, shape, sibling_mapping) = node;
             match &self.nodes[*node_id] {
-                Node::Internal(internal) => match shape.split(internal.plane.clone(), true) {
+                Node::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
                     // SplitResult::Front/Back should generally not be reached because non-splitting planes should have been pruned before calling this function.
                     SplitResult::Front(front) => {
                         vec![(internal.front, front, sibling_mapping.clone())]
@@ -221,7 +170,7 @@ where
                 F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + Debug,
             {
                 match &tree.nodes[check_node_id] {
-                    Node::Internal(internal) => match shape.split(internal.plane.clone(), true) {
+                    Node::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
                         SplitResult::Front(front) => {
                             if let Node::Leaf(_) = tree.nodes[internal.front] {
                                 vec![(internal.front, front, ParentUpdate::Replace(parent_id))]
@@ -406,7 +355,7 @@ where
         let mut cut_tree = BspTree::<F>::with_bounding_shape(self.bounding_shape().clone());
         cut_tree.nodes = vec![
             Node::Internal(Internal {
-                plane: cut_plane,
+                splitter: cut_plane,
                 front: 1,
                 back: 2,
             }),
@@ -419,7 +368,6 @@ where
     /// used to construct bsp tree from polygonal faces.
     /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
     /// Section 3.6
-    /// TODO: plane-based polygons / ConvexShape instead of plane-line intersection to construct points, otherwise point coordinates might get too large?
     pub fn insert_polygon(&mut self, points: &[Point<F>], plane: Plane<F>) {
         let mut traversal = vec![(0, Vec::from(points))];
 
@@ -431,15 +379,15 @@ where
                     let mut n_contact_points = 0;
 
                     let mut last_point = points.iter().last().unwrap().clone();
-                    let mut last_classify = last_point.classify(&internal.plane);
+                    let mut last_classify = last_point.classify(&internal.splitter);
                     for point in points {
-                        let classify = point.classify(&internal.plane);
+                        let classify = point.classify(&internal.splitter);
 
                         if last_classify != F::zero() && classify != F::zero() && last_classify != classify {
                             // edge is split by plane
                             // => calculate split point and add it to front and back plane, in the correct position.
 
-                            let new_point = last_point.wedge(&point).meet_plane(&internal.plane); // TODO: test meet_plane fn
+                            let new_point = last_point.wedge(&point).meet_plane(&internal.splitter); // TODO: test meet_plane fn
 
                             if classify > F::zero() {
                                 back_points.push(new_point.clone());
@@ -484,7 +432,7 @@ where
                     self.nodes.push(Node::Leaf(false)); // front leaf is outside by convention
                     self.nodes.push(Node::Leaf(true)); // back leaf is inside by convention
                     self.nodes[node_id] = Node::Internal(Internal {
-                        plane: plane.clone(),
+                        splitter: plane.clone(),
                         front: front_id,
                         back: back_id,
                     })
@@ -498,7 +446,7 @@ where
     pub fn translate(&mut self, x: F, y: F, z: F) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Internal(node) => node.plane.translate(x.clone(), y.clone(), z.clone()),
+                Node::Internal(node) => node.splitter.translate(x.clone(), y.clone(), z.clone()),
                 Node::Leaf(_) => (),
             }
         }
@@ -507,7 +455,7 @@ where
     pub fn mirror_x(&mut self) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Internal(node) => node.plane.mirror_x(),
+                Node::Internal(node) => node.splitter.mirror_x(),
                 Node::Leaf(_) => (),
             }
         }
@@ -516,7 +464,7 @@ where
     pub fn mirror_y(&mut self) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Internal(node) => node.plane.mirror_y(),
+                Node::Internal(node) => node.splitter.mirror_y(),
                 Node::Leaf(_) => (),
             }
         }
@@ -525,7 +473,7 @@ where
     pub fn mirror_z(&mut self) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Internal(node) => node.plane.mirror_z(),
+                Node::Internal(node) => node.splitter.mirror_z(),
                 Node::Leaf(_) => (),
             }
         }
@@ -535,8 +483,8 @@ where
         for node in self.nodes.iter_mut() {
             match node {
                 Node::Internal(node) => {
-                    node.plane.swap_x_y();
-                    node.plane.mirror_x()
+                    node.splitter.swap_x_y();
+                    node.splitter.mirror_x()
                 }
                 Node::Leaf(_) => (),
             }
@@ -547,8 +495,8 @@ where
         for node in self.nodes.iter_mut() {
             match node {
                 Node::Internal(node) => {
-                    node.plane.swap_y_z();
-                    node.plane.mirror_y()
+                    node.splitter.swap_y_z();
+                    node.splitter.mirror_y()
                 }
                 Node::Leaf(_) => (),
             }
@@ -559,8 +507,8 @@ where
         for node in self.nodes.iter_mut() {
             match node {
                 Node::Internal(node) => {
-                    node.plane.swap_x_z();
-                    node.plane.mirror_z()
+                    node.splitter.swap_x_z();
+                    node.splitter.mirror_z()
                 }
                 Node::Leaf(_) => (),
             }
@@ -571,7 +519,7 @@ where
 
     // ===== boundary extraction =====
 
-    /// extract the boundary; cut polygons in a way that they form a manifoly mesh (no T-shaped connectsions that would introduce holes in halfedge mesh);
+    /// extract the boundary; cut polygons in a way that they form a manifoly mesh (no T-shaped connections that would introduce holes in halfedge mesh);
     pub fn boundary_polygons(&self) -> Vec<BoundaryPolygon<F>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
         let mut boundary_polygons = Vec::<BoundaryPolygon<F>>::new();
