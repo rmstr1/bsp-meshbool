@@ -18,6 +18,7 @@ mod mesh_util;
 mod polymesh;
 mod primitives_2d;
 mod primitives_3d;
+mod primitives_nd;
 mod sorted_tuple;
 mod tree_traversal;
 mod util;
