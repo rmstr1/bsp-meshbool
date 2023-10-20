@@ -192,7 +192,7 @@ where
             back_points.push((point, plane_ids));
         }
 
-        // add new intersection points from intersected edges
+        // add new intersection points from intersected edges to front and back shapes
         for (s1_id, s2_id) in front_edges
             .intersection(&back_edges)
             .into_iter()
@@ -200,7 +200,7 @@ where
         {
             let point = Plane::intersect(&planes[&s1_id], &planes[&s2_id], &split_plane);
             front_points.push((point.clone(), [s1_id, s2_id, self.insertion_index]));
-            back_points.push((point.clone(), [s1_id, s2_id, self.insertion_index]));
+            back_points.push((point, [s1_id, s2_id, self.insertion_index]));
         }
 
         // construct new shapes; todo: reuse self more efficiently

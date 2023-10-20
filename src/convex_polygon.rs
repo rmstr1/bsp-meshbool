@@ -131,13 +131,20 @@ where
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split line
 
+        let mut front_edges = HashSet::new();
+        let mut back_edges = HashSet::new();
+
         for (point, line_ids) in self.points.iter() {
             let classify = point.classify(&split_line);
             if classify > F::zero() {
                 // point in positive half space
+                front_edges.insert(line_ids[0]);
+                front_edges.insert(line_ids[1]);
                 front_points.push((point.clone(), *line_ids));
             } else if classify < F::zero() {
                 // point in negative half space
+                back_edges.insert(line_ids[0]);
+                back_edges.insert(line_ids[1]);
                 back_points.push((point.clone(), *line_ids));
             } else {
                 // point is element of split_line
@@ -176,6 +183,13 @@ where
                 front_points.push((point.clone(), line_ids));
             }
             back_points.push((point, line_ids));
+        }
+
+        // Add new intersection points to front and back shapes
+        for s_id in front_edges.intersection(&back_edges) {
+            let point = Line2D::intersect(&lines[s_id], &split_line);
+            front_points.push((point.clone(), [*s_id, self.insertion_index]));
+            back_points.push((point, [*s_id, self.insertion_index]));
         }
 
         // construct new shapes; todo: reuse self more efficiently
