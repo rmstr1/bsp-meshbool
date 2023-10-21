@@ -1,13 +1,12 @@
-use crate::convex_shape_nd::{ConvexShapeN, PointEntry, SplitResult, Splittable};
-use crate::primitives_2d::{Line2D, Point2D};
+use crate::convex_shape_nd::{ConvexShapeN, DualPointIndex, PointEntry, SplitResult, Splittable};
+use crate::primitives_2d::Line2D;
+use crate::primitives_nd::DualPoint;
 use crate::primitives_nd::Intersect;
-use crate::primitives_nd::{DualPoint, PointN};
 use gmath::vec2::vec2;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
-pub type LineIndex = usize;
 pub type ConvexPolygon<F> = ConvexShapeN<F, 2>;
 
 impl<F> Splittable<F, 2> for ConvexPolygon<F>
@@ -112,7 +111,7 @@ where
 
         let dual_points: HashMap<_, _> = vec![bottom, top, left, right].into_iter().enumerate().collect();
 
-        let point_entry = |i1: LineIndex, i2: LineIndex| -> PointEntry<F, 2> {
+        let point_entry = |i1: DualPointIndex, i2: DualPointIndex| -> PointEntry<F, 2> {
             (Line2D::intersect([&dual_points[&i1], &dual_points[&i2]]), [i1, i2])
         };
 
@@ -127,20 +126,5 @@ where
             dual_points,
             points,
         }
-    }
-
-    pub fn get_edge_from_line_index(&self, line_index: LineIndex) -> Option<ConvexPolygon<F>> {
-        if self.dual_points.get(&line_index).is_none() {
-            return None;
-        }
-        let points: Vec<_> = self
-            .points
-            .iter()
-            .filter(|(_, [s1_id, s2_id])| *s1_id == line_index || *s2_id == line_index)
-            .cloned()
-            .collect();
-        let mut polygon = ConvexPolygon::new(self.insertion_index, self.dual_points.clone(), points);
-        polygon.prune_dual_points();
-        Some(polygon)
     }
 }

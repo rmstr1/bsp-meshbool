@@ -17,7 +17,7 @@ where
 {
     pub insertion_index: DualPointIndex,
     pub dual_points: HashMap<DualPointIndex, DualPoint<F, DIM>>,
-    pub points: Vec<PointEntry<F, DIM>>, // point and intersection plane indices
+    pub points: Vec<PointEntry<F, DIM>>, // point and intersection dual_point indices
 }
 
 #[derive(Clone, Debug)]
@@ -51,7 +51,7 @@ where
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); binomial(DIM + 0 + 1, 1)]:,
 {
-    fn split(&self, split_plane: DualPoint<F, DIM>, ignore_zero_volume_split: bool) -> SplitResult<F, DIM>;
+    fn split(&self, split_dual_point: DualPoint<F, DIM>, ignore_zero_volume_split: bool) -> SplitResult<F, DIM>;
 }
 
 impl<F, const DIM: usize> ConvexShapeN<F, DIM>
@@ -132,7 +132,7 @@ where
         self.points.iter().map(|(point, _)| point.clone())
     }
 
-    pub fn plane(&self, index: DualPointIndex) -> &DualPoint<F, DIM> {
+    pub fn dual_point(&self, index: DualPointIndex) -> &DualPoint<F, DIM> {
         &self.dual_points[&index]
     }
 
@@ -140,89 +140,89 @@ where
         self.dual_points.iter()
     }
 
-    pub fn plane_ids(&self) -> impl Iterator<Item = &DualPointIndex> + '_ {
+    pub fn dual_point_ids(&self) -> impl Iterator<Item = &DualPointIndex> + '_ {
         self.dual_points.keys()
     }
 
-    pub fn plane_values(&self) -> impl Iterator<Item = &DualPoint<F, DIM>> + '_ {
+    pub fn dual_point_values(&self) -> impl Iterator<Item = &DualPoint<F, DIM>> + '_ {
         self.dual_points.values()
     }
 
-    pub fn contains_plane_id(&self, index: DualPointIndex) -> bool {
+    pub fn contains_dual_point_id(&self, index: DualPointIndex) -> bool {
         self.dual_points.contains_key(&index)
     }
 
-    pub fn last_cutting_plane_index(&self) -> DualPointIndex {
+    pub fn last_cutting_dual_point_index(&self) -> DualPointIndex {
         self.insertion_index
     }
 
     /*
-    /// splits self by split_plane into SplitResult
+    /// splits self by split_dual_point into SplitResult
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShapeN should never be exposed by the api
-    pub fn split(&self, split_plane: DualPoint<F, DIM>, ignore_zero_volume_split: bool) -> SplitResult<F, DIM>
+    pub fn split(&self, split_dual_point: DualPoint<F, DIM>, ignore_zero_volume_split: bool) -> SplitResult<F, DIM>
     where
         DualPoint<F, DIM>: Intersect<DIM, IntersectionResult = PointN<F, DIM>>,
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
-        let mut contact_points = Vec::new(); // points exactly on split plane
+        let mut contact_points = Vec::new(); // points exactly on split dual_point
 
         let mut front_edges = HashSet::new();
         let mut back_edges = HashSet::new();
 
-        for (point, plane_ids) in self.points.iter() {
-            let classify = point.classify(&split_plane);
+        for (point, dual_point_ids) in self.points.iter() {
+            let classify = point.classify(&split_dual_point);
             if classify > F::zero() {
                 // point in positive half space
                 for (a, b) in [(0, 1), (1, 2), (2, 0)] {
-                    front_edges.insert(SortedTuple::new(plane_ids[a], plane_ids[b]));
+                    front_edges.insert(SortedTuple::new(dual_point_ids[a], dual_point_ids[b]));
                 }
-                front_points.push((point.clone(), *plane_ids));
+                front_points.push((point.clone(), *dual_point_ids));
             } else if classify < F::zero() {
                 // point in negative half space
                 for (a, b) in [(0, 1), (1, 2), (2, 0)] {
-                    back_edges.insert(SortedTuple::new(plane_ids[a], plane_ids[b]));
+                    back_edges.insert(SortedTuple::new(dual_point_ids[a], dual_point_ids[b]));
                 }
-                back_points.push((point.clone(), *plane_ids));
+                back_points.push((point.clone(), *dual_point_ids));
             } else {
-                // point is element of split_plane
-                contact_points.push((point.clone(), *plane_ids));
+                // point is element of split_dual_point
+                contact_points.push((point.clone(), *dual_point_ids));
             }
         }
 
         if contact_points.is_empty() || ignore_zero_volume_split {
             if front_points.is_empty() {
-                // no intersection with split_plane; all points lie in the positive half space
+                // no intersection with split_dual_point; all points lie in the positive half space
                 return SplitResult::Back(self.clone());
             } else if back_points.is_empty() {
-                // no intersection with split_plane; all points lie in the negative half space
+                // no intersection with split_dual_point; all points lie in the negative half space
                 return SplitResult::Front(self.clone());
             }
         }
 
-        // add a new plane to the shape
+        // add a new dual_point to the shape
         let mut dual_points = self.dual_points.clone();
-        dual_points.insert(self.insertion_index, split_plane.clone());
+        dual_points.insert(self.insertion_index, split_dual_point.clone());
 
         // for contact_points we add all intersections,
         // but it is possible that the three dual_points intersect in a line so we need to check one edge for linear dependence first
-        // TODO: use a different edge in front and back; from a plane that is part of the front/back shape (maybe needd to do this after pruning dual_points???)
+        // TODO: use a different edge in front and back; from a dual_point that is part of the front/back shape (maybe needd to do this after pruning dual_points???)
         // TODO: rework this to produce less points?
-        for (point, plane_ids) in contact_points {
+        for (point, dual_point_ids) in contact_points {
             for (a, b) in [(0, 1), (1, 2), (2, 0)] {
-                if !DualPoint::linear_dependent(&split_plane, &dual_points[&plane_ids[a]], &dual_points[&plane_ids[b]])
+                if !DualPoint::linear_dependent(&split_dual_point, &dual_points[&dual_point_ids[a]], &dual_points[&dual_point_ids[b]])
                 {
                     if !front_points.is_empty() {
-                        front_points.push((point.clone(), [plane_ids[a], plane_ids[b], self.insertion_index]));
+                        front_points.push((point.clone(), [dual_point_ids[a], dual_point_ids[b], self.insertion_index]));
                     }
-                    back_points.push((point.clone(), [plane_ids[a], plane_ids[b], self.insertion_index]));
+                    back_points.push((point.clone(), [dual_point_ids[a], dual_point_ids[b], self.insertion_index]));
                 }
             }
             if !front_points.is_empty() {
-                front_points.push((point.clone(), plane_ids));
+                front_points.push((point.clone(), dual_point_ids));
             }
-            back_points.push((point, plane_ids));
+            back_points.push((point, dual_point_ids));
         }
 
         // add new intersection points from intersected edges to front and back shapes
@@ -231,7 +231,7 @@ where
             .into_iter()
             .map(|edge| edge.as_tuple())
         {
-            let point = DualPoint::intersect(&dual_points[&s1_id], &dual_points[&s2_id], &split_plane);
+            let point = DualPoint::intersect(&dual_points[&s1_id], &dual_points[&s2_id], &split_dual_point);
             front_points.push((point.clone(), [s1_id, s2_id, self.insertion_index]));
             back_points.push((point, [s1_id, s2_id, self.insertion_index]));
         }
@@ -250,35 +250,44 @@ where
 
     /// prune dual_points that are not part of any intersection point
     pub fn prune_dual_points(&mut self) {
-        let keep_indices: HashSet<_> = self.points.iter().flat_map(|(_, plane_ids)| plane_ids).collect();
-        self.dual_points.retain(|plane_id, _| keep_indices.contains(plane_id));
+        let keep_indices: HashSet<_> = self
+            .points
+            .iter()
+            .flat_map(|(_, dual_point_ids)| dual_point_ids)
+            .collect();
+        self.dual_points
+            .retain(|dual_point_id, _| keep_indices.contains(dual_point_id));
     }
 
     pub fn iter_face_polygons(&self) -> impl Iterator<Item = (DualPointIndex, Self)> + '_ {
         let mut faces = HashMap::new();
-        for (point, plane_ids) in self.point_entries().iter() {
-            for plane_id in plane_ids {
+        for (point, dual_point_ids) in self.point_entries().iter() {
+            for dual_point_id in dual_point_ids {
                 faces
-                    .entry(*plane_id)
-                    .and_modify(|points: &mut Vec<_>| points.push((point.clone(), *plane_ids)))
-                    .or_insert(vec![(point.clone(), *plane_ids)]);
+                    .entry(*dual_point_id)
+                    .and_modify(|points: &mut Vec<_>| points.push((point.clone(), *dual_point_ids)))
+                    .or_insert(vec![(point.clone(), *dual_point_ids)]);
             }
         }
-        faces.into_iter().map(|(plane_id, points)| {
+        faces.into_iter().map(|(dual_point_id, points)| {
             let mut shape = ConvexShapeN::new(self.insertion_index, self.dual_points.clone(), points);
             shape.prune_dual_points();
-            (plane_id, shape)
+            (dual_point_id, shape)
         })
     }
 
-    pub fn get_face_polygon_from_plane_index(&self, plane_index: DualPointIndex) -> Option<Self> {
-        if self.dual_points.get(&plane_index).is_none() {
+    pub fn get_face_shape_from_dual_point_index(&self, dual_point_index: DualPointIndex) -> Option<Self> {
+        if self.dual_points.get(&dual_point_index).is_none() {
             return None;
         }
         let points: Vec<_> = self
             .points
             .iter()
-            .filter(|(_, component_ids)| component_ids.iter().any(|component_id| *component_id == plane_index))
+            .filter(|(_, component_ids)| {
+                component_ids
+                    .iter()
+                    .any(|component_id| *component_id == dual_point_index)
+            })
             .cloned()
             .collect();
         let mut polygon = ConvexShapeN::new(self.insertion_index, self.dual_points.clone(), points);
@@ -286,48 +295,48 @@ where
         Some(polygon)
     }
 
-    /// intersection of face-polygons of self and other, where the faces are specified by plane ids
+    /// intersection of face-polygons of self and other, where the faces are specified by dual_point ids
     /// TODO: refactor into polygon struct?
-    pub fn intersect_shapes_on_plane(&self, other: &Self, plane_id: DualPointIndex) -> Option<Self>
+    pub fn intersect_shapes_on_dual_point(&self, other: &Self, dual_point_id: DualPointIndex) -> Option<Self>
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
-        let mut self_polygon = self.get_face_polygon_from_plane_index(plane_id)?;
-        let other_polygon = other.get_face_polygon_from_plane_index(plane_id)?;
+        let mut self_polygon = self.get_face_shape_from_dual_point_index(dual_point_id)?;
+        let other_polygon = other.get_face_shape_from_dual_point_index(dual_point_id)?;
 
         // generate outwards facing dual_points for self_polygon:
         let other_outwards_facing_dual_points = other_polygon
             .dual_points
             .iter()
-            .filter(|(test_plane_id, _plane)| **test_plane_id != plane_id)
-            .map(|(_test_plane_id, plane)| {
-                if other_polygon.is_canonically_oriented(plane) {
-                    plane.clone()
+            .filter(|(test_dual_point_id, _dual_point)| **test_dual_point_id != dual_point_id)
+            .map(|(_test_dual_point_id, dual_point)| {
+                if other_polygon.is_canonically_oriented(dual_point) {
+                    dual_point.clone()
                 } else {
-                    // other points of this convex shape are in front of the plane,
-                    // therefore invert the plane so its normal is pointing out of the shape
-                    plane.clone().inverse()
+                    // other points of this convex shape are in front of the dual_point,
+                    // therefore invert the dual_point so its normal is pointing out of the shape
+                    dual_point.clone().inverse()
                 }
             });
 
-        for plane in other_outwards_facing_dual_points {
-            self_polygon = self_polygon.split(plane, false).back()?
+        for dual_point in other_outwards_facing_dual_points {
+            self_polygon = self_polygon.split(dual_point, false).back()?
         }
 
         Some(self_polygon)
     }
 
-    /// Checks if the plane normal is facing out by checking if the first point that is not on the plane is in front or in the back;
+    /// Checks if the dual_point normal is facing out by checking if the first point that is not on the dual_point is in front or in the back;
     /// defautls to true
-    /// Only gives the correct answer for for concave shapes with non-zero volume, and if the plane does not pass through the shape.
-    pub fn is_canonically_oriented(&self, plane: &DualPoint<F, DIM>) -> bool
+    /// Only gives the correct answer for for concave shapes with non-zero volume, and if the dual_point does not pass through the shape.
+    pub fn is_canonically_oriented(&self, dual_point: &DualPoint<F, DIM>) -> bool
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
         self.points
             .iter()
             .find_map(|(point, _)| {
-                let classify = point.classify(plane);
+                let classify = point.classify(dual_point);
                 if classify < F::zero() {
                     Some(true)
                 } else if classify > F::zero() {

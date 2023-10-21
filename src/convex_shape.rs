@@ -1,14 +1,13 @@
-use crate::convex_shape_nd::{ConvexShapeN, PointEntry, SplitResult, Splittable};
-use crate::primitives_3d::{Plane3D, Point3D};
+use crate::convex_shape_nd::{ConvexShapeN, DualPointIndex, PointEntry, SplitResult, Splittable};
+use crate::primitives_3d::Plane3D;
+use crate::primitives_nd::DualPoint;
 use crate::primitives_nd::Intersect;
-use crate::primitives_nd::{DualPoint, PointN};
 use crate::sorted_tuple::SortedTuple;
 use gmath::vec3::vec3;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
-pub type PlaneIndex = usize;
 pub type ConvexShape<F> = ConvexShapeN<F, 3>;
 
 impl<F> Splittable<F, 3> for ConvexShape<F>
@@ -122,7 +121,7 @@ where
             .enumerate()
             .collect();
 
-        let point_entry = |i1: PlaneIndex, i2: PlaneIndex, i3: PlaneIndex| -> PointEntry<F, 3> {
+        let point_entry = |i1: DualPointIndex, i2: DualPointIndex, i3: DualPointIndex| -> PointEntry<F, 3> {
             (
                 Plane3D::intersect([&dual_points[&i1], &dual_points[&i2], &dual_points[&i3]]),
                 [i1, i2, i3],

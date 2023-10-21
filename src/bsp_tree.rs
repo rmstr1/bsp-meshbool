@@ -1,6 +1,6 @@
 use crate::bsp_tree_node::{Internal, Node, NodeIndex};
-use crate::convex_shape::{ConvexShape, PlaneIndex};
-use crate::convex_shape_nd::{SplitResult, Splittable};
+use crate::convex_shape::ConvexShape;
+use crate::convex_shape_nd::{DualPointIndex, SplitResult, Splittable};
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::tree_traversal::TreeDepthFirstIter;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
@@ -13,7 +13,7 @@ pub struct BspTree<F> {
     bounding_shape: ConvexShape<F>,
 }
 
-type SiblingMapping = HashMap<PlaneIndex, NodeIndex>;
+type SiblingMapping = HashMap<DualPointIndex, NodeIndex>;
 
 #[derive(Copy, Clone, Debug)]
 pub enum ParentUpdate {
@@ -137,7 +137,7 @@ where
                         vec![(internal.back, back, sibling_mapping.clone())]
                     }
                     SplitResult::Split(front, back) => {
-                        let plane_id = shape.last_cutting_plane_index();
+                        let plane_id = shape.last_cutting_dual_point_index();
                         let mut front_sibling_mapping = sibling_mapping.clone();
                         front_sibling_mapping.insert(plane_id, internal.back);
 
@@ -531,7 +531,7 @@ where
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
             for (plane_id, face_polygon) in shape.iter_face_polygons() {
-                let plane = shape.plane(plane_id).clone();
+                let plane = shape.dual_point(plane_id).clone();
                 let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
                     plane.clone()
                 } else {
@@ -546,7 +546,7 @@ where
                     });
                 } else {
                     let other_plane_ids: Vec<_> = face_polygon
-                        .plane_ids()
+                        .dual_point_ids()
                         .filter(|id| **id != plane_id)
                         .copied()
                         .collect();
@@ -557,7 +557,7 @@ where
                         .iter_subtree_leafs(sibling_id)
                         .filter_map(|index| {
                             let shape = leaf_shapes_cache.get(&index)?;
-                            if shape.contains_plane_id(plane_id) {
+                            if shape.contains_dual_point_id(plane_id) {
                                 Some((index, shape))
                             } else {
                                 None
@@ -568,7 +568,7 @@ where
                     // cut polygons against outer sibling shapes.
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_plane(&sibling_outer_leaf_shape, plane_id)
+                            face_polygon.intersect_shapes_on_dual_point(&sibling_outer_leaf_shape, plane_id)
                         {
                             if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
                                 let mut points = BTreeSet::from_iter(cut_face.points());
@@ -579,7 +579,7 @@ where
                                     .into_iter()
                                     .filter(|test_plane_id| *test_plane_id != plane_id)
                                     .any(|test_plane_id| {
-                                        let test_plane = cut_face.plane(test_plane_id);
+                                        let test_plane = cut_face.dual_point(test_plane_id);
                                         points.iter().all(|point| point.classify(test_plane) == F::zero())
                                     });
 
@@ -592,7 +592,7 @@ where
                                         .chain(sibling_inner_leaf_shapes.iter())
                                     {
                                         if let Some(cut_cut_face) =
-                                            cut_face.intersect_shapes_on_plane(&reprune_shape, plane_id)
+                                            cut_face.intersect_shapes_on_dual_point(&reprune_shape, plane_id)
                                         {
                                             points.extend(cut_cut_face.points());
                                         }
@@ -607,7 +607,7 @@ where
                                         })
                                     {
                                         if let Some(cut_cut_face) =
-                                            cut_face.intersect_shapes_on_plane(&reprune_shape, other_plane_id)
+                                            cut_face.intersect_shapes_on_dual_point(&reprune_shape, other_plane_id)
                                         {
                                             points.extend(cut_cut_face.points());
                                         }
@@ -640,7 +640,7 @@ where
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
             for (plane_id, face_polygon) in shape.iter_face_polygons() {
-                let plane = shape.plane(plane_id).clone();
+                let plane = shape.dual_point(plane_id).clone();
                 let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
                     plane.clone()
                 } else {
@@ -660,7 +660,7 @@ where
                         .iter_subtree_outer_leafs(sibling_id)
                         .filter_map(|index| {
                             let shape = leaf_shapes_cache.get(&index)?;
-                            if shape.contains_plane_id(plane_id) {
+                            if shape.contains_dual_point_id(plane_id) {
                                 Some(shape)
                             } else {
                                 None
@@ -671,7 +671,7 @@ where
                     // cut polygons against outer sibling shapes.
                     for sibling_outer_leaf_shape in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_plane(sibling_outer_leaf_shape, plane_id)
+                            face_polygon.intersect_shapes_on_dual_point(sibling_outer_leaf_shape, plane_id)
                         {
                             if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
                                 let points = BTreeSet::from_iter(cut_face.points());
@@ -682,7 +682,7 @@ where
                                     .into_iter()
                                     .filter(|test_plane_id| *test_plane_id != plane_id)
                                     .any(|test_plane_id| {
-                                        let test_plane = cut_face.plane(test_plane_id);
+                                        let test_plane = cut_face.dual_point(test_plane_id);
                                         points.iter().all(|point| point.classify(test_plane) == F::zero())
                                     });
 
