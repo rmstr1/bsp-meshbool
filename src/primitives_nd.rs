@@ -1,5 +1,5 @@
 use gmath::{clif::Clif, combinatorics::binomial, kvec::KVec};
-use num_integer::{gcd, Integer};
+use num_integer::Integer;
 use num_traits::{NumAssignRef, NumRef, Signed};
 use std::{cmp::Ordering, fmt::Debug};
 
@@ -43,7 +43,7 @@ where
     [(); DIM + 0 + 1 + 1]:,
 {
     #[inline]
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
@@ -56,13 +56,13 @@ where
     [(); DIM + 0 + 1 + 1]:,
 {
     #[inline]
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        let ord = self.non_proj_coefs().zip(other.non_proj_coefs()).fold(
-            std::cmp::Ordering::Equal,
-            |acc, (self_coef, other_coef)| {
-                acc.then((self_coef.clone() * other.w()).cmp(&(other_coef.clone() * self.w())))
-            },
-        );
+    fn cmp(&self, other: &Self) -> Ordering {
+        let ord =
+            self.non_proj_coefs()
+                .zip(other.non_proj_coefs())
+                .fold(Ordering::Equal, |acc, (self_coef, other_coef)| {
+                    acc.then((self_coef.clone() * other.w()).cmp(&(other_coef.clone() * self.w())))
+                });
         if self.w().signum() * other.w().signum() >= F::zero() {
             ord
         } else {
@@ -137,29 +137,6 @@ where
     }
 }
 
-/*
-#[derive(Copy, Clone, Debug)]
-pub struct Line<F> {
-    inner: KVec<F, 2, 3, 0, 1>,
-}
-
-impl<F, const DIM: usize> Line<F>
-where
-    F: Clone + Signed + NumRef + NumAssignRef,
-{
-    pub fn meet_plane(&self, f: &DualPoint<F, DIM>) -> PointN<F, DIM> {
-        let new_point_inner = self.inner.antiwedge(f.inner.clone());
-        PointN { inner: new_point_inner }
-    }
-
-    pub fn flip_by(&mut self, other: &DualPoint<F, DIM>) {
-        let plane_clif = other.inner.clone().to_clif();
-        let plane_clif_arev = plane_clif.antireverse();
-        self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_arev)).grade_project::<2>();
-    }
-}
-*/
-
 #[derive(Copy, Clone, Debug)]
 pub struct DualPoint<F, const DIM: usize>
 where
@@ -205,10 +182,6 @@ where
     pub const fn dual_coef_index_mapping(index: usize) -> usize {
         Clif::<F, DIM, 0, 1>::DUAL_INDICES[index + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF
     }
-
-    //pub const X_ID: usize = Clif::<F, 3, 0, 1>::DUAL_INDICES[0 + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF;
-    //pub const Y_ID: usize = Clif::<F, 3, 0, 1>::DUAL_INDICES[1 + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF;
-    //pub const Z_ID: usize = Clif::<F, 3, 0, 1>::DUAL_INDICES[2 + Self::GRADE_OFFSET_DUAL] - Self::GRADE_OFFSET_SELF;
 
     pub const W_ID: usize = Self::dual_coef_index_mapping(DIM);
 

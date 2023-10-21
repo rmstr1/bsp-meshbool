@@ -6,8 +6,8 @@ use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
-pub type PlaneIndex = usize;
-type PointEntry<F, const DIM: usize> = (PointN<F, DIM>, [PlaneIndex; DIM]);
+pub type DualPointIndex = usize;
+pub type PointEntry<F, const DIM: usize> = (PointN<F, DIM>, [DualPointIndex; DIM]);
 
 #[derive(Clone, Debug, Default)]
 pub struct ConvexShapeN<F, const DIM: usize>
@@ -15,8 +15,8 @@ where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
-    pub insertion_index: PlaneIndex,
-    pub dual_points: HashMap<PlaneIndex, DualPoint<F, DIM>>,
+    pub insertion_index: DualPointIndex,
+    pub dual_points: HashMap<DualPointIndex, DualPoint<F, DIM>>,
     pub points: Vec<PointEntry<F, DIM>>, // point and intersection plane indices
 }
 
@@ -72,7 +72,7 @@ where
             .enumerate()
             .collect();
 
-        let point_entry = |i1: PlaneIndex, i2: PlaneIndex, i3: PlaneIndex| -> PointEntry<F> {
+        let point_entry = |i1: DualPointIndex, i2: DualPointIndex, i3: DualPointIndex| -> PointEntry<F> {
             (
                 DualPoint::intersect(&[dual_points[&i1], dual_points[&i2], dual_points[&i3]]),
                 [i1, i2, i3],
@@ -97,8 +97,8 @@ where
     }
 
     fn new(
-        insertion_index: PlaneIndex,
-        dual_points: HashMap<PlaneIndex, DualPoint<F, DIM>>,
+        insertion_index: DualPointIndex,
+        dual_points: HashMap<DualPointIndex, DualPoint<F, DIM>>,
         points: Vec<PointEntry<F, DIM>>,
     ) -> Self {
         Self {
@@ -124,15 +124,15 @@ where
         self.points.iter().map(|(point, _)| point.clone())
     }
 
-    pub fn plane(&self, index: PlaneIndex) -> &DualPoint<F, DIM> {
+    pub fn plane(&self, index: DualPointIndex) -> &DualPoint<F, DIM> {
         &self.dual_points[&index]
     }
 
-    pub fn dual_points(&self) -> impl Iterator<Item = (&PlaneIndex, &DualPoint<F, DIM>)> + '_ {
+    pub fn dual_points(&self) -> impl Iterator<Item = (&DualPointIndex, &DualPoint<F, DIM>)> + '_ {
         self.dual_points.iter()
     }
 
-    pub fn plane_ids(&self) -> impl Iterator<Item = &PlaneIndex> + '_ {
+    pub fn plane_ids(&self) -> impl Iterator<Item = &DualPointIndex> + '_ {
         self.dual_points.keys()
     }
 
@@ -140,11 +140,11 @@ where
         self.dual_points.values()
     }
 
-    pub fn contains_plane_id(&self, index: PlaneIndex) -> bool {
+    pub fn contains_plane_id(&self, index: DualPointIndex) -> bool {
         self.dual_points.contains_key(&index)
     }
 
-    pub fn last_cutting_plane_index(&self) -> PlaneIndex {
+    pub fn last_cutting_plane_index(&self) -> DualPointIndex {
         self.insertion_index
     }
 
@@ -243,7 +243,7 @@ where
         self.dual_points.retain(|plane_id, _| keep_indices.contains(plane_id));
     }
 
-    pub fn iter_face_polygons(&self) -> impl Iterator<Item = (PlaneIndex, Self)> + '_ {
+    pub fn iter_face_polygons(&self) -> impl Iterator<Item = (DualPointIndex, Self)> + '_ {
         let mut faces = HashMap::new();
         for (point, plane_ids) in self.point_entries().iter() {
             for plane_id in plane_ids {
@@ -260,7 +260,7 @@ where
         })
     }
 
-    pub fn get_face_polygon_from_plane_index(&self, plane_index: PlaneIndex) -> Option<Self> {
+    pub fn get_face_polygon_from_plane_index(&self, plane_index: DualPointIndex) -> Option<Self> {
         if self.dual_points.get(&plane_index).is_none() {
             return None;
         }
@@ -277,7 +277,7 @@ where
 
     /// intersection of face-polygons of self and other, where the faces are specified by plane ids
     /// TODO: refactor into polygon struct?
-    pub fn intersect_shapes_on_plane(&self, other: &Self, plane_id: PlaneIndex) -> Option<Self>
+    pub fn intersect_shapes_on_plane(&self, other: &Self, plane_id: DualPointIndex) -> Option<Self>
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {

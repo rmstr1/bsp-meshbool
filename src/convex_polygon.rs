@@ -1,4 +1,4 @@
-use crate::convex_shape_nd::{ConvexShapeN, SplitResult};
+use crate::convex_shape_nd::{ConvexShapeN, PointEntry, SplitResult};
 use crate::primitives_2d::{Line2D, Point2D};
 use crate::primitives_nd::Intersect;
 use gmath::vec2::vec2;
@@ -31,7 +31,7 @@ where
 
         let dual_points: HashMap<_, _> = vec![bottom, top, left, right].into_iter().enumerate().collect();
 
-        let point_entry = |i1: LineIndex, i2: LineIndex| -> Point2DEntry<F> {
+        let point_entry = |i1: LineIndex, i2: LineIndex| -> PointEntry<F, 2> {
             (Line2D::intersect([&dual_points[&i1], &dual_points[&i2]]), [i1, i2])
         };
 
