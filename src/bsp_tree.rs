@@ -1,5 +1,6 @@
 use crate::bsp_tree_node::{Internal, Node, NodeIndex};
-use crate::convex_shape::{ConvexShape, PlaneIndex, SplitResult};
+use crate::convex_shape::{ConvexShape, PlaneIndex};
+use crate::convex_shape_nd::SplitResult;
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::tree_traversal::TreeDepthFirstIter;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
@@ -537,7 +538,7 @@ where
                     plane.clone().inverse()
                 };
 
-                if plane_id < self.bounding_shape().n_planes() {
+                if plane_id < self.bounding_shape().n_dual_points() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary_polygons.push(BoundaryPolygon {
                         plane: outwards_facing_plane,
@@ -646,7 +647,7 @@ where
                     plane.clone().inverse()
                 };
 
-                if plane_id < self.bounding_shape().n_planes() {
+                if plane_id < self.bounding_shape().n_dual_points() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary_polygons.push(BoundaryPolygon {
                         plane: outwards_facing_plane,

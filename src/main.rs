@@ -11,7 +11,7 @@ mod bsp_tree;
 mod bsp_tree_node;
 mod convex_polygon;
 mod convex_shape;
-//mod convex_shape_nd;
+mod convex_shape_nd;
 mod curves;
 mod interpolation;
 mod linalg;
