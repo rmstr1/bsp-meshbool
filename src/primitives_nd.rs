@@ -272,12 +272,6 @@ where
     //    ) == F::zero()
     //}
 
-    /// Returns the intersection point of three planes in homogenous coordinates without normalizing w
-    //pub fn intersect(p: &Self, q: &Self, r: &Self) -> PointN<F, DIM> {
-    //    let point_inner = p.inner.antiwedge(q.inner.clone()).antiwedge(r.inner.clone());
-    //    PointN::from_projvec4(point_inner)
-    //}
-
     /// TODO: orientation???
     //pub fn perpendicular_plane_containing_points(&self, x: &PointN<F, DIM>, y: &PointN<F, DIM>) -> Self {
     //    let mut self_lc_weight = self.inner.clone().left_complement();
@@ -307,4 +301,12 @@ where
         let plane_clif_arev = plane_clif.antireverse();
         self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_arev)).grade_project::<DIM>();
     }
+}
+
+pub trait Intersect<const DIM: usize>
+where
+    Self: Sized,
+{
+    type IntersectionResult;
+    fn intersect(inputs: [&Self; DIM]) -> Self::IntersectionResult;
 }

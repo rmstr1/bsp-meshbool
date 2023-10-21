@@ -1,4 +1,5 @@
 use crate::primitives_2d::{Line2D, Point2D};
+use crate::primitives_nd::Intersect;
 use gmath::vec2::vec2;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
@@ -55,7 +56,7 @@ where
         let lines: HashMap<_, _> = vec![bottom, top, left, right].into_iter().enumerate().collect();
 
         let point_entry = |i1: LineIndex, i2: LineIndex| -> Point2DEntry<F> {
-            (Line2D::intersect(&lines[&i1], &lines[&i2]), [i1, i2])
+            (Line2D::intersect([&lines[&i1], &lines[&i2]]), [i1, i2])
         };
 
         let mut points = Vec::new();
@@ -186,7 +187,7 @@ where
 
         // Add new intersection points to front and back shapes
         for s_id in front_edges.intersection(&back_edges) {
-            let point = Line2D::intersect(&lines[s_id], &split_line);
+            let point = Line2D::intersect([&lines[s_id], &split_line]);
             front_points.push((point.clone(), [*s_id, self.insertion_index]));
             back_points.push((point, [*s_id, self.insertion_index]));
         }

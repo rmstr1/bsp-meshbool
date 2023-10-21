@@ -1,4 +1,5 @@
 use crate::primitives_3d::{Plane3D, Point3D};
+use crate::primitives_nd::Intersect;
 use crate::sorted_tuple::SortedTuple;
 use gmath::vec3::vec3;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
@@ -58,7 +59,7 @@ where
 
         let point_entry = |i1: PlaneIndex, i2: PlaneIndex, i3: PlaneIndex| -> PointEntry<F> {
             (
-                Plane3D::intersect(&planes[&i1], &planes[&i2], &planes[&i3]),
+                Plane3D::intersect([&planes[&i1], &planes[&i2], &planes[&i3]]),
                 [i1, i2, i3],
             )
         };
@@ -201,7 +202,7 @@ where
             .into_iter()
             .map(|edge| edge.as_tuple())
         {
-            let point = Plane3D::intersect(&planes[&s1_id], &planes[&s2_id], &split_plane);
+            let point = Plane3D::intersect([&planes[&s1_id], &planes[&s2_id], &split_plane]);
             front_points.push((point.clone(), [s1_id, s2_id, self.insertion_index]));
             back_points.push((point, [s1_id, s2_id, self.insertion_index]));
         }

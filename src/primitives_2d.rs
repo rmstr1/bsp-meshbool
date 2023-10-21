@@ -1,5 +1,5 @@
 use crate::linalg::det2;
-use crate::primitives_nd::{DualPoint, PointN};
+use crate::primitives_nd::{DualPoint, Intersect, PointN};
 use gmath::{
     vec2::{vec2, Vec2},
     vec3::ProjVec3,
@@ -105,17 +105,24 @@ where
         ) == F::zero()
     }
 
-    /// Returns the intersection point of three planes in homogenous coordinates without normalizing w
-    pub fn intersect(p: &Self, q: &Self) -> Point2D<F> {
-        let point_inner = p.inner.antiwedge(q.inner.clone());
-        Point2D::from_projvec3(point_inner)
-    }
-
     pub fn perpendicular_line_containing_point(&self, p: &Point2D<F>) -> Self {
         let mut self_lc_weight = self.inner.clone().left_complement();
         self_lc_weight.coefs[2] = F::zero();
 
         let new_line_inner = self_lc_weight.wedge(p.inner.clone());
         Line2D { inner: new_line_inner }
+    }
+}
+
+impl<F> Intersect<2> for Line2D<F>
+where
+    F: Clone + Signed + NumRef + NumAssignRef,
+{
+    type IntersectionResult = Point2D<F>;
+    fn intersect(inputs: [&Self; 2]) -> Self::IntersectionResult {
+        let p = inputs[0].inner.clone();
+        let q = inputs[1].inner.clone();
+        let inner = p.antiwedge(q.clone());
+        Point2D { inner }
     }
 }

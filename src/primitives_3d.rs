@@ -1,5 +1,5 @@
 use crate::linalg::det3;
-use crate::primitives_nd::{DualPoint, PointN};
+use crate::primitives_nd::{DualPoint, Intersect, PointN};
 use gmath::{
     kvec::KVec,
     vec3::{vec3, Vec3},
@@ -153,12 +153,6 @@ where
         ) == F::zero()
     }
 
-    /// Returns the intersection point of three planes in homogenous coordinates without normalizing w
-    pub fn intersect(p: &Self, q: &Self, r: &Self) -> Point3D<F> {
-        let point_inner = p.inner.antiwedge(q.inner.clone()).antiwedge(r.inner.clone());
-        Point3D::from_projvec4(point_inner)
-    }
-
     /// TODO: orientation???
     pub fn perpendicular_plane_containing_points(&self, x: &Point3D<F>, y: &Point3D<F>) -> Self {
         let mut self_lc_weight = self.inner.clone().left_complement();
@@ -167,5 +161,19 @@ where
         let line = x.inner.wedge(y.inner.clone());
         let new_plane_inner = self_lc_weight.wedge(line);
         Self { inner: new_plane_inner }
+    }
+}
+
+impl<F> Intersect<3> for Plane3D<F>
+where
+    F: Clone + Signed + NumRef + NumAssignRef,
+{
+    type IntersectionResult = Point3D<F>;
+    fn intersect(inputs: [&Self; 3]) -> Self::IntersectionResult {
+        let p = inputs[0].inner.clone();
+        let q = inputs[1].inner.clone();
+        let r = inputs[2].inner.clone();
+        let point_inner = p.antiwedge(q).antiwedge(r);
+        Point3D { inner: point_inner }
     }
 }
