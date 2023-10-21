@@ -1,6 +1,6 @@
 use crate::bsp_tree_node::{Internal, Node, NodeIndex};
 use crate::convex_shape::{ConvexShape, PlaneIndex};
-use crate::convex_shape_nd::SplitResult;
+use crate::convex_shape_nd::{SplitResult, Splittable};
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::tree_traversal::TreeDepthFirstIter;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
@@ -532,7 +532,7 @@ where
         {
             for (plane_id, face_polygon) in shape.iter_face_polygons() {
                 let plane = shape.plane(plane_id).clone();
-                let outwards_facing_plane = if shape.plane_normal_facing_out(&plane) {
+                let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
                     plane.clone()
                 } else {
                     plane.clone().inverse()
@@ -641,7 +641,7 @@ where
         {
             for (plane_id, face_polygon) in shape.iter_face_polygons() {
                 let plane = shape.plane(plane_id).clone();
-                let outwards_facing_plane = if shape.plane_normal_facing_out(&plane) {
+                let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
                     plane.clone()
                 } else {
                     plane.clone().inverse()

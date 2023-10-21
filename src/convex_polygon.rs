@@ -1,108 +1,20 @@
-use crate::convex_shape_nd::{ConvexShapeN, PointEntry, SplitResult};
+use crate::convex_shape_nd::{ConvexShapeN, PointEntry, SplitResult, Splittable};
 use crate::primitives_2d::{Line2D, Point2D};
 use crate::primitives_nd::Intersect;
+use crate::primitives_nd::{DualPoint, PointN};
 use gmath::vec2::vec2;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
 pub type LineIndex = usize;
-pub type Point2DEntry<F> = (Point2D<F>, [LineIndex; 2]);
-
 pub type ConvexPolygon<F> = ConvexShapeN<F, 2>;
 
-impl<F> ConvexPolygon<F>
+impl<F> Splittable<F, 2> for ConvexPolygon<F>
 where
     F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
-    pub fn bounding_box(r: F) -> ConvexPolygon<F> {
-        let x = vec2(F::one(), F::zero()) * r.clone();
-        let y = vec2(F::zero(), F::one()) * r;
-
-        let bl = -x.clone() - y.clone();
-        let br = x.clone() - y.clone();
-        let tr = x.clone() + y.clone();
-        let tl = -x.clone() + y.clone();
-
-        let bottom = Line2D::<F>::from_p_q(bl.clone(), br.clone()); // bottom at -r
-        let top = Line2D::<F>::from_p_q(tr.clone(), tl.clone());
-        let left = Line2D::<F>::from_p_q(tl, bl);
-        let right = Line2D::<F>::from_p_q(br, tr);
-
-        let dual_points: HashMap<_, _> = vec![bottom, top, left, right].into_iter().enumerate().collect();
-
-        let point_entry = |i1: LineIndex, i2: LineIndex| -> PointEntry<F, 2> {
-            (Line2D::intersect([&dual_points[&i1], &dual_points[&i2]]), [i1, i2])
-        };
-
-        let mut points = Vec::new();
-        points.push(point_entry(0, 3));
-        points.push(point_entry(3, 1));
-        points.push(point_entry(1, 2));
-        points.push(point_entry(2, 0));
-
-        ConvexPolygon {
-            insertion_index: dual_points.len(),
-            dual_points,
-            points,
-        }
-    }
-
-    fn new(
-        insertion_index: LineIndex,
-        dual_points: HashMap<LineIndex, Line2D<F>>,
-        points: Vec<Point2DEntry<F>>,
-    ) -> ConvexPolygon<F> {
-        ConvexPolygon {
-            insertion_index,
-            dual_points,
-            points,
-        }
-    }
-
-    pub fn n_dual_points(&self) -> usize {
-        self.dual_points.len()
-    }
-
-    pub fn n_points(&self) -> usize {
-        self.points.len()
-    }
-
-    pub fn point_entries(&self) -> &Vec<Point2DEntry<F>> {
-        &self.points
-    }
-
-    pub fn points(&self) -> impl Iterator<Item = Point2D<F>> + '_ {
-        self.points.iter().map(|(point, _)| point.clone())
-    }
-
-    pub fn line(&self, index: LineIndex) -> &Line2D<F> {
-        &self.dual_points[&index]
-    }
-
-    pub fn dual_points(&self) -> impl Iterator<Item = (&LineIndex, &Line2D<F>)> + '_ {
-        self.dual_points.iter()
-    }
-
-    pub fn line_ids(&self) -> impl Iterator<Item = &LineIndex> + '_ {
-        self.dual_points.keys()
-    }
-
-    pub fn line_values(&self) -> impl Iterator<Item = &Line2D<F>> + '_ {
-        self.dual_points.values()
-    }
-
-    pub fn contains_line_id(&self, index: LineIndex) -> bool {
-        self.dual_points.contains_key(&index)
-    }
-
-    pub fn last_cutting_line_index(&self) -> LineIndex {
-        self.insertion_index
-    }
-
-    /// splits self by split_line into SplitResult
-    /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexPolygon should never be exposed by the api
-    pub fn split(&self, split_line: Line2D<F>, ignore_zero_area_split: bool) -> SplitResult<F, 2> {
+    fn split(&self, split_line: DualPoint<F, 2>, ignore_zero_area_split: bool) -> SplitResult<F, 2> {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split line
@@ -148,7 +60,7 @@ where
         // TODO: rework this to produce less points?
         for (point, line_ids) in contact_points {
             for line_id in line_ids {
-                if !Line2D::linear_dependent(&split_line, &dual_points[&line_id]) {
+                if !DualPoint::<F, 2>::linear_dependent(&split_line, &dual_points[&line_id]) {
                     if !front_points.is_empty() {
                         front_points.push((point.clone(), [line_id, self.insertion_index]));
                     }
@@ -163,7 +75,7 @@ where
 
         // Add new intersection points to front and back shapes
         for s_id in front_edges.intersection(&back_edges) {
-            let point = Line2D::intersect([&dual_points[s_id], &split_line]);
+            let point = DualPoint::<F, 2>::intersect([&dual_points[s_id], &split_line]);
             front_points.push((point.clone(), [*s_id, self.insertion_index]));
             back_points.push((point, [*s_id, self.insertion_index]));
         }
@@ -178,28 +90,43 @@ where
 
         SplitResult::Split(front, back)
     }
+}
 
-    /// prune dual_points that are not part of any intersection point
-    pub fn prune_dual_points(&mut self) {
-        let keep_indices: HashSet<_> = self.points.iter().flat_map(|(_, line_ids)| line_ids).collect();
-        self.dual_points.retain(|line_id, _| keep_indices.contains(line_id));
-    }
+impl<F> ConvexPolygon<F>
+where
+    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+{
+    pub fn bounding_box(r: F) -> ConvexPolygon<F> {
+        let x = vec2(F::one(), F::zero()) * r.clone();
+        let y = vec2(F::zero(), F::one()) * r;
 
-    pub fn iter_edges(&self) -> impl Iterator<Item = (LineIndex, ConvexPolygon<F>)> + '_ {
-        let mut faces = HashMap::new();
-        for (point, line_ids) in self.point_entries().iter() {
-            for line_id in line_ids {
-                faces
-                    .entry(*line_id)
-                    .and_modify(|points: &mut Vec<_>| points.push((point.clone(), *line_ids)))
-                    .or_insert(vec![(point.clone(), *line_ids)]);
-            }
+        let bl = -x.clone() - y.clone();
+        let br = x.clone() - y.clone();
+        let tr = x.clone() + y.clone();
+        let tl = -x.clone() + y.clone();
+
+        let bottom = Line2D::<F>::from_p_q(bl.clone(), br.clone()); // bottom at -r
+        let top = Line2D::<F>::from_p_q(tr.clone(), tl.clone());
+        let left = Line2D::<F>::from_p_q(tl, bl);
+        let right = Line2D::<F>::from_p_q(br, tr);
+
+        let dual_points: HashMap<_, _> = vec![bottom, top, left, right].into_iter().enumerate().collect();
+
+        let point_entry = |i1: LineIndex, i2: LineIndex| -> PointEntry<F, 2> {
+            (Line2D::intersect([&dual_points[&i1], &dual_points[&i2]]), [i1, i2])
+        };
+
+        let mut points = Vec::new();
+        points.push(point_entry(0, 3));
+        points.push(point_entry(3, 1));
+        points.push(point_entry(1, 2));
+        points.push(point_entry(2, 0));
+
+        ConvexPolygon {
+            insertion_index: dual_points.len(),
+            dual_points,
+            points,
         }
-        faces.into_iter().map(|(line_id, points)| {
-            let mut shape = ConvexPolygon::new(self.insertion_index, self.dual_points.clone(), points);
-            shape.prune_dual_points();
-            (line_id, shape)
-        })
     }
 
     pub fn get_edge_from_line_index(&self, line_index: LineIndex) -> Option<ConvexPolygon<F>> {
@@ -215,24 +142,5 @@ where
         let mut polygon = ConvexPolygon::new(self.insertion_index, self.dual_points.clone(), points);
         polygon.prune_dual_points();
         Some(polygon)
-    }
-
-    /// Checks if the line normal is counterclockwise by checking if the first point that is not on the line is in front(right) or in the back(öeft);
-    /// defauts to true
-    /// Only gives the correct answer for for concave shapes with non-zero volume, and if the line does not pass through the shape.
-    pub(crate) fn edge_line_is_counterclockwise(&self, line: &Line2D<F>) -> bool {
-        self.points
-            .iter()
-            .find_map(|(point, _)| {
-                let classify = point.classify(line);
-                if classify < F::zero() {
-                    Some(true)
-                } else if classify > F::zero() {
-                    Some(false)
-                } else {
-                    None
-                }
-            })
-            .unwrap_or(true)
     }
 }

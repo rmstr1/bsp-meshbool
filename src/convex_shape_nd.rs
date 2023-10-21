@@ -1,7 +1,7 @@
 use crate::primitives_nd::Intersect;
 use crate::primitives_nd::{DualPoint, PointN};
 use crate::sorted_tuple::SortedTuple;
-use gmath::{combinatorics::binomial, vec3::vec3};
+use gmath::combinatorics::binomial;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
@@ -46,7 +46,14 @@ where
     }
 }
 
-/*
+pub trait Splittable<F, const DIM: usize>
+where
+    [(); binomial(DIM + 0 + 1, DIM)]:,
+    [(); binomial(DIM + 0 + 1, 1)]:,
+{
+    fn split(&self, split_plane: DualPoint<F, DIM>, ignore_zero_volume_split: bool) -> SplitResult<F, DIM>;
+}
+
 impl<F, const DIM: usize> ConvexShapeN<F, DIM>
 where
     F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
@@ -54,8 +61,9 @@ where
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
+    Self: Splittable<F, DIM>,
 {
-    pub fn bounding_box(r: F) -> Self {
+    /*pub fn bounding_box(r: F) -> Self {
         let x = vec3(F::one(), F::zero(), F::zero());
         let y = vec3(F::zero(), F::one(), F::zero());
         let z = vec3(F::zero(), F::zero(), F::one());
@@ -94,9 +102,9 @@ where
             dual_points,
             points,
         }
-    }
+    }*/
 
-    fn new(
+    pub fn new(
         insertion_index: DualPointIndex,
         dual_points: HashMap<DualPointIndex, DualPoint<F, DIM>>,
         points: Vec<PointEntry<F, DIM>>,
@@ -148,6 +156,7 @@ where
         self.insertion_index
     }
 
+    /*
     /// splits self by split_plane into SplitResult
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShapeN should never be exposed by the api
     pub fn split(&self, split_plane: DualPoint<F, DIM>, ignore_zero_volume_split: bool) -> SplitResult<F, DIM>
@@ -202,7 +211,8 @@ where
         // TODO: rework this to produce less points?
         for (point, plane_ids) in contact_points {
             for (a, b) in [(0, 1), (1, 2), (2, 0)] {
-                if !DualPoint::linear_dependent(&split_plane, &dual_points[&plane_ids[a]], &dual_points[&plane_ids[b]]) {
+                if !DualPoint::linear_dependent(&split_plane, &dual_points[&plane_ids[a]], &dual_points[&plane_ids[b]])
+                {
                     if !front_points.is_empty() {
                         front_points.push((point.clone(), [plane_ids[a], plane_ids[b], self.insertion_index]));
                     }
@@ -236,6 +246,7 @@ where
 
         SplitResult::Split(front, back)
     }
+    */
 
     /// prune dual_points that are not part of any intersection point
     pub fn prune_dual_points(&mut self) {
@@ -309,7 +320,7 @@ where
     /// Checks if the plane normal is facing out by checking if the first point that is not on the plane is in front or in the back;
     /// defautls to true
     /// Only gives the correct answer for for concave shapes with non-zero volume, and if the plane does not pass through the shape.
-    pub(crate) fn is_canonically_oriented(&self, plane: &DualPoint<F, DIM>) -> bool
+    pub fn is_canonically_oriented(&self, plane: &DualPoint<F, DIM>) -> bool
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
@@ -328,4 +339,3 @@ where
             .unwrap_or(true)
     }
 }
-*/
