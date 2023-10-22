@@ -8,6 +8,7 @@
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
 mod brushes;
 mod bsp_tree;
+mod bsp_tree_3d;
 mod bsp_tree_node;
 mod convex_shape;
 mod convex_shape_2d;

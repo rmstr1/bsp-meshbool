@@ -1,4 +1,4 @@
-use crate::bsp_tree::BspTree;
+use crate::bsp_tree_3d::BspTree3D;
 use crate::primitives_3d::Plane3D;
 use gmath::vec3::{vec3, Vec3};
 
@@ -20,8 +20,8 @@ pub fn random_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
     Vec3::new([x, y, z])
 }
 
-pub fn random_concave(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspTree<i128, 3> {
-    let mut brush_bsptree = BspTree::<i128, 3>::new(R_BB);
+pub fn random_concave(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspTree3D<i128> {
+    let mut brush_bsptree = BspTree3D::<i128>::new(R_BB);
     for _ in 0..n_planes {
         let dir = random_direction(rng);
 
@@ -38,10 +38,10 @@ pub fn random_concave(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspT
     brush_bsptree
 }
 
-pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes: usize) -> BspTree<i128, 3> {
+pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes: usize) -> BspTree3D<i128> {
     let left_vector = axis.cross(up_vector);
 
-    let mut brush_bsptree = BspTree::<i128, 3>::new(R_BB);
+    let mut brush_bsptree = BspTree3D::<i128>::new(R_BB);
 
     let [x, y, z, w] = plane_coords_from_n_and_r0(axis * 1000.0, axis * h / 2.0);
     let [x_neg, y_neg, z_neg, w_neg] = plane_coords_from_n_and_r0(axis * -1000.0, axis * h / -2.0);
@@ -80,8 +80,8 @@ pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes:
     brush_bsptree
 }
 
-pub fn aa_box(rx: i128, ry: i128, rz: i128) -> BspTree<i128, 3> {
-    let mut brush_bsptree = BspTree::<i128, 3>::new(R_BB);
+pub fn aa_box(rx: i128, ry: i128, rz: i128) -> BspTree3D<i128> {
+    let mut brush_bsptree = BspTree3D::<i128>::new(R_BB);
 
     for (normal, r) in [(vec3(1, 0, 0), rx), (vec3(0, 1, 0), ry), (vec3(0, 0, 1), rz)] {
         let split_plane = Plane3D::from_n_and_r0(normal, normal * r);
@@ -94,7 +94,7 @@ pub fn aa_box(rx: i128, ry: i128, rz: i128) -> BspTree<i128, 3> {
 }
 
 // round arch with center at bottom
-pub fn round_arch(r: i128, h: i128, thickness: i128, n_quarter_turn_planes: usize) -> BspTree<i128, 3> {
+pub fn round_arch(r: i128, h: i128, thickness: i128, n_quarter_turn_planes: usize) -> BspTree3D<i128> {
     let mut cylinder = cylinder(
         vec3(1.0, 0.0, 0.0),
         vec3(0.0, 0.0, 1.0),
