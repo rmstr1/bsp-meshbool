@@ -140,19 +140,6 @@ where
         vec3(x, y, z)
     }
 
-    /// Returns true if the three planes are linear dependent; false otherwise
-    pub fn linear_dependent(p: &Self, q: &Self, r: &Self) -> bool {
-        // TODO: better / clif alg formula?
-        let [p_x, p_y, p_z, _] = p.inner.clone().left_complement().coefs;
-        let [q_x, q_y, q_z, _] = q.inner.clone().left_complement().coefs;
-        let [r_x, r_y, r_z, _] = r.inner.clone().left_complement().coefs;
-        det3(
-            p_x, p_y, p_z, //
-            q_x, q_y, q_z, //
-            r_x, r_y, r_z,
-        ) == F::zero()
-    }
-
     /// TODO: orientation???
     pub fn perpendicular_plane_containing_points(&self, x: &Point3D<F>, y: &Point3D<F>) -> Self {
         let mut self_lc_weight = self.inner.clone().left_complement();

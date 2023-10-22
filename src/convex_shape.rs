@@ -64,7 +64,8 @@ where
         // TODO: rework this to produce less points?
         for (point, plane_ids) in contact_points {
             for (a, b) in [(0, 1), (1, 2), (2, 0)] {
-                if !Plane3D::linear_dependent(&split_plane, &dual_points[&plane_ids[a]], &dual_points[&plane_ids[b]]) {
+                if !Plane3D::linear_dependent([&split_plane, &dual_points[&plane_ids[a]], &dual_points[&plane_ids[b]]])
+                {
                     if !front_points.is_empty() {
                         front_points.push((point.clone(), [plane_ids[a], plane_ids[b], self.insertion_index]));
                     }

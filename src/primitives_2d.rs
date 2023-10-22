@@ -94,17 +94,6 @@ where
         vec2(x, y)
     }
 
-    /// Returns true if the three planes are linear dependent; false otherwise
-    pub fn linear_dependent(p: &Line2D<F>, q: &Line2D<F>) -> bool {
-        // TODO: better / clif alg formula?
-        let [p_x, p_y, _] = p.inner.clone().left_complement().coefs;
-        let [q_x, q_y, _] = q.inner.clone().left_complement().coefs;
-        det2(
-            p_x, p_y, //
-            q_x, q_y, //
-        ) == F::zero()
-    }
-
     pub fn perpendicular_line_containing_point(&self, p: &Point2D<F>) -> Self {
         let mut self_lc_weight = self.inner.clone().left_complement();
         self_lc_weight.coefs[2] = F::zero();

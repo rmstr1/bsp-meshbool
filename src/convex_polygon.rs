@@ -59,7 +59,7 @@ where
         // TODO: rework this to produce less points?
         for (point, line_ids) in contact_points {
             for line_id in line_ids {
-                if !DualPoint::<F, 2>::linear_dependent(&split_line, &dual_points[&line_id]) {
+                if !DualPoint::<F, 2>::linear_dependent([&split_line, &dual_points[&line_id]]) {
                     if !front_points.is_empty() {
                         front_points.push((point.clone(), [line_id, self.insertion_index]));
                     }

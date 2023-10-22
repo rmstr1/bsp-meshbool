@@ -232,19 +232,6 @@ where
     //    KVec::from(non_proj_coefs)
     //}
 
-    /// Returns true if the three planes are linear dependent; false otherwise
-    //pub fn linear_dependent(p: &Self, q: &Self, r: &Self) -> bool {
-    //    // TODO: better / clif alg formula?
-    //    let [p_x, p_y, p_z, _] = p.inner.clone().left_complement().coefs;
-    //    let [q_x, q_y, q_z, _] = q.inner.clone().left_complement().coefs;
-    //    let [r_x, r_y, r_z, _] = r.inner.clone().left_complement().coefs;
-    //    det3(
-    //        p_x, p_y, p_z, //
-    //        q_x, q_y, q_z, //
-    //        r_x, r_y, r_z,
-    //    ) == F::zero()
-    //}
-
     /// TODO: orientation???
     //pub fn perpendicular_plane_containing_points(&self, x: &PointN<F, DIM>, y: &PointN<F, DIM>) -> Self {
     //    let mut self_lc_weight = self.inner.clone().left_complement();
@@ -254,6 +241,19 @@ where
     //    let new_plane_inner = self_lc_weight.wedge(line);
     //    Self { inner: new_plane_inner }
     //}
+
+    /// Returns true if the three planes are linear dependent; false otherwise
+    pub fn linear_dependent(inputs: [&Self; DIM]) -> bool
+    where
+        Self: Intersect<DIM, IntersectionResult = PointN<F, DIM>>,
+        [(); binomial(DIM + 0 + 1, 1)]:,
+    {
+        Self::intersect(inputs)
+            .inner
+            .coefs
+            .iter()
+            .all(|coef| coef == &F::zero())
+    }
 
     pub fn simplify_integer_coefs(&mut self)
     where
