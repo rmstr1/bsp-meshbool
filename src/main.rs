@@ -178,7 +178,7 @@ fn main() {
         bsp.subtract(brush.clone());
 
         // rotate
-        brush.rotate_x_onto_y();
+        brush.rotate_dim_a_onto_dim_b(0, 1);
         bsp.subtract(brush.clone());
 
         brush.translate(-50, 0, 0);

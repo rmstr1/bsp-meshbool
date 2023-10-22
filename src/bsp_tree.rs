@@ -1,16 +1,21 @@
 use crate::bsp_tree_node::{Internal, Node, NodeIndex};
-use crate::convex_shape::{DualPointIndex, SplitResult, Splittable};
+use crate::convex_shape::{ConvexShape, DualPointIndex, SplitResult, Splittable};
 use crate::convex_shape_3d::ConvexShape3D;
-use crate::primitives_3d::{Plane3D, Point3D};
+use crate::primitives::{DualPoint, Point};
 use crate::tree_traversal::TreeDepthFirstIter;
+use gmath::combinatorics::binomial;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Debug;
 
 #[derive(Clone, Debug)]
-pub struct BspTree<F> {
-    nodes: Vec<Node<F, 3>>,
-    bounding_shape: ConvexShape3D<F>,
+pub struct BspTree<F, const DIM: usize>
+where
+    [(); binomial(DIM + 0 + 1, 1)]:,
+    [(); binomial(DIM + 0 + 1, DIM)]:,
+{
+    nodes: Vec<Node<F, DIM>>,
+    bounding_shape: ConvexShape<F, DIM>,
 }
 
 type SiblingMapping = HashMap<DualPointIndex, NodeIndex>;
@@ -23,23 +28,25 @@ pub enum ParentUpdate {
     Replace(NodeIndex),
 }
 
-pub struct BoundaryPolygon<F> {
-    pub plane: Plane3D<F>,
-    pub points: BTreeSet<Point3D<F>>,
+pub struct BoundaryPolygon<F, const DIM: usize>
+where
+    [(); binomial(DIM + 0 + 1, 1)]:,
+    [(); binomial(DIM + 0 + 1, DIM)]:,
+{
+    pub plane: DualPoint<F, DIM>,
+    pub points: BTreeSet<Point<F, DIM>>,
 }
 
-impl<F> BspTree<F>
+impl<F, const DIM: usize> BspTree<F, DIM>
 where
     F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    [(); binomial(DIM + 0 + 1, 1)]:,
+    [(); binomial(DIM + 0 + 1, DIM)]:,
+    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
+    [(); DIM + 0 + 1 + 1]:,
+    ConvexShape<F, DIM>: Splittable<F, DIM>,
 {
-    pub fn new(r_bounding_box: F) -> BspTree<F> {
-        BspTree {
-            bounding_shape: ConvexShape3D::bounding_box(r_bounding_box),
-            nodes: vec![Node::Leaf(true)],
-        }
-    }
-
-    pub fn with_bounding_shape(bounding_shape: ConvexShape3D<F>) -> BspTree<F> {
+    pub fn with_bounding_shape(bounding_shape: ConvexShape<F, DIM>) -> Self {
         BspTree {
             bounding_shape,
             nodes: vec![Node::Leaf(true)],
@@ -50,11 +57,11 @@ where
         self.nodes.len()
     }
 
-    pub fn bounding_shape(&self) -> &ConvexShape3D<F> {
+    pub fn bounding_shape(&self) -> &ConvexShape<F, DIM> {
         &self.bounding_shape
     }
 
-    pub fn node(&self, index: NodeIndex) -> Option<&Node<F, 3>> {
+    pub fn node(&self, index: NodeIndex) -> Option<&Node<F, DIM>> {
         self.nodes.get(index)
     }
 
@@ -87,9 +94,9 @@ where
     }
 
     /// accumulate shapes and iterate over leaf nodes with shapes
-    pub fn iter_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape3D<F>)> + '_ {
+    pub fn iter_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
-        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape3D<F>)| {
+        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>)| {
             let (node_id, shape) = node;
             match &self.nodes[*node_id] {
                 Node::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
@@ -102,19 +109,19 @@ where
         })
     }
 
-    pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape3D<F>)> + '_ {
+    pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
         self.iter_shapes()
             .filter(|(node_id, _shape)| self.nodes[*node_id].is_leaf())
     }
 
     /// accumulate shapes and iterate over inner leaf nodes with shapes
-    pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape3D<F>)> + '_ {
+    pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
         self.iter_shapes()
             .filter(|(node_id, _shape)| self.nodes[*node_id].is_leaf_inside())
     }
 
     /// accumulate shapes and iterate over inner leaf nodes with shapes
-    pub fn iter_outer_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape3D<F>)> + '_ {
+    pub fn iter_outer_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
         self.iter_shapes()
             .filter(|(node_id, _shape)| self.nodes[*node_id].is_leaf_outside())
     }
@@ -123,9 +130,9 @@ where
     /// NOTE: expects non-splitting planes to be pruned before this function is called
     pub fn iter_shapes_with_sibling_mapping(
         &self,
-    ) -> impl Iterator<Item = (NodeIndex, ConvexShape3D<F>, SiblingMapping)> + '_ {
+    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>, SiblingMapping)> + '_ {
         let start_node = (0, self.bounding_shape.clone(), HashMap::new());
-        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape3D<F>, SiblingMapping)| {
+        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>, SiblingMapping)| {
             let (node_id, shape, sibling_mapping) = node;
             match &self.nodes[*node_id] {
                 Node::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
@@ -158,17 +165,20 @@ where
     /// for pruning iteration; ParentUpdate is what needs to be done to the parent node to correctly connect the new tree
     fn iter_subtree_shapes_with_parent_update(
         &self,
-        start_node: (NodeIndex, ConvexShape3D<F>, ParentUpdate),
-    ) -> impl Iterator<Item = (NodeIndex, ConvexShape3D<F>, ParentUpdate)> + '_ {
-        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape3D<F>, ParentUpdate)| {
-            fn _children<F>(
-                tree: &BspTree<F>,
+        start_node: (NodeIndex, ConvexShape<F, DIM>, ParentUpdate),
+    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>, ParentUpdate)> + '_ {
+        TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>, ParentUpdate)| {
+            fn _children<F, const DIM: usize>(
+                tree: &BspTree<F, DIM>,
                 check_node_id: NodeIndex,
                 parent_id: NodeIndex,
-                shape: &ConvexShape3D<F>,
-            ) -> Vec<(NodeIndex, ConvexShape3D<F>, ParentUpdate)>
+                shape: &ConvexShape<F, DIM>,
+            ) -> Vec<(NodeIndex, ConvexShape<F, DIM>, ParentUpdate)>
             where
                 F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + Debug,
+                [(); binomial(DIM + 0 + 1, 1)]:,
+                [(); binomial(DIM + 0 + 1, DIM)]:,
+                ConvexShape<F, DIM>: Splittable<F, DIM>,
             {
                 match &tree.nodes[check_node_id] {
                     Node::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
@@ -243,7 +253,7 @@ where
     }
 
     /// collapses all non-cutting nodes wrt. the input shape
-    fn intersect_with_convex_shape(&self, shape: &ConvexShape3D<F>) -> BspTree<F> {
+    fn intersect_with_convex_shape(&self, shape: &ConvexShape<F, DIM>) -> Self {
         let mut pruned_nodes = Vec::new();
         let mut index_mapping = HashMap::new(); // index mapping from old to new index
 
@@ -301,7 +311,7 @@ where
 
     /// computes the intersection of self with other
     /// at each INNER leaf shape of self, add the bsp tree of other, intersected with the leaf shape.
-    pub fn intersect(&mut self, other: BspTree<F>) {
+    pub fn intersect(&mut self, other: Self) {
         assert![!other.nodes.is_empty()];
         let inner_leafs: Vec<_> = self.iter_inner_leafs_with_shapes().collect(); // TODO: cached
         for (leaf_id, leaf_shape) in inner_leafs {
@@ -319,7 +329,7 @@ where
 
     /// computes the union of self with other
     /// at each OUTER leaf shape of self, add the bsp tree of other, intersected with the leaf shape.
-    pub fn union(&mut self, other: BspTree<F>) {
+    pub fn union(&mut self, other: Self) {
         assert![!other.nodes.is_empty()];
         let outer_leafs: Vec<_> = self.iter_outer_leafs_with_shapes().collect(); // TODO: cached
         for (leaf_id, leaf_shape) in outer_leafs {
@@ -346,14 +356,14 @@ where
     }
 
     /// self & !other
-    pub fn subtract(&mut self, mut other: BspTree<F>) {
+    pub fn subtract(&mut self, mut other: Self) {
         other.negate();
         self.intersect(other);
     }
 
     /// computes the plane cut of self by cut_plane
-    pub fn cut(&mut self, cut_plane: Plane3D<F>) {
-        let mut cut_tree = BspTree::<F>::with_bounding_shape(self.bounding_shape().clone());
+    pub fn cut(&mut self, cut_plane: DualPoint<F, DIM>) {
+        let mut cut_tree = BspTree::<F, DIM>::with_bounding_shape(self.bounding_shape().clone());
         cut_tree.nodes = vec![
             Node::Internal(Internal {
                 splitter: cut_plane,
@@ -365,11 +375,58 @@ where
         ];
         self.intersect(cut_tree);
     }
+    // ===== edit ops =====
+
+    pub fn mirror_dim(&mut self, dim: usize) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => node.splitter.mirror_dim(dim),
+                Node::Leaf(_) => (),
+            }
+        }
+    }
+
+    pub fn rotate_dim_a_onto_dim_b(&mut self, dim_a: usize, dim_b: usize) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => {
+                    node.splitter.swap_dims(dim_a, dim_b);
+                    node.splitter.mirror_dim(dim_a)
+                }
+                Node::Leaf(_) => (),
+            }
+        }
+    }
+
+    // TODO: scale, shear, twist, screw, sweep, extrude, shrink etc
+}
+
+pub type BspTree3D<F> = BspTree<F, 3>;
+
+impl<F> BspTree3D<F>
+where
+    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+{
+    pub fn new(r_bounding_box: F) -> Self {
+        BspTree {
+            bounding_shape: ConvexShape3D::bounding_box(r_bounding_box),
+            nodes: vec![Node::Leaf(true)],
+        }
+    }
+
+    pub fn translate(&mut self, x: F, y: F, z: F) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => node.splitter.translate([x.clone(), y.clone(), z.clone()]),
+                Node::Leaf(_) => (),
+            }
+        }
+    }
 
     /// used to construct bsp tree from polygonal faces.
     /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
     /// Section 3.6
-    pub fn insert_polygon(&mut self, points: &[Point3D<F>], plane: Plane3D<F>) {
+    pub fn insert_polygon(&mut self, points: &[Point<F, 3>], plane: DualPoint<F, 3>) {
         let mut traversal = vec![(0, Vec::from(points))];
 
         while let Some((node_id, points)) = traversal.pop() {
@@ -388,7 +445,12 @@ where
                             // edge is split by plane
                             // => calculate split point and add it to front and back plane, in the correct position.
 
-                            let new_point = last_point.wedge(&point).meet_plane(&internal.splitter);
+                            let new_point = Point {
+                                inner: last_point
+                                    .inner
+                                    .wedge(point.inner.clone())
+                                    .antiwedge(internal.splitter.inner.clone()),
+                            };
 
                             if classify > F::zero() {
                                 back_points.push(new_point.clone());
@@ -442,88 +504,12 @@ where
         }
     }
 
-    // ===== edit ops =====
-
-    pub fn translate(&mut self, x: F, y: F, z: F) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Internal(node) => node.splitter.translate(x.clone(), y.clone(), z.clone()),
-                Node::Leaf(_) => (),
-            }
-        }
-    }
-
-    pub fn mirror_x(&mut self) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Internal(node) => node.splitter.mirror_x(),
-                Node::Leaf(_) => (),
-            }
-        }
-    }
-
-    pub fn mirror_y(&mut self) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Internal(node) => node.splitter.mirror_y(),
-                Node::Leaf(_) => (),
-            }
-        }
-    }
-
-    pub fn mirror_z(&mut self) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Internal(node) => node.splitter.mirror_z(),
-                Node::Leaf(_) => (),
-            }
-        }
-    }
-
-    pub fn rotate_x_onto_y(&mut self) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Internal(node) => {
-                    node.splitter.swap_x_y();
-                    node.splitter.mirror_x()
-                }
-                Node::Leaf(_) => (),
-            }
-        }
-    }
-
-    pub fn rotate_y_onto_z(&mut self) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Internal(node) => {
-                    node.splitter.swap_y_z();
-                    node.splitter.mirror_y()
-                }
-                Node::Leaf(_) => (),
-            }
-        }
-    }
-
-    pub fn rotate_z_onto_x(&mut self) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                Node::Internal(node) => {
-                    node.splitter.swap_x_z();
-                    node.splitter.mirror_z()
-                }
-                Node::Leaf(_) => (),
-            }
-        }
-    }
-
-    // TODO: scale, shear, twist, screw, sweep, extrude, shrink etc
-
     // ===== boundary extraction =====
 
     /// extract the boundary; cut polygons in a way that they form a manifoly mesh (no T-shaped connections that would introduce holes in halfedge mesh);
-    pub fn boundary_polygons(&self) -> Vec<BoundaryPolygon<F>> {
+    pub fn boundary_polygons(&self) -> Vec<BoundaryPolygon<F, 3>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
-        let mut boundary_polygons = Vec::<BoundaryPolygon<F>>::new();
+        let mut boundary_polygons = Vec::<BoundaryPolygon<F, 3>>::new();
 
         // collect all  polygons
         for (_node_id, shape, sibling_mapping) in self
@@ -630,9 +616,9 @@ where
 
     /// extract the boundary polygons without cutting polygons against other sibling nodes, so that the resulting polygon mesh may have t-connections
     /// used for bsp simplifiyation by reconstruction.
-    pub fn boundary_polygons_non_manifold(&self) -> Vec<BoundaryPolygon<F>> {
+    pub fn boundary_polygons_non_manifold(&self) -> Vec<BoundaryPolygon<F, 3>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
-        let mut boundary_polygons = Vec::<BoundaryPolygon<F>>::new();
+        let mut boundary_polygons = Vec::<BoundaryPolygon<F, 3>>::new();
 
         // collect all  polygons
         for (_node_id, shape, sibling_mapping) in self

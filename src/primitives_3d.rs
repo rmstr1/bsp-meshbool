@@ -125,14 +125,6 @@ where
         self.swap_dims(1, 2);
     }
 
-    pub fn translate(&mut self, x: F, y: F, z: F) {
-        let mut left_complement = self.inner.clone().left_complement();
-        let w = -(x * left_complement.x() + y * left_complement.y() + z * left_complement.z());
-        left_complement.coefs[3] += w;
-
-        self.inner = left_complement.right_complement();
-    }
-
     pub fn normal_direction(&self) -> Vec3<F> {
         let left_complement = self.inner.clone().left_complement();
         let [x, y, z, _] = left_complement.coefs;

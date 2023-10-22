@@ -105,7 +105,7 @@ where
         }
     }
 
-    pub fn from_bsp_tree(tree: &BspTree<F>, f64_converter_fn: impl Fn(&F) -> f64) -> Self {
+    pub fn from_bsp_tree(tree: &BspTree<F, 3>, f64_converter_fn: impl Fn(&F) -> f64) -> Self {
         let mut polymesh = Self::new();
         let mut he_mapping = HashMap::new();
 

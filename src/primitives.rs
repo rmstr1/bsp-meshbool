@@ -197,6 +197,11 @@ where
         &self.inner.coefs[Self::W_ID]
     }
 
+    #[inline]
+    pub fn w_mut(&mut self) -> &mut F {
+        &mut self.inner.coefs[Self::W_ID]
+    }
+
     pub fn inverse(&self) -> Self {
         Self {
             inner: -self.inner.clone(),
@@ -214,14 +219,6 @@ where
         (self.inner.coefs[dim_a_id], self.inner.coefs[dim_b_id]) =
             (self.inner.coefs[dim_b_id].clone(), self.inner.coefs[dim_a_id].clone());
     }
-
-    //pub fn translate(&mut self, x: F, y: F, z: F) {
-    //    let mut left_complement = self.inner.clone().left_complement();
-    //    let w = -(x * left_complement.x() + y * left_complement.y() + z * left_complement.z());
-    //    left_complement.coefs[3] += w;
-    //
-    //    self.inner = left_complement.right_complement();
-    //}
 
     //pub fn normal_direction(&self) -> KVec<F, 1, DIM, 0, 0>
     //where
@@ -241,6 +238,23 @@ where
     //    let new_plane_inner = self_lc_weight.wedge(line);
     //    Self { inner: new_plane_inner }
     //}
+
+    pub fn translate(&mut self, translate_by: [F; DIM])
+    where
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
+    {
+        let left_complement = self.inner.clone().left_complement();
+
+        let w = translate_by
+            .iter()
+            .zip(left_complement.coefs[..DIM].iter())
+            .map(|(t, c)| t.clone() * c)
+            .reduce(|acc, v| acc + v)
+            .unwrap();
+
+        *self.w_mut() += w;
+    }
 
     /// Returns true if the three planes are linear dependent; false otherwise
     pub fn linear_dependent(inputs: [&Self; DIM]) -> bool
