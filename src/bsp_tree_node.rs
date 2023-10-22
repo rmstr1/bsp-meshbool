@@ -1,27 +1,35 @@
-use crate::primitives_3d::Plane3D;
+use crate::primitives::DualPoint;
+use gmath::combinatorics::binomial;
 use num_traits::Signed;
 use std::fmt::Debug;
 
 pub type NodeIndex = usize;
 
 #[derive(Copy, Clone, Debug)]
-pub(crate) enum Node<F> {
-    Internal(Internal<F>),
+pub(crate) enum Node<F, const DIM: usize>
+where
+    [(); binomial(DIM + 0 + 1, DIM)]:,
+{
+    Internal(Internal<F, DIM>),
     Leaf(bool), // Leaf(is_insied)
 }
 
 #[derive(Copy, Clone, Debug)]
-pub(crate) struct Internal<F> {
-    pub(crate) splitter: Plane3D<F>,
+pub(crate) struct Internal<F, const DIM: usize>
+where
+    [(); binomial(DIM + 0 + 1, DIM)]:,
+{
+    pub(crate) splitter: DualPoint<F, DIM>,
     pub(crate) front: NodeIndex,
     pub(crate) back: NodeIndex,
 }
 
-impl<F> Node<F>
+impl<F, const DIM: usize> Node<F, DIM>
 where
     F: Clone + Signed + Debug,
+    [(); binomial(DIM + 0 + 1, DIM)]:,
 {
-    pub(crate) fn unwrap_internal_mut(&mut self) -> &mut Internal<F> {
+    pub(crate) fn unwrap_internal_mut(&mut self) -> &mut Internal<F, DIM> {
         match self {
             Node::Internal(node) => node,
             _ => panic!(),

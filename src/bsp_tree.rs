@@ -9,7 +9,7 @@ use std::fmt::Debug;
 
 #[derive(Clone, Debug)]
 pub struct BspTree<F> {
-    nodes: Vec<Node<F>>,
+    nodes: Vec<Node<F, 3>>,
     bounding_shape: ConvexShape3D<F>,
 }
 
@@ -54,7 +54,7 @@ where
         &self.bounding_shape
     }
 
-    pub fn node(&self, index: NodeIndex) -> Option<&Node<F>> {
+    pub fn node(&self, index: NodeIndex) -> Option<&Node<F, 3>> {
         self.nodes.get(index)
     }
 
