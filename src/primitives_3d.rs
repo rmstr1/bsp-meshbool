@@ -1,5 +1,5 @@
 use crate::linalg::det3;
-use crate::primitives_nd::{DualPoint, Intersect, PointN};
+use crate::primitives::{DualPoint, Intersect, Point};
 use gmath::{
     kvec::KVec,
     vec3::{vec3, Vec3},
@@ -8,7 +8,7 @@ use gmath::{
 use num_traits::{NumAssignRef, NumRef, Signed};
 use std::fmt::Debug;
 
-pub type Point3D<F> = PointN<F, 3>;
+pub type Point3D<F> = Point<F, 3>;
 
 impl<F> Point3D<F>
 where

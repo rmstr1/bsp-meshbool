@@ -4,14 +4,14 @@ use num_traits::{NumAssignRef, NumRef, Signed};
 use std::{cmp::Ordering, fmt::Debug};
 
 #[derive(Copy, Clone, Debug)]
-pub struct PointN<F, const DIM: usize>
+pub struct Point<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, 1)]:,
 {
     pub inner: KVec<F, 1, DIM, 0, 1>,
 }
 
-impl<F, const DIM: usize> PartialEq for PointN<F, DIM>
+impl<F, const DIM: usize> PartialEq for Point<F, DIM>
 where
     F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
     [(); binomial(DIM + 0 + 1, 1)]:,
@@ -26,7 +26,7 @@ where
     }
 }
 
-impl<F, const DIM: usize> Eq for PointN<F, DIM>
+impl<F, const DIM: usize> Eq for Point<F, DIM>
 where
     F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
     [(); binomial(DIM + 0 + 1, 1)]:,
@@ -35,7 +35,7 @@ where
 {
 }
 
-impl<F, const DIM: usize> PartialOrd for PointN<F, DIM>
+impl<F, const DIM: usize> PartialOrd for Point<F, DIM>
 where
     F: Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
     [(); binomial(DIM + 0 + 1, 1)]:,
@@ -48,7 +48,7 @@ where
     }
 }
 
-impl<F, const DIM: usize> Ord for PointN<F, DIM>
+impl<F, const DIM: usize> Ord for Point<F, DIM>
 where
     F: Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
     [(); binomial(DIM + 0 + 1, 1)]:,
@@ -71,7 +71,7 @@ where
     }
 }
 
-impl<F, const DIM: usize> PointN<F, DIM>
+impl<F, const DIM: usize> Point<F, DIM>
 where
     F: Clone + Signed + NumRef + NumAssignRef,
     [(); binomial(DIM + 0 + 1, 1)]:,
@@ -245,7 +245,7 @@ where
     /// Returns true if the three planes are linear dependent; false otherwise
     pub fn linear_dependent(inputs: [&Self; DIM]) -> bool
     where
-        Self: Intersect<DIM, IntersectionResult = PointN<F, DIM>>,
+        Self: Intersect<DIM, IntersectionResult = Point<F, DIM>>,
         [(); binomial(DIM + 0 + 1, 1)]:,
     {
         Self::intersect(inputs)

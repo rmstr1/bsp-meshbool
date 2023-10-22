@@ -1,12 +1,12 @@
 use crate::linalg::det2;
-use crate::primitives_nd::{DualPoint, Intersect, PointN};
+use crate::primitives::{DualPoint, Intersect, Point};
 use gmath::{
     vec2::{vec2, Vec2},
     vec3::ProjVec3,
 };
 use num_traits::{NumAssignRef, NumRef, Signed};
 
-pub type Point2D<F> = PointN<F, 2>;
+pub type Point2D<F> = Point<F, 2>;
 
 impl<F> Point2D<F>
 where

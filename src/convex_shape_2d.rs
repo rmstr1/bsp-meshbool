@@ -1,15 +1,15 @@
-use crate::convex_shape_nd::{ConvexShapeN, DualPointIndex, PointEntry, SplitResult, Splittable};
+use crate::convex_shape::{ConvexShape, DualPointIndex, PointEntry, SplitResult, Splittable};
+use crate::primitives::DualPoint;
+use crate::primitives::Intersect;
 use crate::primitives_2d::Line2D;
-use crate::primitives_nd::DualPoint;
-use crate::primitives_nd::Intersect;
 use gmath::vec2::vec2;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
-pub type ConvexPolygon<F> = ConvexShapeN<F, 2>;
+pub type ConvexShape2D<F> = ConvexShape<F, 2>;
 
-impl<F> Splittable<F, 2> for ConvexPolygon<F>
+impl<F> Splittable<F, 2> for ConvexShape2D<F>
 where
     F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
@@ -80,8 +80,8 @@ where
         }
 
         // construct new shapes; todo: reuse self more efficiently
-        let mut front = ConvexPolygon::new(self.insertion_index + 1, dual_points.clone(), front_points);
-        let mut back = ConvexPolygon::new(self.insertion_index + 1, dual_points, back_points);
+        let mut front = ConvexShape2D::new(self.insertion_index + 1, dual_points.clone(), front_points);
+        let mut back = ConvexShape2D::new(self.insertion_index + 1, dual_points, back_points);
 
         // dual_points that dont show up as part of any intersection point can be pruned;
         front.prune_dual_points();
@@ -91,11 +91,11 @@ where
     }
 }
 
-impl<F> ConvexPolygon<F>
+impl<F> ConvexShape2D<F>
 where
     F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
-    pub fn bounding_box(r: F) -> ConvexPolygon<F> {
+    pub fn bounding_box(r: F) -> ConvexShape2D<F> {
         let x = vec2(F::one(), F::zero()) * r.clone();
         let y = vec2(F::zero(), F::one()) * r;
 
@@ -121,7 +121,7 @@ where
         points.push(point_entry(1, 2));
         points.push(point_entry(2, 0));
 
-        ConvexPolygon {
+        ConvexShape2D {
             insertion_index: dual_points.len(),
             dual_points,
             points,
