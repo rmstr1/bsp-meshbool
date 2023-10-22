@@ -1,4 +1,3 @@
-use crate::linalg::det2;
 use crate::primitives::{DualPoint, Intersect, Point};
 use gmath::{
     vec2::{vec2, Vec2},

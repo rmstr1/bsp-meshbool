@@ -1,4 +1,3 @@
-use crate::linalg::det3;
 use crate::primitives::{DualPoint, Intersect, Point};
 use gmath::{
     kvec::KVec,

@@ -1,6 +1,4 @@
-use crate::primitives::Intersect;
 use crate::primitives::{DualPoint, Point};
-use crate::sorted_tuple::SortedTuple;
 use gmath::combinatorics::binomial;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
@@ -63,47 +61,6 @@ where
     [(); DIM + 0 + 1 + 1]:,
     Self: Splittable<F, DIM>,
 {
-    /*pub fn bounding_box(r: F) -> Self {
-        let x = vec3(F::one(), F::zero(), F::zero());
-        let y = vec3(F::zero(), F::one(), F::zero());
-        let z = vec3(F::zero(), F::zero(), F::one());
-
-        let bottom = DualPoint::<F>::from_n_and_r0(-z.clone(), -z.clone() * r.clone()); // bottom at -r
-        let top = DualPoint::<F>::from_n_and_r0(z.clone(), z * r.clone());
-        let left = DualPoint::<F>::from_n_and_r0(-x.clone(), -x.clone() * r.clone());
-        let right = DualPoint::<F>::from_n_and_r0(x.clone(), x * r.clone());
-        let back = DualPoint::<F>::from_n_and_r0(-y.clone(), -y.clone() * r.clone());
-        let front = DualPoint::<F>::from_n_and_r0(y.clone(), y * r.clone());
-
-        let dual_points: HashMap<_, _> = vec![bottom, top, left, right, back, front]
-            .into_iter()
-            .enumerate()
-            .collect();
-
-        let point_entry = |i1: DualPointIndex, i2: DualPointIndex, i3: DualPointIndex| -> PointEntry<F> {
-            (
-                DualPoint::intersect(&[dual_points[&i1], dual_points[&i2], dual_points[&i3]]),
-                [i1, i2, i3],
-            )
-        };
-
-        let mut points = Vec::new();
-        points.push(point_entry(0, 2, 4));
-        points.push(point_entry(0, 2, 5));
-        points.push(point_entry(0, 3, 4));
-        points.push(point_entry(0, 3, 5));
-        points.push(point_entry(1, 2, 4));
-        points.push(point_entry(1, 2, 5));
-        points.push(point_entry(1, 3, 4));
-        points.push(point_entry(1, 3, 5));
-
-        Self {
-            insertion_index: dual_points.len(),
-            dual_points,
-            points,
-        }
-    }*/
-
     pub fn new(
         insertion_index: DualPointIndex,
         dual_points: HashMap<DualPointIndex, DualPoint<F, DIM>>,
