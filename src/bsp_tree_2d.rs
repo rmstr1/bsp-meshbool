@@ -1,0 +1,189 @@
+use crate::bsp_tree::{BoundaryPolygon, BspTree};
+use crate::bsp_tree_node::{Internal, Node};
+use crate::convex_shape_2d::ConvexShape2D;
+use crate::primitives::{DualPoint, Point};
+use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
+use std::collections::{BTreeSet, HashMap};
+use std::fmt::Debug;
+
+pub type BspTree2D<F> = BspTree<F, 2>;
+
+impl<F> BspTree2D<F>
+where
+    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+{
+    pub fn new(r_bounding_box: F) -> Self {
+        BspTree {
+            bounding_shape: ConvexShape2D::bounding_box(r_bounding_box),
+            nodes: vec![Node::Leaf(true)],
+        }
+    }
+
+    pub fn translate(&mut self, x: F, y: F) {
+        for node in self.nodes.iter_mut() {
+            match node {
+                Node::Internal(node) => node.splitter.translate([x.clone(), y.clone()]),
+                Node::Leaf(_) => (),
+            }
+        }
+    }
+
+    /// used to construct bsp tree from polygonal faces.
+    /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
+    /// Section 3.6
+    pub fn insert_line_segment(&mut self, points: &[Point<F, 2>], line_segment: DualPoint<F, 2>) {
+        let mut traversal = vec![(0, Vec::from(points))];
+
+        while let Some((node_id, points)) = traversal.pop() {
+            match &self.nodes[node_id] {
+                Node::Internal(internal) => {
+                    let mut front_points = Vec::new();
+                    let mut back_points = Vec::new();
+                    let mut n_contact_points = 0;
+
+                    let mut last_point = points.iter().last().unwrap().clone();
+                    let mut last_classify = last_point.classify(&internal.splitter);
+                    for point in points {
+                        let classify = point.classify(&internal.splitter);
+
+                        if last_classify != F::zero() && classify != F::zero() && last_classify != classify {
+                            // edge is split by line_segment
+                            // => calculate split point and add it to front and back line_segment, in the correct position.
+
+                            let new_point = Point {
+                                inner: last_point
+                                    .inner
+                                    .wedge(point.inner.clone())
+                                    .antiwedge(internal.splitter.inner.clone()),
+                            };
+
+                            if classify > F::zero() {
+                                back_points.push(new_point.clone());
+
+                                front_points.push(new_point);
+                                front_points.push(point.clone());
+                            } else {
+                                front_points.push(new_point.clone());
+
+                                back_points.push(new_point);
+                                back_points.push(point.clone());
+                            }
+                        } else {
+                            // edge is on one side of line_segment, or one one of the edge points is a contact point.
+
+                            if classify > F::zero() {
+                                front_points.push(point.clone());
+                            } else if classify < F::zero() {
+                                back_points.push(point.clone());
+                            } else {
+                                front_points.push(point.clone());
+                                back_points.push(point.clone());
+                                n_contact_points += 1;
+                            }
+                        }
+
+                        last_point = point;
+                        last_classify = classify;
+                    }
+
+                    // front_points.len() != n_contact_points to ignore same-line_segment cut
+                    if !front_points.is_empty() && front_points.len() != n_contact_points {
+                        traversal.push((internal.front, front_points));
+                    }
+
+                    if !back_points.is_empty() && back_points.len() != n_contact_points {
+                        traversal.push((internal.back, back_points));
+                    }
+                }
+                Node::Leaf(_) => {
+                    let front_id = self.nodes.len();
+                    let back_id = front_id + 1;
+                    self.nodes.push(Node::Leaf(false)); // front leaf is outside by convention
+                    self.nodes.push(Node::Leaf(true)); // back leaf is inside by convention
+                    self.nodes[node_id] = Node::Internal(Internal {
+                        splitter: line_segment.clone(),
+                        front: front_id,
+                        back: back_id,
+                    })
+                }
+            }
+        }
+    }
+
+    // ===== boundary extraction =====
+
+    /// extract the boundary polygons without cutting polygons against other sibling nodes, so that the resulting polygon mesh may have t-connections
+    /// used for bsp simplifiyation by reconstruction.
+    pub fn boundary_line_segments(&self) -> Vec<BoundaryPolygon<F, 2>> {
+        let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
+        let mut boundary_polygons = Vec::<BoundaryPolygon<F, 2>>::new();
+
+        // collect all  polygons
+        for (_node_id, shape, sibling_mapping) in self
+            .iter_shapes_with_sibling_mapping()
+            .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
+        {
+            for (plane_id, face_polygon) in shape.iter_face_polygons() {
+                let plane = shape.dual_point(plane_id).clone();
+                let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
+                    plane.clone()
+                } else {
+                    plane.clone().inverse()
+                };
+
+                if plane_id < self.bounding_shape().n_dual_points() {
+                    // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
+                    boundary_polygons.push(BoundaryPolygon {
+                        plane: outwards_facing_plane,
+                        points: BTreeSet::from_iter(face_polygon.points()),
+                    });
+                } else {
+                    let sibling_id = sibling_mapping[&plane_id];
+
+                    let sibling_outer_leaf_shapes: Vec<_> = self
+                        .iter_subtree_outer_leafs(sibling_id)
+                        .filter_map(|index| {
+                            let shape = leaf_shapes_cache.get(&index)?;
+                            if shape.contains_dual_point_id(plane_id) {
+                                Some(shape)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+
+                    // cut polygons against outer sibling shapes.
+                    for sibling_outer_leaf_shape in sibling_outer_leaf_shapes.iter() {
+                        if let Some(cut_face) =
+                            face_polygon.intersect_shapes_on_dual_point(sibling_outer_leaf_shape, plane_id)
+                        {
+                            if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
+                                let points = BTreeSet::from_iter(cut_face.points());
+
+                                // Test both point planes that are not the polygon normal plane against all other points;
+                                // if one of the plane contains all other points, the face is degenerate.
+                                let colinear = point_planes
+                                    .into_iter()
+                                    .filter(|test_plane_id| *test_plane_id != plane_id)
+                                    .any(|test_plane_id| {
+                                        let test_plane = cut_face.dual_point(test_plane_id);
+                                        points.iter().all(|point| point.classify(test_plane) == F::zero())
+                                    });
+
+                                // ignore degenerate (colinear) faces
+                                if !colinear {
+                                    boundary_polygons.push(BoundaryPolygon {
+                                        plane: outwards_facing_plane.clone(),
+                                        points,
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        boundary_polygons
+    }
+}

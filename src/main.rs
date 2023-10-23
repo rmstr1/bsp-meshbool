@@ -8,6 +8,7 @@
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
 mod brushes;
 mod bsp_tree;
+mod bsp_tree_2d;
 mod bsp_tree_3d;
 mod bsp_tree_node;
 mod convex_shape;
@@ -15,7 +16,6 @@ mod convex_shape_2d;
 mod convex_shape_3d;
 mod curves;
 mod interpolation;
-mod linalg;
 mod mesh_util;
 mod polymesh;
 mod primitives;
@@ -25,7 +25,8 @@ mod sorted_tuple;
 mod tree_traversal;
 mod util;
 
-use crate::bsp_tree::BspTree;
+use crate::bsp_tree_2d::BspTree2D;
+use crate::bsp_tree_3d::BspTree3D;
 use crate::polymesh::PolyMesh;
 use crate::primitives_3d::Plane3D;
 use crate::primitives_3d::Point3D;
@@ -80,7 +81,7 @@ fn main() {
             })
             .collect();
 
-        let mut bsp = BspTree::new(BigInt::from(1000_i128));
+        let mut bsp = BspTree3D::new(BigInt::from(1000_i128));
 
         // TODO: randomize order
         faces.shuffle(&mut rng);
