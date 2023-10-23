@@ -51,6 +51,13 @@ where
         }
     }
 
+    pub fn from_n_and_r0(n: Vec2<F>, r0: Vec2<F>) -> Self {
+        let [nx, ny] = n.coefs;
+        let [rx, ry] = r0.coefs;
+        let w = -(rx * &nx + ry * &ny); // w = -(n dot r0);
+        Self::new(nx, ny, w)
+    }
+
     pub fn from_p_q(p: Vec2<F>, q: Vec2<F>) -> Self {
         Self {
             inner: p.with_w(F::one()).wedge(q.with_w(F::one())),

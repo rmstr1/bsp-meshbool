@@ -27,6 +27,7 @@ pub enum ParentUpdate {
     Replace(NodeIndex),
 }
 
+#[derive(Clone, Debug)]
 pub struct BoundaryPolygon<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, 1)]:,

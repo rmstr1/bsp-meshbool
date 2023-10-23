@@ -99,15 +99,10 @@ where
         let x = vec2(F::one(), F::zero()) * r.clone();
         let y = vec2(F::zero(), F::one()) * r;
 
-        let bl = -x.clone() - y.clone();
-        let br = x.clone() - y.clone();
-        let tr = x.clone() + y.clone();
-        let tl = -x.clone() + y.clone();
-
-        let bottom = Line2D::<F>::from_p_q(bl.clone(), br.clone()); // bottom at -r
-        let top = Line2D::<F>::from_p_q(tr.clone(), tl.clone());
-        let left = Line2D::<F>::from_p_q(tl, bl);
-        let right = Line2D::<F>::from_p_q(br, tr);
+        let bottom = Line2D::<F>::from_n_and_r0(-y.clone(), -y.clone()); // bottom at -r
+        let left = Line2D::<F>::from_n_and_r0(-x.clone(), -x.clone());
+        let top = Line2D::<F>::from_n_and_r0(y.clone(), y);
+        let right = Line2D::<F>::from_n_and_r0(x.clone(), x);
 
         let dual_points: HashMap<_, _> = vec![bottom, top, left, right].into_iter().enumerate().collect();
 

@@ -28,8 +28,9 @@ mod util;
 use crate::bsp_tree_2d::BspTree2D;
 use crate::bsp_tree_3d::BspTree3D;
 use crate::polymesh::PolyMesh;
-use crate::primitives_3d::Plane3D;
-use crate::primitives_3d::Point3D;
+use crate::primitives_2d::{Line2D, Point2D};
+use crate::primitives_3d::{Plane3D, Point3D};
+use gmath::vec2::vec2;
 use gmath::vec3::vec3;
 use num_bigint::BigInt;
 use num_traits::{One, ToPrimitive, Zero};
@@ -39,6 +40,14 @@ fn main() {
     let mut rng = thread_rng();
 
     let unit_length: f64 = 100.0;
+
+    // test 2d bsp tree..
+    {
+        println!("===================== generate 2d bsp ===================== ");
+        let mut bsp = BspTree2D::<i128>::new(100);
+        bsp.cut(Line2D::from_n_and_r0(vec2(5, 5), vec2(1, 1)));
+        dbg!(bsp.boundary_line_segments());
+    }
 
     // test boxes..
     {
@@ -62,6 +71,7 @@ fn main() {
     }
 
     // test rebuild..
+    /*
     {
         println!("===================== rebuild test mesh ===================== ");
         //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
@@ -205,4 +215,5 @@ fn main() {
         let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
         println!("vault_mesh saved!~~~");
     }
+    */
 }

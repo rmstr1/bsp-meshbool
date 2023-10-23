@@ -72,4 +72,4 @@ where
         .collect()
 }
 
-// TODO: sweep shape
+// TODO: closed curve
