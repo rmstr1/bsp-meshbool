@@ -33,7 +33,7 @@ where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
-    pub plane: DualPoint<F, DIM>,
+    pub dual_point: DualPoint<F, DIM>,
     pub points: BTreeSet<Point<F, DIM>>,
 }
 

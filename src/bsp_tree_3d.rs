@@ -132,7 +132,7 @@ where
                 if plane_id < self.bounding_shape().n_dual_points() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary_polygons.push(BoundaryPolygon {
-                        plane: outwards_facing_plane,
+                        dual_point: outwards_facing_plane,
                         points: BTreeSet::from_iter(face_polygon.points()),
                     });
                 } else {
@@ -205,7 +205,7 @@ where
                                     }
 
                                     boundary_polygons.push(BoundaryPolygon {
-                                        plane: outwards_facing_plane.clone(),
+                                        dual_point: outwards_facing_plane.clone(),
                                         points,
                                     });
                                 }
@@ -241,7 +241,7 @@ where
                 if plane_id < self.bounding_shape().n_dual_points() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary_polygons.push(BoundaryPolygon {
-                        plane: outwards_facing_plane,
+                        dual_point: outwards_facing_plane,
                         points: BTreeSet::from_iter(face_polygon.points()),
                     });
                 } else {
@@ -280,7 +280,7 @@ where
                                 // ignore degenerate (colinear) faces
                                 if !colinear {
                                     boundary_polygons.push(BoundaryPolygon {
-                                        plane: outwards_facing_plane.clone(),
+                                        dual_point: outwards_facing_plane.clone(),
                                         points,
                                     });
                                 }

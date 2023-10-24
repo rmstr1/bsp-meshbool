@@ -72,4 +72,11 @@ where
         .collect()
 }
 
-// TODO: closed curve
+pub fn closed_curve_points_to_motors_and_planes<F>(closed_curve: &[Vec3<F>]) -> Vec<(Motor4<F>, Plane3D<F>)>
+where
+    F: NumAssignRef + NumRef + Signed + Float,
+{
+    assert!(closed_curve.len() >= 2);
+    let start_end_direction = closed_curve[0] - closed_curve[closed_curve.len()].normalize();
+    curve_points_to_motors_and_planes(closed_curve, start_end_direction, start_end_direction)
+}

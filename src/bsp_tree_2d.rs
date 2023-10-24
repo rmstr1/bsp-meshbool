@@ -116,7 +116,7 @@ where
     /// used for bsp simplifiyation by reconstruction.
     pub fn boundary_line_segments(&self) -> Vec<BoundaryPolygon<F, 2>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
-        let mut boundary_polygons = Vec::<BoundaryPolygon<F, 2>>::new();
+        let mut boundary = Vec::<BoundaryPolygon<F, 2>>::new();
 
         // collect all  polygons
         for (_node_id, shape, sibling_mapping) in self
@@ -133,8 +133,8 @@ where
 
                 if plane_id < self.bounding_shape().n_dual_points() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                    boundary_polygons.push(BoundaryPolygon {
-                        plane: outwards_facing_plane,
+                    boundary.push(BoundaryPolygon {
+                        dual_point: outwards_facing_plane,
                         points: BTreeSet::from_iter(face_polygon.points()),
                     });
                 } else {
@@ -172,8 +172,8 @@ where
 
                                 // ignore degenerate (colinear) faces
                                 if !colinear {
-                                    boundary_polygons.push(BoundaryPolygon {
-                                        plane: outwards_facing_plane.clone(),
+                                    boundary.push(BoundaryPolygon {
+                                        dual_point: outwards_facing_plane.clone(),
                                         points,
                                     });
                                 }
@@ -184,6 +184,6 @@ where
             }
         }
 
-        boundary_polygons
+        boundary
     }
 }
