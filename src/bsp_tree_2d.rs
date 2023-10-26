@@ -1,7 +1,9 @@
 use crate::bsp_tree::{BoundaryPolygon, BspTree};
 use crate::bsp_tree_node::{Internal, Node};
 use crate::convex_shape_2d::ConvexShape2D;
-use crate::primitives::{DualPoint, Point};
+use crate::primitives_2d::{Line2D, Point2D};
+use gmath::vec3::ProjVec3;
+use num_integer::Integer;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Debug;
@@ -28,10 +30,43 @@ where
         }
     }
 
+    pub fn from_vert_loop(bb_size: F, verts: &[ProjVec3<F>]) -> Self
+    where
+        F: Integer,
+    {
+        assert!(verts.len() > 2);
+        let mut bsp = Self::new(bb_size);
+
+        let mut verts_vec = verts.to_vec();
+        verts_vec.push(verts_vec[0].clone());
+
+        for window in verts_vec.windows(2) {
+            let a = window[0].clone();
+            let b = window[1].clone();
+
+            let mut line = Line2D {
+                inner: a.clone().wedge(b.clone()),
+            };
+
+            if line.x() == &F::zero() && line.y() == &F::zero() {
+                // discard degenerate face
+                continue;
+            }
+
+            line.simplify_integer_coefs();
+
+            let pts = vec![Point2D::from_projvec3(a), Point2D::from_projvec3(b)];
+
+            bsp.insert_line_segment(&pts, line);
+        }
+
+        bsp
+    }
+
     /// used to construct bsp tree from polygonal faces.
     /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
     /// Section 3.6
-    pub fn insert_line_segment(&mut self, points: &[Point<F, 2>], line_segment: DualPoint<F, 2>) {
+    pub fn insert_line_segment(&mut self, points: &[Point2D<F>], line_segment: Line2D<F>) {
         let mut traversal = vec![(0, Vec::from(points))];
 
         while let Some((node_id, points)) = traversal.pop() {
@@ -50,7 +85,7 @@ where
                             // edge is split by line_segment
                             // => calculate split point and add it to front and back line_segment, in the correct position.
 
-                            let new_point = Point {
+                            let new_point = Point2D {
                                 inner: last_point
                                     .inner
                                     .wedge(point.inner.clone())

@@ -33,7 +33,7 @@ use crate::primitives_3d::{Plane3D, Point3D};
 use gmath::vec2::vec2;
 use gmath::vec3::vec3;
 use num_bigint::BigInt;
-use num_traits::{One, ToPrimitive, Zero};
+use num_traits::{One, ToPrimitive};
 use rand::prelude::*;
 
 fn main() {
@@ -71,7 +71,7 @@ fn main() {
     }
 
     // test rebuild..
-    /*
+
     {
         println!("===================== rebuild test mesh ===================== ");
         //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
@@ -91,35 +91,10 @@ fn main() {
             })
             .collect();
 
-        let mut bsp = BspTree3D::new(BigInt::from(1000_i128));
-
         // TODO: randomize order
         faces.shuffle(&mut rng);
-        for face in faces.into_iter() {
-            assert!(face.len() > 2);
-            let face_projvecs: Vec<_> = face.into_iter().map(|vert_id| projvecs[vert_id].clone()).collect();
 
-            let mut plane = Plane3D {
-                inner: face_projvecs[0]
-                    .clone()
-                    .wedge(face_projvecs[1].clone())
-                    .wedge(face_projvecs[2].clone()),
-            };
-
-            if plane.x() == &BigInt::zero() && plane.y() == &BigInt::zero() && plane.z() == &BigInt::zero() {
-                // discard degenerate face
-                continue;
-            }
-
-            plane.simplify_integer_coefs();
-
-            let pts: Vec<_> = face_projvecs
-                .into_iter()
-                .map(|projvec| Point3D::from_projvec4(projvec))
-                .collect();
-
-            bsp.insert_polygon(&pts, plane);
-        }
+        let bsp = BspTree3D::from_facelist(BigInt::from(1000_i128), &projvecs, &faces);
 
         let mut rebuilt_mesh = PolyMesh::from_bsp_tree(&bsp, |ratio| ratio.to_f64().unwrap());
         let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh_unsimplified", 1.0 / unit_length, |ratio| {
@@ -215,5 +190,4 @@ fn main() {
         let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
         println!("vault_mesh saved!~~~");
     }
-    */
 }
