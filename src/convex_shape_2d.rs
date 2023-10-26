@@ -22,7 +22,7 @@ where
         let mut back_edges = HashSet::new();
 
         for (point, line_ids) in self.points.iter() {
-            let classify = point.classify(&split_line);
+            let classify = point.classify_by(&split_line);
             if classify > F::zero() {
                 // point in positive half space
                 front_edges.insert(line_ids[0]);

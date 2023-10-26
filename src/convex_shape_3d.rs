@@ -25,7 +25,7 @@ where
         let mut back_edges = HashSet::new();
 
         for (point, plane_ids) in self.points.iter() {
-            let classify = point.classify(&split_plane);
+            let classify = point.classify_by(&split_plane);
             if classify > F::zero() {
                 // point in positive half space
                 for (a, b) in [(0, 1), (1, 2), (2, 0)] {

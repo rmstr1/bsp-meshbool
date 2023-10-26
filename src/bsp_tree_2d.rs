@@ -45,7 +45,7 @@ where
             let b = window[1].clone();
 
             let mut line = Line2D {
-                inner: a.clone().wedge(b.clone()),
+                inner: b.clone().wedge(a.clone()), // if the points are given counterclockwise; the normal of a ^ b is pointing in; therefore use b ^ a.
             };
 
             if line.x() == &F::zero() && line.y() == &F::zero() {
@@ -77,9 +77,9 @@ where
                     let mut n_contact_points = 0;
 
                     let mut last_point = points.iter().last().unwrap().clone();
-                    let mut last_classify = last_point.classify(&internal.splitter);
+                    let mut last_classify = last_point.classify_by(&internal.splitter);
                     for point in points {
-                        let classify = point.classify(&internal.splitter);
+                        let classify = point.classify_by(&internal.splitter);
 
                         if last_classify != F::zero() && classify != F::zero() && last_classify != classify {
                             // edge is split by line_segment
@@ -202,7 +202,7 @@ where
                                     .filter(|test_plane_id| *test_plane_id != plane_id)
                                     .any(|test_plane_id| {
                                         let test_plane = cut_face.dual_point(test_plane_id);
-                                        points.iter().all(|point| point.classify(test_plane) == F::zero())
+                                        points.iter().all(|point| point.classify_by(test_plane) == F::zero())
                                     });
 
                                 // ignore degenerate (colinear) faces

@@ -45,9 +45,13 @@ fn main() {
     // test 2d bsp tree..
     {
         println!("===================== generate 2d bsp ===================== ");
+        let mut bsp_circ = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7);
+        bsp_circ.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
+        dbg!(bsp_circ.boundary_line_segments().len());
+
         let mut bsp = BspTree2D::<i128>::new(100);
-        bsp.cut(Line2D::from_n_and_r0(vec2(5, 5), vec2(1, 1)));
-        dbg!(bsp.boundary_line_segments());
+        bsp.cut(Line2D::from_n_and_r0(vec2(1, 1), vec2(5, 5)));
+        dbg!(bsp.boundary_line_segments().len());
     }
 
     // test boxes..
@@ -72,7 +76,7 @@ fn main() {
     }
 
     // test rebuild..
-
+    /*
     {
         println!("===================== rebuild test mesh ===================== ");
         //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
@@ -191,4 +195,5 @@ fn main() {
         let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
         println!("vault_mesh saved!~~~");
     }
+    */
 }

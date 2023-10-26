@@ -17,7 +17,12 @@ fn random_disk(rng: &mut impl rand::Rng) -> Vec2<f64> {
     Vec2::new([r * phi.cos(), r * phi.sin()])
 }
 
-fn circle_points(center: Vec2<f64>, up_vector: Vec2<f64>, r: f64, n_points: usize) -> impl Iterator<Item = Vec2<f64>> {
+pub fn circle_points(
+    center: Vec2<f64>,
+    up_vector: Vec2<f64>,
+    r: f64,
+    n_points: usize,
+) -> impl Iterator<Item = Vec2<f64>> {
     let right_vector = Vec2::new([*up_vector.y(), -*up_vector.x()]);
 
     (0..n_points).map(move |index| {

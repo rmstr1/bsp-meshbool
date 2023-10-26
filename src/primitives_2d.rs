@@ -51,6 +51,7 @@ where
         }
     }
 
+    // normal is the left-normal.
     pub fn from_n_and_r0(n: Vec2<F>, r0: Vec2<F>) -> Self {
         let [nx, ny] = n.coefs;
         let [rx, ry] = r0.coefs;

@@ -277,8 +277,8 @@ where
                 let c_pt = &self.halfedge_mesh.get_vert(c_he.origin_id).data;
 
                 let test_plane = face_plane.perpendicular_plane_containing_points(a_pt, c_pt);
-                let b_classify = b_pt.classify(&test_plane);
-                let t_classify = t_pt.classify(&test_plane);
+                let b_classify = b_pt.classify_by(&test_plane);
+                let t_classify = t_pt.classify_by(&test_plane);
 
                 (b_classify != F::zero()) && (t_classify != F::zero()) && (b_classify != t_classify)
             };

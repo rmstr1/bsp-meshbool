@@ -201,7 +201,7 @@ where
         self.points
             .iter()
             .find_map(|(point, _)| {
-                let classify = point.classify(dual_point);
+                let classify = point.classify_by(dual_point);
                 if classify < F::zero() {
                     Some(true)
                 } else if classify > F::zero() {

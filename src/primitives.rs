@@ -107,7 +107,7 @@ where
     /// 0 if self is contained in plane
     /// 1 if self is above the plane
     /// -1 if self is below the plane
-    pub fn classify(&self, dual_point: &DualPoint<F, DIM>) -> F
+    pub fn classify_by(&self, dual_point: &DualPoint<F, DIM>) -> F
     where
         [(); binomial(DIM + 0 + 1, DIM)]:,
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
