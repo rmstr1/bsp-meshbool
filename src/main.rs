@@ -7,6 +7,7 @@
 /// https://www.graphics.rwth-aachen.de/media/papers/339/ember_exact_mesh_booleans_via_efficient_and_robust_local_arrangements.pdf
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
 mod brushes;
+mod brushes_2d;
 mod bsp_tree;
 mod bsp_tree_2d;
 mod bsp_tree_3d;
