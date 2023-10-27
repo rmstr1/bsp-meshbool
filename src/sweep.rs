@@ -1,10 +1,27 @@
 use crate::bsp_tree_2d::BspTree2D;
 use crate::bsp_tree_3d::BspTree3D;
+use gmath::kvec::KVec;
 use gmath::motor4::Motor4;
-use gmath::vec3::Vec3;
-use num_traits::{Float, NumAssignRef, NumRef, Signed};
+use gmath::vec3::{ProjVec3, Vec3};
+use gmath::vec4::ProjVec4;
+use num_integer::Integer;
+use num_traits::{Float, NumAssignRef, NumCast, NumRef, Signed};
 
 use crate::primitives_3d::Plane3D;
+
+// NOTE: triangles are facing out if ring indices are provided in counterclockwise order
+pub fn ring_triangle_indices(n_verts: usize, start_index: usize) -> impl Iterator<Item = [usize; 3]> {
+    assert!(n_verts > 2);
+
+    (0..n_verts).flat_map(move |index| {
+        let a_left = start_index + index;
+        let a_right = start_index + (index + 1) % n_verts;
+        let b_left = a_left + n_verts;
+        let b_right = a_right + n_verts;
+
+        [[a_left, a_right, b_right], [b_right, b_left, a_left]]
+    })
+}
 
 // NOTE: triangles are facing out if ring indices are provided in counterclockwise order
 pub fn ring_triangles<F>(a_verts: &[Vec3<F>], b_verts: &[Vec3<F>]) -> Vec<[Vec3<F>; 3]>
@@ -83,11 +100,50 @@ where
     curve_points_to_motors_and_planes(closed_curve, start_end_direction, start_end_direction)
 }
 
-pub fn sweep_closed<F>(profile_curve: &[Vec3<F>], sweep_curve: &[Vec3<F>]) -> BspTree3D<F>
+pub fn sweep_profile<F>(
+    bb_size: F,
+    profile_curve: &[ProjVec3<f64>],
+    sweep_curve: &[Vec3<f64>],
+    start_direction: Vec3<f64>,
+    end_direction: Vec3<f64>,
+) -> BspTree3D<F>
 where
-    F: NumAssignRef + NumRef + Signed + Float,
+    F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + std::fmt::Debug + Integer + NumCast,
 {
     assert!(profile_curve.len() >= 3);
     assert!(sweep_curve.len() >= 2);
-    unimplemented!()
+
+    let transforms = curve_points_to_motors_and_planes(sweep_curve, start_direction, end_direction);
+
+    let profile_lines_3d: Vec<_> = profile_curve
+        .iter()
+        .map(|point| {
+            ProjVec4::new([point.x().clone(), point.y().clone(), 0.0, point.w().clone()]).wedge(ProjVec4::new([
+                point.x().clone(),
+                point.y().clone(),
+                1.0,
+                point.w().clone(),
+            ]))
+        })
+        .collect();
+
+    let mut verts = Vec::with_capacity(profile_curve.len() * sweep_curve.len());
+    let mut faces = Vec::with_capacity(profile_curve.len() * sweep_curve.len());
+    for (index, (motor, plane)) in curve_points_to_motors_and_planes(sweep_curve, start_direction, end_direction)
+        .into_iter()
+        .enumerate()
+    {
+        let integer_plane = KVec::<F, 3, 3, 0, 1>::new(plane.inner.coefs.map(|coef| F::from(coef as i128).unwrap()));
+        verts.extend(profile_lines_3d.iter().map(|line| {
+            let line_f64 = motor.transform_kvec(line.clone());
+            let integer_line = KVec::<F, 2, 3, 0, 1>::new(line_f64.coefs.map(|coef| F::from(coef as i128).unwrap()));
+            integer_plane.antiwedge(integer_line)
+        }));
+        faces.extend(ring_triangle_indices(sweep_curve.len(), index * sweep_curve.len()).map(|tri| tri.to_vec()));
+    }
+
+    faces.push((0..profile_curve.len()).collect());
+    faces.push(((verts.len() - profile_curve.len() + 1)..=verts.len()).rev().collect());
+
+    BspTree3D::from_facelist(bb_size, &verts, &faces)
 }
