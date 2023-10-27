@@ -158,28 +158,28 @@ where
             .iter_shapes_with_sibling_mapping()
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
-            for (plane_id, face_polygon) in shape.iter_face_polygons() {
-                let plane = shape.dual_point(plane_id).clone();
-                let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
-                    plane.clone()
+            for (line_id, face_shape) in shape.iter_face_shapes() {
+                let line = shape.dual_point(line_id).clone();
+                let canonically_oriented_line = if shape.is_canonically_oriented(&line) {
+                    line.clone()
                 } else {
-                    plane.clone().inverse()
+                    line.clone().inverse()
                 };
 
-                if plane_id < self.bounding_shape().n_dual_points() {
+                if line_id < self.bounding_shape().n_dual_points() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary.push(BoundaryPolygon {
-                        dual_point: outwards_facing_plane,
-                        points: BTreeSet::from_iter(face_polygon.points()),
+                        dual_point: canonically_oriented_line,
+                        points: BTreeSet::from_iter(face_shape.points()),
                     });
                 } else {
-                    let sibling_id = sibling_mapping[&plane_id];
+                    let sibling_id = sibling_mapping[&line_id];
 
                     let sibling_outer_leaf_shapes: Vec<_> = self
                         .iter_subtree_outer_leafs(sibling_id)
                         .filter_map(|index| {
                             let shape = leaf_shapes_cache.get(&index)?;
-                            if shape.contains_dual_point_id(plane_id) {
+                            if shape.contains_dual_point_id(line_id) {
                                 Some(shape)
                             } else {
                                 None
@@ -187,28 +187,28 @@ where
                         })
                         .collect();
 
-                    // cut polygons against outer sibling shapes.
+                    // cut boundary line segments against outer sibling shapes.
                     for sibling_outer_leaf_shape in sibling_outer_leaf_shapes.iter() {
-                        if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_dual_point(sibling_outer_leaf_shape, plane_id)
+                        if let Some(cut_face_shape) =
+                            face_shape.intersect_shapes_on_dual_point(sibling_outer_leaf_shape, line_id)
                         {
-                            if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
-                                let points = BTreeSet::from_iter(cut_face.points());
+                            if let Some(&(_, point_planes)) = cut_face_shape.point_entries().first() {
+                                let points = BTreeSet::from_iter(cut_face_shape.points());
 
-                                // Test both point planes that are not the polygon normal plane against all other points;
-                                // if one of the plane contains all other points, the face is degenerate.
+                                // Test both point planes that are not the polygon normal line against all other points;
+                                // if one of the line contains all other points, the face_shape is degenerate.
                                 let colinear = point_planes
                                     .into_iter()
-                                    .filter(|test_plane_id| *test_plane_id != plane_id)
+                                    .filter(|test_plane_id| *test_plane_id != line_id)
                                     .any(|test_plane_id| {
-                                        let test_plane = cut_face.dual_point(test_plane_id);
+                                        let test_plane = cut_face_shape.dual_point(test_plane_id);
                                         points.iter().all(|point| point.classify_by(test_plane) == F::zero())
                                     });
 
                                 // ignore degenerate (colinear) faces
                                 if !colinear {
                                     boundary.push(BoundaryPolygon {
-                                        dual_point: outwards_facing_plane.clone(),
+                                        dual_point: canonically_oriented_line.clone(),
                                         points,
                                     });
                                 }

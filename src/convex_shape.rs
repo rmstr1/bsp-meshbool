@@ -124,7 +124,7 @@ where
             .retain(|dual_point_id, _| keep_indices.contains(dual_point_id));
     }
 
-    pub fn iter_face_polygons(&self) -> impl Iterator<Item = (DualPointIndex, Self)> + '_ {
+    pub fn iter_face_shapes(&self) -> impl Iterator<Item = (DualPointIndex, Self)> + '_ {
         let mut faces = HashMap::new();
         for (point, dual_point_ids) in self.point_entries().iter() {
             for dual_point_id in dual_point_ids {

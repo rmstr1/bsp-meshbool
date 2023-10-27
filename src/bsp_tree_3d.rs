@@ -158,7 +158,7 @@ where
             .iter_shapes_with_sibling_mapping()
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
-            for (plane_id, face_polygon) in shape.iter_face_polygons() {
+            for (plane_id, face_polygon) in shape.iter_face_shapes() {
                 let plane = shape.dual_point(plane_id).clone();
                 let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
                     plane.clone()
@@ -267,7 +267,7 @@ where
             .iter_shapes_with_sibling_mapping()
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
-            for (plane_id, face_polygon) in shape.iter_face_polygons() {
+            for (plane_id, face_polygon) in shape.iter_face_shapes() {
                 let plane = shape.dual_point(plane_id).clone();
                 let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
                     plane.clone()
