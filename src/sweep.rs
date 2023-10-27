@@ -1,3 +1,5 @@
+use crate::bsp_tree_2d::BspTree2D;
+use crate::bsp_tree_3d::BspTree3D;
 use gmath::motor4::Motor4;
 use gmath::vec3::Vec3;
 use num_traits::{Float, NumAssignRef, NumRef, Signed};
@@ -79,4 +81,13 @@ where
     assert!(closed_curve.len() >= 2);
     let start_end_direction = closed_curve[0] - closed_curve[closed_curve.len()].normalize();
     curve_points_to_motors_and_planes(closed_curve, start_end_direction, start_end_direction)
+}
+
+pub fn sweep_closed<F>(profile_curve: &[Vec3<F>], sweep_curve: &[Vec3<F>]) -> BspTree3D<F>
+where
+    F: NumAssignRef + NumRef + Signed + Float,
+{
+    assert!(profile_curve.len() >= 3);
+    assert!(sweep_curve.len() >= 2);
+    unimplemented!()
 }

@@ -17,12 +17,12 @@ mod convex_shape_2d;
 mod convex_shape_3d;
 mod curves;
 mod interpolation;
-mod mesh_util;
 mod polymesh;
 mod primitives;
 mod primitives_2d;
 mod primitives_3d;
 mod sorted_tuple;
+mod sweep;
 mod tree_traversal;
 mod util;
 
