@@ -91,13 +91,17 @@ where
         .collect()
 }
 
-pub fn closed_curve_points_to_motors_and_planes<F>(closed_curve: &[Vec3<F>]) -> Vec<(Motor4<F>, Plane3D<F>)>
+pub fn loop_points_to_motors_and_planes<F>(curve: &[Vec3<F>]) -> Vec<(Motor4<F>, Plane3D<F>)>
 where
     F: NumAssignRef + NumRef + Signed + Float,
 {
-    assert!(closed_curve.len() >= 2);
-    let start_end_direction = closed_curve[0] - closed_curve[closed_curve.len()].normalize();
-    curve_points_to_motors_and_planes(closed_curve, start_end_direction, start_end_direction)
+    assert!(curve.len() >= 2);
+    let start_direction = (curve[1] - curve[0]).normalize();
+    let end_direction = (curve[0] - curve[curve.len()]).normalize();
+    let mean_direction = (start_direction + end_direction) / F::from(2.0).unwrap();
+    let mut curve_loop = curve.to_vec();
+    curve_loop.push(curve_loop[0]);
+    curve_points_to_motors_and_planes(&curve_loop, mean_direction, mean_direction)
 }
 
 pub fn sweep_profile<F>(
@@ -112,8 +116,6 @@ where
 {
     assert!(profile_curve.len() >= 3);
     assert!(sweep_curve.len() >= 2);
-
-    let transforms = curve_points_to_motors_and_planes(sweep_curve, start_direction, end_direction);
 
     let profile_lines_3d: Vec<_> = profile_curve
         .iter()
@@ -146,4 +148,17 @@ where
     faces.push(((verts.len() - profile_curve.len() + 1)..=verts.len()).rev().collect());
 
     BspTree3D::from_facelist(bb_size, &verts, &faces)
+}
+
+pub fn loop_sweep_profile<F>(bb_size: F, profile_curve: &[ProjVec3<f64>], sweep_curve: &[Vec3<f64>]) -> BspTree3D<F>
+where
+    F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + std::fmt::Debug + Integer + NumCast,
+{
+    assert!(sweep_curve.len() >= 2);
+    let start_direction = (sweep_curve[1] - sweep_curve[0]).normalize();
+    let end_direction = (sweep_curve[0] - sweep_curve[sweep_curve.len()]).normalize();
+    let mean_direction = (start_direction + end_direction) / 2.0;
+    let mut sweep_curve_loop = sweep_curve.to_vec();
+    sweep_curve_loop.push(sweep_curve_loop[0]);
+    sweep_profile(bb_size, profile_curve, sweep_curve, mean_direction, mean_direction)
 }
