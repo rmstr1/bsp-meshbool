@@ -139,9 +139,9 @@ where
         if index != sweep_curve.len() - 1 || sweep_loop {
             faces.extend(
                 ring_triangle_indices(
-                    sweep_curve.len(),
-                    index * sweep_curve.len(),
-                    profile_curve.len() * sweep_curve.len(),
+                    profile_curve.len(),
+                    index * profile_curve.len(),
+                    sweep_curve.len() * profile_curve.len(),
                 )
                 .map(|tri| tri.to_vec()),
             );
