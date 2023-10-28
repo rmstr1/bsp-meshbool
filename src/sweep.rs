@@ -101,7 +101,6 @@ pub fn sweep_profile<F>(
     start_direction: Vec3<f64>,
     end_direction: Vec3<f64>,
     sweep_loop: bool,
-    f64_converter_fn: impl Fn(&F) -> f64,
 ) -> BspTree3D<F>
 where
     F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + std::fmt::Debug + Integer + From<i128>,
@@ -154,34 +153,10 @@ where
         faces.push(((verts.len() - profile_curve.len())..verts.len()).collect());
     }
 
-    let verts_projected: Vec<_> = verts
-        .iter()
-        .map(|point| {
-            let w = f64_converter_fn(point.w());
-            Vec3::new([
-                f64_converter_fn(point.x()) as f64 / w,
-                f64_converter_fn(point.y()) as f64 / w,
-                f64_converter_fn(point.z()) as f64 / w,
-            ])
-        })
-        .collect();
-
-    crate::util::save_facelist_to_obj_y_up("meshes", "testetstes", &verts_projected, &faces);
-
-    let vverts: Vec<_> = verts_projected
-        .iter()
-        .map(|v| Vec3::new(v.coefs.map(|c| F::from((c * 1.0).round() as i128))).with_w(F::one()))
-        .collect();
-
-    BspTree3D::from_facelist(bb_size, &vverts, &faces)
+    BspTree3D::from_facelist(bb_size, &verts, &faces)
 }
 
-pub fn loop_sweep_profile<F>(
-    bb_size: F,
-    profile_curve: &[ProjVec3<f64>],
-    sweep_curve: &[Vec3<f64>],
-    f64_converter_fn: impl Fn(&F) -> f64,
-) -> BspTree3D<F>
+pub fn loop_sweep_profile<F>(bb_size: F, profile_curve: &[ProjVec3<f64>], sweep_curve: &[Vec3<f64>]) -> BspTree3D<F>
 where
     F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + std::fmt::Debug + Integer + From<i128>,
 {
@@ -189,13 +164,5 @@ where
     let end_direction = (sweep_curve[0] - sweep_curve[sweep_curve.len() - 1]).normalize();
     let mut sweep_curve_loop = sweep_curve.to_vec();
     sweep_curve_loop.push(sweep_curve_loop[0]);
-    sweep_profile(
-        bb_size,
-        profile_curve,
-        sweep_curve,
-        end_direction,
-        end_direction,
-        true,
-        f64_converter_fn,
-    )
+    sweep_profile(bb_size, profile_curve, sweep_curve, end_direction, end_direction, true)
 }

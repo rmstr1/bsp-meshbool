@@ -71,9 +71,7 @@ fn main() {
             vec3(-20.0, 0.0, -10.0),
         ];
 
-        let sweep_bsp = sweep::loop_sweep_profile(BigInt::from(1000), &profile_loop, &sweep_loop, |val| {
-            val.to_f64().unwrap()
-        });
+        let sweep_bsp = sweep::loop_sweep_profile(BigInt::from(1000), &profile_loop, &sweep_loop);
 
         let mut sweep_mesh = PolyMesh::from_bsp_tree(&sweep_bsp, |val| val.to_f64().unwrap());
         let _ = sweep_mesh.save_to_obj_y_up("./meshes", "sweep_mesh_unsimplified", 1.0 / unit_length, |val| {
@@ -83,6 +81,7 @@ fn main() {
         let _ = sweep_mesh.save_to_obj_y_up("./meshes", "sweep_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
     }
 
+    /*
     // test boxes..
     {
         println!("===================== generate test mesh ===================== ");
@@ -223,4 +222,5 @@ fn main() {
         let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
         println!("vault_mesh saved!~~~");
     }
+    */
 }

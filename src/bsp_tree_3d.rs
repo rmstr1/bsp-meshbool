@@ -29,16 +29,22 @@ where
         }
     }
 
-    /// TODO: from_facelist does not work with non-unitized (w != 1) projvecs...
     pub fn from_facelist(bb_size: F, verts: &[ProjVec4<F>], faces: &[Vec<usize>]) -> Self
     where
         F: Integer,
     {
         let mut bsp = Self::new(bb_size);
 
+        // TODO: plane orientation is wrong if some verts have negative w... why?
+        // For now we can just make it positive
+        let positive_w_verts: Vec<_> = verts.iter().map(|v| v.clone() * v.w().signum()).collect();
+
         for face in faces.into_iter() {
             assert!(face.len() > 2);
-            let face_projvecs: Vec<_> = face.into_iter().map(|vert_id| verts[*vert_id].clone()).collect();
+            let face_projvecs: Vec<_> = face
+                .into_iter()
+                .map(|vert_id| positive_w_verts[*vert_id].clone())
+                .collect();
 
             let mut plane = Plane3D {
                 inner: face_projvecs[0]
