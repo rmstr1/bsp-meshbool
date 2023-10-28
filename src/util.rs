@@ -1,6 +1,6 @@
 use gmath::vec3::{vec3, Vec3};
 use std::fs::File;
-use std::io::{self, BufRead};
+use std::io::{self, BufRead, Result, Write};
 use std::path::Path;
 
 fn read_lines<P>(filename: P) -> io::Result<io::Lines<io::BufReader<File>>>
@@ -39,4 +39,27 @@ pub fn obj_y_up_to_facelist_z_up(filename: &str) -> (Vec<Vec3<f64>>, Vec<Vec<usi
     }
 
     (verts, faces)
+}
+
+pub fn save_facelist_to_obj_y_up(
+    save_dir: &str,
+    filename: &str,
+    vert_data: &[Vec3<f64>],
+    face_list: &[Vec<usize>],
+) -> Result<()> {
+    std::fs::create_dir_all(save_dir)?;
+    let path = std::path::Path::new(save_dir).join(&filename).with_extension("obj");
+    let mut file = std::fs::File::create(path)?;
+
+    for v in vert_data {
+        writeln!(file, "v {:.15} {:.15} {:.15}", v.x(), v.z(), -v.y())?;
+    }
+    for f in face_list {
+        writeln!(
+            file,
+            "f {}",
+            f.iter().map(|pt| (pt + 1).to_string()).collect::<Vec<_>>().join(" ")
+        )?;
+    }
+    Ok(())
 }

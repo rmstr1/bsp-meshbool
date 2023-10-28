@@ -78,6 +78,8 @@ where
 
                     let mut last_point = points.iter().last().unwrap().clone();
                     let mut last_classify = last_point.classify_by(&internal.splitter);
+                    // TODO: simplify this... there are only two points in a line segment...
+
                     for point in points {
                         let classify = point.classify_by(&internal.splitter);
 

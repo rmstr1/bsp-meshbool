@@ -29,6 +29,7 @@ where
         }
     }
 
+    /// TODO: from_facelist does not work with non-unitized (w != 1) projvecs...
     pub fn from_facelist(bb_size: F, verts: &[ProjVec4<F>], faces: &[Vec<usize>]) -> Self
     where
         F: Integer,

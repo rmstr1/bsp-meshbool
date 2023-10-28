@@ -32,7 +32,7 @@ use crate::polymesh::PolyMesh;
 use crate::primitives_2d::{Line2D, Point2D};
 use crate::primitives_3d::{Plane3D, Point3D};
 use gmath::vec2::vec2;
-use gmath::vec3::vec3;
+use gmath::vec3::{projvec3, vec3};
 use num_bigint::BigInt;
 use num_traits::{One, ToPrimitive};
 use rand::prelude::*;
@@ -52,6 +52,35 @@ fn main() {
         let mut bsp = BspTree2D::<i128>::new(100);
         bsp.cut(Line2D::from_n_and_r0(vec2(1, 1), vec2(5, 5)));
         dbg!(bsp.boundary_line_segments().len());
+    }
+
+    // test profile..
+    {
+        println!("===================== generate profile_bsp ===================== ");
+        let profile_loop = vec![
+            projvec3(10.0, -10.0, 1.0),
+            projvec3(10.0, 10.0, 1.0),
+            projvec3(-10.0, 10.0, 1.0),
+            projvec3(-10.0, -10.0, 1.0),
+        ];
+
+        let sweep_loop = vec![
+            vec3(20.0, 0.0, -10.0),
+            vec3(20.0, 0.0, 30.0),
+            vec3(-20.0, 0.0, 30.0),
+            vec3(-20.0, 0.0, -10.0),
+        ];
+
+        let sweep_bsp = sweep::loop_sweep_profile(BigInt::from(1000), &profile_loop, &sweep_loop, |val| {
+            val.to_f64().unwrap()
+        });
+
+        let mut sweep_mesh = PolyMesh::from_bsp_tree(&sweep_bsp, |val| val.to_f64().unwrap());
+        let _ = sweep_mesh.save_to_obj_y_up("./meshes", "sweep_mesh_unsimplified", 1.0 / unit_length, |val| {
+            val.to_f64().unwrap()
+        });
+        sweep_mesh.simplify();
+        let _ = sweep_mesh.save_to_obj_y_up("./meshes", "sweep_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
     }
 
     // test boxes..
@@ -76,7 +105,6 @@ fn main() {
     }
 
     // test rebuild..
-    /*
     {
         println!("===================== rebuild test mesh ===================== ");
         //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
@@ -88,9 +116,9 @@ fn main() {
             .map(|vert| {
                 let [x, y, z] = (vert * unit_length).coefs;
                 vec3::<BigInt>(
-                    BigInt::from(x as i128),
-                    BigInt::from(y as i128),
-                    BigInt::from(z as i128),
+                    BigInt::from(x.round() as i128),
+                    BigInt::from(y.round() as i128),
+                    BigInt::from(z.round() as i128),
                 )
                 .with_w(BigInt::one())
             })
@@ -195,5 +223,4 @@ fn main() {
         let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
         println!("vault_mesh saved!~~~");
     }
-    */
 }
