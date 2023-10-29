@@ -34,10 +34,6 @@ where
         }
     }
 
-    pub fn from_projvec4(projvec: ProjVec4<F>) -> Self {
-        Self { inner: projvec }
-    }
-
     pub fn wedge(&self, other: &Point3D<F>) -> Line<F> {
         Line {
             inner: self.inner.wedge(other.inner.clone()),
@@ -77,6 +73,11 @@ where
         Self {
             inner: projvec4.right_complement(),
         }
+    }
+
+    pub fn from_coefs(coefs: [F; 4]) -> Self {
+        let projvec4 = KVec::<F, 3, 3, 0, 1>::new(coefs);
+        Self { inner: projvec4 }
     }
 
     #[inline]

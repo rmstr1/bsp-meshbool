@@ -220,7 +220,7 @@ where
     // ===== boolean helper methods =====
 
     /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
-    fn merge_suboptimal_leafs(&mut self) {
+    pub fn merge_suboptimal_leafs(&mut self) {
         loop {
             let merge_nodes: Vec<_> = self
                 .nodes
@@ -248,7 +248,7 @@ where
     }
 
     /// collapses all nodes with non-cutting planes
-    fn collapse_non_cutting_nodes(&mut self) {
+    pub fn collapse_non_cutting_nodes(&mut self) {
         *self = self.intersect_with_convex_shape(&self.bounding_shape);
     }
 

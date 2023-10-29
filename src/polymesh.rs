@@ -10,6 +10,7 @@ use std::io::Result;
 pub struct PolyMesh<F> {
     halfedge_mesh: HalfedgeMesh<Point3D<F>, Plane3D<F>>,
     vertex_reverse_mapping: BTreeMap<Point3D<F>, usize>,
+    test_cantaddafaces: Vec<Vec<usize>>,
 }
 
 impl<F> PolyMesh<F>
@@ -20,6 +21,7 @@ where
         Self {
             halfedge_mesh: HalfedgeMesh::new(),
             vertex_reverse_mapping: BTreeMap::new(),
+            test_cantaddafaces: Vec::new(),
         }
     }
 
@@ -37,7 +39,18 @@ where
             return;
         }
 
-        let verts: Vec<_> = points
+        let proj_verts: Vec<_> = points.into_iter().collect();
+        let colinearity_test_line = proj_verts[0].inner.wedge(proj_verts[1].inner.clone());
+        if proj_verts.iter().skip(2).all(|test_pt| {
+            let f = Plane3D {
+                inner: colinearity_test_line.wedge(test_pt.inner.clone()),
+            };
+            f.x() == &F::zero() && f.y() == &F::zero() && f.z() == &F::zero()
+        }) {
+            println!("colinear face not inserted");
+        }
+
+        let verts: Vec<_> = proj_verts
             .into_iter()
             .map(|pt| {
                 let vec_64 = Vec3::<f64>::new([
@@ -71,7 +84,7 @@ where
 
         verts_and_angles.sort_by(|(_, _, a_angle), (_, _, b_angle)| a_angle.partial_cmp(b_angle).unwrap());
 
-        let mut verts: Vec<_> = verts_and_angles
+        let mut vert_ids: Vec<_> = verts_and_angles
             .into_iter()
             .map(|(pt, _, _)| {
                 if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
@@ -84,9 +97,20 @@ where
             })
             .collect();
 
+        // Add polygon
+        if let Ok(_face_id) = self
+            .halfedge_mesh
+            .add_face_unconnected(face.clone(), &vert_ids, he_mapping)
+        {
+            //...
+        } else {
+            println!("failed to add face.");
+            self.test_cantaddafaces.push(vert_ids);
+        }
+
         // make verts to tris
-        let fan_center_id = verts.pop().unwrap();
-        let tris: Vec<_> = verts
+        /*let fan_center_id = vert_ids.pop().unwrap();
+        let tris: Vec<_> = vert_ids
             .windows(2)
             .into_iter()
             .map(|window| {
@@ -97,12 +121,22 @@ where
             .collect();
 
         for tri in tris {
-            if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face.clone(), &tri, he_mapping) {
+            // TODO: dont add colinear tris!
+            if let Ok(_face_id) = self
+                .halfedge_mesh
+                .add_face_unconnected(face.clone(), &vert_ids, he_mapping)
+            {
                 //...
             } else {
                 println!("failed to add face.");
+                //let mut tri_rev = tri.to_vec();
+                //tri_rev.reverse();
+                //println!("tried to add reverse face, result:");
+                //let res = self
+                //    .halfedge_mesh
+                //    .add_face_unconnected(face.clone(), &tri_rev, he_mapping);
             }
-        }
+        }*/
     }
 
     pub fn from_bsp_tree(tree: &BspTree<F, 3>, f64_converter_fn: impl Fn(&F) -> f64) -> Self {
@@ -116,6 +150,24 @@ where
         }
 
         polymesh.halfedge_mesh.connect_boundaries(&he_mapping);
+
+        // test studd TODO: rm,
+        let test_verts: Vec<_> = polymesh
+            .halfedge_mesh
+            .verts
+            .iter()
+            .map(|(_id, vert)| {
+                Vec3::<f64>::new([
+                    f64_converter_fn(vert.data.x()),
+                    f64_converter_fn(vert.data.y()),
+                    f64_converter_fn(vert.data.z()),
+                ]) / f64_converter_fn(vert.data.w())
+                    / 100.0
+            })
+            .collect();
+
+        crate::util::save_facelist_to_obj_y_up("meshes", "test_unadded", &test_verts, &polymesh.test_cantaddafaces);
+        // ----
 
         polymesh
     }
@@ -245,7 +297,7 @@ where
                 }
             }
         }
-
+        dbg!(remove_count);
         remove_count
     }
 
@@ -301,24 +353,6 @@ where
                 last_loop_cut_count = 0;
             }
         }
-    }
-
-    pub fn save_to_obj(
-        &self,
-        save_dir: &str,
-        filename: &str,
-        unit_length: f64,
-        f64_converter_fn: impl Fn(&F) -> f64,
-    ) -> Result<()> {
-        let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
-            format!(
-                "v {:.15} {:.15} {:.15}",
-                (f64_converter_fn(pt.x()) / f64_converter_fn(pt.w())) * unit_length,
-                (f64_converter_fn(pt.y()) / f64_converter_fn(pt.w())) * unit_length,
-                (f64_converter_fn(pt.z()) / f64_converter_fn(pt.w())) * unit_length
-            )
-        });
-        res
     }
 
     pub fn save_to_obj_y_up(

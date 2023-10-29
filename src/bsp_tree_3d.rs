@@ -34,6 +34,7 @@ where
         F: Integer,
     {
         let mut bsp = Self::new(bb_size);
+        //dbg!(bsp.size());
 
         // TODO: plane orientation is wrong if some verts have negative w... why?
         // For now we can just make it positive
@@ -41,11 +42,14 @@ where
 
         for face in faces.into_iter() {
             assert!(face.len() > 2);
+            //println!("{:?}", &face);
+
             let face_projvecs: Vec<_> = face
                 .into_iter()
                 .map(|vert_id| positive_w_verts[*vert_id].clone())
                 .collect();
 
+            // TODO: impl tis for polygons: first three points might be colinear => check other points
             let mut plane = Plane3D {
                 inner: face_projvecs[0]
                     .clone()
@@ -60,12 +64,15 @@ where
 
             plane.simplify_integer_coefs();
 
+            //println!("{:?}", &plane);
+
             let pts: Vec<_> = face_projvecs
                 .into_iter()
-                .map(|projvec| Point3D::from_projvec4(projvec))
+                .map(|projvec| Point3D { inner: projvec })
                 .collect();
 
             bsp.insert_polygon(&pts, plane);
+            //dbg!(bsp.size());
         }
 
         bsp
@@ -78,21 +85,28 @@ where
         let mut traversal = vec![(0, Vec::from(points))];
 
         while let Some((node_id, points)) = traversal.pop() {
+            if points.len() < 3 {
+                // TODO: impl this for polygons: more than 3 points might still be colinear
+                continue;
+            }
             match &self.nodes[node_id] {
                 Node::Internal(internal) => {
+                    if internal.splitter == plane {
+                        continue;
+                    }
+
                     let mut front_points = Vec::new();
                     let mut back_points = Vec::new();
-                    let mut n_contact_points = 0;
 
-                    let mut last_point = points.iter().last().unwrap().clone();
+                    let mut last_point = points.last().unwrap().clone();
                     let mut last_classify = last_point.classify_by(&internal.splitter);
+
                     for point in points {
                         let classify = point.classify_by(&internal.splitter);
 
                         if last_classify != F::zero() && classify != F::zero() && last_classify != classify {
                             // edge is split by plane
                             // => calculate split point and add it to front and back plane, in the correct position.
-
                             let new_point = Point3D {
                                 inner: last_point
                                     .inner
@@ -102,25 +116,24 @@ where
 
                             if classify > F::zero() {
                                 back_points.push(new_point.clone());
-
                                 front_points.push(new_point);
                                 front_points.push(point.clone());
                             } else {
                                 front_points.push(new_point.clone());
-
                                 back_points.push(new_point);
                                 back_points.push(point.clone());
                             }
                         } else {
-                            // edge is on one side of plane, or one one of the edge points is a contact point.
                             if classify > F::zero() {
+                                // front
                                 front_points.push(point.clone());
                             } else if classify < F::zero() {
+                                // both points in back
                                 back_points.push(point.clone());
                             } else {
+                                // contact point
                                 front_points.push(point.clone());
                                 back_points.push(point.clone());
-                                n_contact_points += 1;
                             }
                         }
 
@@ -128,18 +141,16 @@ where
                         last_classify = classify;
                     }
 
-                    // front_points.len() != n_contact_points to ignore same-plane cut
-                    if !front_points.is_empty() && front_points.len() != n_contact_points {
-                        traversal.push((internal.front, front_points));
-                    }
-
-                    if !back_points.is_empty() && back_points.len() != n_contact_points {
-                        traversal.push((internal.back, back_points));
-                    }
+                    traversal.push((internal.front, front_points));
+                    traversal.push((internal.back, back_points));
                 }
                 Node::Leaf(_) => {
                     let front_id = self.nodes.len();
                     let back_id = front_id + 1;
+                    //println!(
+                    //    " ----> inserted into {}; new front: {}, new back: {}",
+                    //    node_id, front_id, back_id
+                    //);
                     self.nodes.push(Node::Leaf(false)); // front leaf is outside by convention
                     self.nodes.push(Node::Leaf(true)); // back leaf is inside by convention
                     self.nodes[node_id] = Node::Internal(Internal {

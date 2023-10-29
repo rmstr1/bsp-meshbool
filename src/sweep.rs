@@ -101,7 +101,7 @@ pub fn sweep_profile<F>(
     start_direction: Vec3<f64>,
     end_direction: Vec3<f64>,
     sweep_loop: bool,
-) -> BspTree3D<F>
+) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
 where
     F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + std::fmt::Debug + Integer + From<i128>,
 {
@@ -132,8 +132,8 @@ where
             let line_f64 = motor.transform_kvec(line.clone());
             let integer_line =
                 KVec::<F, 2, 3, 0, 1>::new(line_f64.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
-            let res = integer_plane.antiwedge(integer_line);
-            res
+            let vert = integer_plane.antiwedge(integer_line);
+            vert
         }));
 
         if index != sweep_curve.len() - 1 || sweep_loop {
@@ -153,10 +153,14 @@ where
         faces.push(((verts.len() - profile_curve.len())..verts.len()).collect());
     }
 
-    BspTree3D::from_facelist(bb_size, &verts, &faces)
+    (BspTree3D::from_facelist(bb_size, &verts, &faces), verts, faces)
 }
 
-pub fn loop_sweep_profile<F>(bb_size: F, profile_curve: &[ProjVec3<f64>], sweep_curve: &[Vec3<f64>]) -> BspTree3D<F>
+pub fn loop_sweep_profile<F>(
+    bb_size: F,
+    profile_curve: &[ProjVec3<f64>],
+    sweep_curve: &[Vec3<f64>],
+) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
 where
     F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + std::fmt::Debug + Integer + From<i128>,
 {

@@ -154,9 +154,20 @@ where
 {
     #[inline]
     fn eq(&self, other: &Self) -> bool {
-        self.non_proj_coefs()
-            .zip(other.non_proj_coefs())
-            .all(|(self_coef, other_coef)| self_coef.clone() * other.w() == other_coef.clone() * self.w())
+        if self.w() == &F::zero() {
+            if other.w() != &F::zero() {
+                false
+            } else {
+                // TODO: muliply with other coefs to compare ratios; now this needs the normla vector to be exactly the same...
+                self.non_proj_coefs()
+                    .zip(other.non_proj_coefs())
+                    .all(|(self_coef, other_coef)| self_coef.clone() == other_coef.clone())
+            }
+        } else {
+            self.non_proj_coefs()
+                .zip(other.non_proj_coefs())
+                .all(|(self_coef, other_coef)| self_coef.clone() * other.w() == other_coef.clone() * self.w())
+        }
     }
 }
 
