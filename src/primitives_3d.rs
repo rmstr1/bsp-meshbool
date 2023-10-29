@@ -1,4 +1,4 @@
-use crate::primitives::{DualPoint, Intersect, Point};
+use crate::primitives::{Hyperplane, Intersect, Point};
 use gmath::{
     kvec::KVec,
     vec3::{vec3, Vec3},
@@ -62,7 +62,7 @@ where
     }
 }
 
-pub type Plane3D<F> = DualPoint<F, 3>;
+pub type Plane3D<F> = Hyperplane<F, 3>;
 
 impl<F> Plane3D<F>
 where

@@ -176,22 +176,22 @@ where
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
             for (plane_id, face_polygon) in shape.iter_face_shapes() {
-                let plane = shape.dual_point(plane_id).clone();
+                let plane = shape.hyperplane(plane_id).clone();
                 let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
                     plane.clone()
                 } else {
                     plane.clone().inverse()
                 };
 
-                if plane_id < self.bounding_shape().n_dual_points() {
+                if plane_id < self.bounding_shape().n_hyperplanes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary_polygons.push(BoundaryPolygon {
-                        dual_point: outwards_facing_plane,
+                        hyperplane: outwards_facing_plane,
                         points: BTreeSet::from_iter(face_polygon.points()),
                     });
                 } else {
                     let other_plane_ids: Vec<_> = face_polygon
-                        .dual_point_ids()
+                        .hyperplane_ids()
                         .filter(|id| **id != plane_id)
                         .copied()
                         .collect();
@@ -202,7 +202,7 @@ where
                         .iter_subtree_leafs(sibling_id)
                         .filter_map(|index| {
                             let shape = leaf_shapes_cache.get(&index)?;
-                            if shape.contains_dual_point_id(plane_id) {
+                            if shape.contains_hyperplane_id(plane_id) {
                                 Some((index, shape))
                             } else {
                                 None
@@ -213,7 +213,7 @@ where
                     // cut polygons against outer sibling shapes.
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_dual_point(&sibling_outer_leaf_shape, plane_id)
+                            face_polygon.intersect_shapes_on_hyperplane(&sibling_outer_leaf_shape, plane_id)
                         {
                             if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
                                 let mut points = BTreeSet::from_iter(cut_face.points());
@@ -224,7 +224,7 @@ where
                                     .into_iter()
                                     .filter(|test_plane_id| *test_plane_id != plane_id)
                                     .any(|test_plane_id| {
-                                        let test_plane = cut_face.dual_point(test_plane_id);
+                                        let test_plane = cut_face.hyperplane(test_plane_id);
                                         points.iter().all(|point| point.classify_by(test_plane) == F::zero())
                                     });
 
@@ -237,7 +237,7 @@ where
                                         .chain(sibling_inner_leaf_shapes.iter())
                                     {
                                         if let Some(cut_cut_face) =
-                                            cut_face.intersect_shapes_on_dual_point(&reprune_shape, plane_id)
+                                            cut_face.intersect_shapes_on_hyperplane(&reprune_shape, plane_id)
                                         {
                                             points.extend(cut_cut_face.points());
                                         }
@@ -252,14 +252,14 @@ where
                                         })
                                     {
                                         if let Some(cut_cut_face) =
-                                            cut_face.intersect_shapes_on_dual_point(&reprune_shape, other_plane_id)
+                                            cut_face.intersect_shapes_on_hyperplane(&reprune_shape, other_plane_id)
                                         {
                                             points.extend(cut_cut_face.points());
                                         }
                                     }
 
                                     boundary_polygons.push(BoundaryPolygon {
-                                        dual_point: outwards_facing_plane.clone(),
+                                        hyperplane: outwards_facing_plane.clone(),
                                         points,
                                     });
                                 }
@@ -285,17 +285,17 @@ where
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
             for (plane_id, face_polygon) in shape.iter_face_shapes() {
-                let plane = shape.dual_point(plane_id).clone();
+                let plane = shape.hyperplane(plane_id).clone();
                 let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
                     plane.clone()
                 } else {
                     plane.clone().inverse()
                 };
 
-                if plane_id < self.bounding_shape().n_dual_points() {
+                if plane_id < self.bounding_shape().n_hyperplanes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary_polygons.push(BoundaryPolygon {
-                        dual_point: outwards_facing_plane,
+                        hyperplane: outwards_facing_plane,
                         points: BTreeSet::from_iter(face_polygon.points()),
                     });
                 } else {
@@ -305,7 +305,7 @@ where
                         .iter_subtree_outer_leafs(sibling_id)
                         .filter_map(|index| {
                             let shape = leaf_shapes_cache.get(&index)?;
-                            if shape.contains_dual_point_id(plane_id) {
+                            if shape.contains_hyperplane_id(plane_id) {
                                 Some(shape)
                             } else {
                                 None
@@ -316,7 +316,7 @@ where
                     // cut polygons against outer sibling shapes.
                     for sibling_outer_leaf_shape in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_dual_point(sibling_outer_leaf_shape, plane_id)
+                            face_polygon.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, plane_id)
                         {
                             if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
                                 let points = BTreeSet::from_iter(cut_face.points());
@@ -327,14 +327,14 @@ where
                                     .into_iter()
                                     .filter(|test_plane_id| *test_plane_id != plane_id)
                                     .any(|test_plane_id| {
-                                        let test_plane = cut_face.dual_point(test_plane_id);
+                                        let test_plane = cut_face.hyperplane(test_plane_id);
                                         points.iter().all(|point| point.classify_by(test_plane) == F::zero())
                                     });
 
                                 // ignore degenerate (colinear) faces
                                 if !colinear {
                                     boundary_polygons.push(BoundaryPolygon {
-                                        dual_point: outwards_facing_plane.clone(),
+                                        hyperplane: outwards_facing_plane.clone(),
                                         points,
                                     });
                                 }

@@ -146,7 +146,7 @@ where
         let boundary_polygons = tree.boundary_polygons();
 
         for face in boundary_polygons {
-            polymesh.add_face(face.dual_point, face.points, &mut he_mapping, &f64_converter_fn);
+            polymesh.add_face(face.hyperplane, face.points, &mut he_mapping, &f64_converter_fn);
         }
 
         polymesh.halfedge_mesh.connect_boundaries(&he_mapping);

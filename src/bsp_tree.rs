@@ -1,6 +1,6 @@
 use crate::bsp_tree_node::{Internal, Node, NodeIndex};
-use crate::convex_shape::{ConvexShape, DualPointIndex, SplitResult, Splittable};
-use crate::primitives::{DualPoint, Point};
+use crate::convex_shape::{ConvexShape, HyperplaneIndex, SplitResult, Splittable};
+use crate::primitives::{Hyperplane, Point};
 use crate::tree_traversal::TreeDepthFirstIter;
 use gmath::combinatorics::binomial;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
@@ -17,7 +17,7 @@ where
     pub bounding_shape: ConvexShape<F, DIM>,
 }
 
-type SiblingMapping = HashMap<DualPointIndex, NodeIndex>;
+type SiblingMapping = HashMap<HyperplaneIndex, NodeIndex>;
 
 #[derive(Copy, Clone, Debug)]
 pub enum ParentUpdate {
@@ -33,7 +33,7 @@ where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
-    pub dual_point: DualPoint<F, DIM>,
+    pub hyperplane: Hyperplane<F, DIM>,
     pub points: BTreeSet<Point<F, DIM>>,
 }
 
@@ -144,7 +144,7 @@ where
                         vec![(internal.back, back, sibling_mapping.clone())]
                     }
                     SplitResult::Split(front, back) => {
-                        let plane_id = shape.last_cutting_dual_point_index();
+                        let plane_id = shape.last_cutting_hyperplane_index();
                         let mut front_sibling_mapping = sibling_mapping.clone();
                         front_sibling_mapping.insert(plane_id, internal.back);
 
@@ -362,7 +362,7 @@ where
     }
 
     /// computes the plane cut of self by cut_plane
-    pub fn cut(&mut self, cut_plane: DualPoint<F, DIM>) {
+    pub fn cut(&mut self, cut_plane: Hyperplane<F, DIM>) {
         let mut cut_tree = BspTree::<F, DIM>::with_bounding_shape(self.bounding_shape().clone());
         cut_tree.nodes = vec![
             Node::Internal(Internal {

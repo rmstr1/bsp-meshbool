@@ -1,4 +1,4 @@
-use crate::primitives::{DualPoint, Intersect, Point};
+use crate::primitives::{Hyperplane, Intersect, Point};
 use gmath::{
     vec2::{vec2, Vec2},
     vec3::ProjVec3,
@@ -38,7 +38,7 @@ where
     }
 }
 
-pub type Line2D<F> = DualPoint<F, 2>;
+pub type Line2D<F> = Hyperplane<F, 2>;
 
 impl<F> Line2D<F>
 where

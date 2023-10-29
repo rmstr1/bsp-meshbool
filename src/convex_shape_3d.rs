@@ -1,5 +1,5 @@
-use crate::convex_shape::{ConvexShape, DualPointIndex, PointEntry, SplitResult, Splittable};
-use crate::primitives::DualPoint;
+use crate::convex_shape::{ConvexShape, HyperplaneIndex, PointEntry, SplitResult, Splittable};
+use crate::primitives::Hyperplane;
 use crate::primitives::Intersect;
 use crate::primitives_3d::Plane3D;
 use crate::sorted_tuple::SortedTuple;
@@ -16,7 +16,7 @@ where
 {
     /// splits self by split_plane into SplitResult
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should never be exposed by the api
-    fn split(&self, split_plane: DualPoint<F, 3>, ignore_zero_volume_split: bool) -> SplitResult<F, 3> {
+    fn split(&self, split_plane: Hyperplane<F, 3>, ignore_zero_volume_split: bool) -> SplitResult<F, 3> {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split plane
@@ -55,16 +55,16 @@ where
         }
 
         // add a new plane to the shape
-        let mut dual_points = self.dual_points.clone();
-        dual_points.insert(self.insertion_index, split_plane.clone());
+        let mut hyperplanes = self.hyperplanes.clone();
+        hyperplanes.insert(self.insertion_index, split_plane.clone());
 
         // for contact_points we add all intersections,
-        // but it is possible that the three dual_points intersect in a line so we need to check one edge for linear dependence first
-        // TODO: use a different edge in front and back; from a plane that is part of the front/back shape (maybe needd to do this after pruning dual_points???)
+        // but it is possible that the three hyperplanes intersect in a line so we need to check one edge for linear dependence first
+        // TODO: use a different edge in front and back; from a plane that is part of the front/back shape (maybe needd to do this after pruning hyperplanes???)
         // TODO: rework this to produce less points?
         for (point, plane_ids) in contact_points {
             for (a, b) in [(0, 1), (1, 2), (2, 0)] {
-                if !Plane3D::linear_dependent([&split_plane, &dual_points[&plane_ids[a]], &dual_points[&plane_ids[b]]])
+                if !Plane3D::linear_dependent([&split_plane, &hyperplanes[&plane_ids[a]], &hyperplanes[&plane_ids[b]]])
                 {
                     if !front_points.is_empty() {
                         front_points.push((point.clone(), [plane_ids[a], plane_ids[b], self.insertion_index]));
@@ -84,18 +84,18 @@ where
             .into_iter()
             .map(|edge| edge.as_tuple())
         {
-            let point = Plane3D::intersect([&dual_points[&s1_id], &dual_points[&s2_id], &split_plane]);
+            let point = Plane3D::intersect([&hyperplanes[&s1_id], &hyperplanes[&s2_id], &split_plane]);
             front_points.push((point.clone(), [s1_id, s2_id, self.insertion_index]));
             back_points.push((point, [s1_id, s2_id, self.insertion_index]));
         }
 
         // construct new shapes; todo: reuse self more efficiently
-        let mut front = Self::new(self.insertion_index + 1, dual_points.clone(), front_points);
-        let mut back = Self::new(self.insertion_index + 1, dual_points, back_points);
+        let mut front = Self::new(self.insertion_index + 1, hyperplanes.clone(), front_points);
+        let mut back = Self::new(self.insertion_index + 1, hyperplanes, back_points);
 
-        // dual_points that dont show up as part of any intersection point can be pruned;
-        front.prune_dual_points();
-        back.prune_dual_points();
+        // hyperplanes that dont show up as part of any intersection point can be pruned;
+        front.prune_hyperplanes();
+        back.prune_hyperplanes();
 
         SplitResult::Split(front, back)
     }
@@ -117,14 +117,14 @@ where
         let back = Plane3D::<F>::from_n_and_r0(-y.clone(), -y.clone() * r.clone());
         let front = Plane3D::<F>::from_n_and_r0(y.clone(), y * r.clone());
 
-        let dual_points: HashMap<_, _> = vec![bottom, top, left, right, back, front]
+        let hyperplanes: HashMap<_, _> = vec![bottom, top, left, right, back, front]
             .into_iter()
             .enumerate()
             .collect();
 
-        let point_entry = |i1: DualPointIndex, i2: DualPointIndex, i3: DualPointIndex| -> PointEntry<F, 3> {
+        let point_entry = |i1: HyperplaneIndex, i2: HyperplaneIndex, i3: HyperplaneIndex| -> PointEntry<F, 3> {
             (
-                Plane3D::intersect([&dual_points[&i1], &dual_points[&i2], &dual_points[&i3]]),
+                Plane3D::intersect([&hyperplanes[&i1], &hyperplanes[&i2], &hyperplanes[&i3]]),
                 [i1, i2, i3],
             )
         };
@@ -140,8 +140,8 @@ where
         points.push(point_entry(1, 3, 5));
 
         ConvexShape3D {
-            insertion_index: dual_points.len(),
-            dual_points,
+            insertion_index: hyperplanes.len(),
+            hyperplanes,
             points,
         }
     }

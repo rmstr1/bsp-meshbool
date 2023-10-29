@@ -1,5 +1,5 @@
-use crate::convex_shape::{ConvexShape, DualPointIndex, PointEntry, SplitResult, Splittable};
-use crate::primitives::DualPoint;
+use crate::convex_shape::{ConvexShape, HyperplaneIndex, PointEntry, SplitResult, Splittable};
+use crate::primitives::Hyperplane;
 use crate::primitives::Intersect;
 use crate::primitives_2d::Line2D;
 use gmath::vec2::vec2;
@@ -13,7 +13,7 @@ impl<F> Splittable<F, 2> for ConvexShape2D<F>
 where
     F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
 {
-    fn split(&self, split_line: DualPoint<F, 2>, ignore_zero_area_split: bool) -> SplitResult<F, 2> {
+    fn split(&self, split_line: Hyperplane<F, 2>, ignore_zero_area_split: bool) -> SplitResult<F, 2> {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split line
@@ -50,16 +50,16 @@ where
         }
 
         // add a new line to the shape
-        let mut dual_points = self.dual_points.clone();
-        dual_points.insert(self.insertion_index, split_line.clone());
+        let mut hyperplanes = self.hyperplanes.clone();
+        hyperplanes.insert(self.insertion_index, split_line.clone());
 
         // for contact_points we add all intersections,
-        // but it is possible that the three dual_points intersect in a line so we need to check one edge for linear dependence first
-        // TODO: use a different edge in front and back; from a line that is part of the front/back shape (maybe needd to do this after pruning dual_points???)
+        // but it is possible that the three hyperplanes intersect in a line so we need to check one edge for linear dependence first
+        // TODO: use a different edge in front and back; from a line that is part of the front/back shape (maybe needd to do this after pruning hyperplanes???)
         // TODO: rework this to produce less points?
         for (point, line_ids) in contact_points {
             for line_id in line_ids {
-                if !DualPoint::<F, 2>::linear_dependent([&split_line, &dual_points[&line_id]]) {
+                if !Hyperplane::<F, 2>::linear_dependent([&split_line, &hyperplanes[&line_id]]) {
                     if !front_points.is_empty() {
                         front_points.push((point.clone(), [line_id, self.insertion_index]));
                     }
@@ -74,18 +74,18 @@ where
 
         // Add new intersection points to front and back shapes
         for s_id in front_edges.intersection(&back_edges) {
-            let point = DualPoint::<F, 2>::intersect([&dual_points[s_id], &split_line]);
+            let point = Hyperplane::<F, 2>::intersect([&hyperplanes[s_id], &split_line]);
             front_points.push((point.clone(), [*s_id, self.insertion_index]));
             back_points.push((point, [*s_id, self.insertion_index]));
         }
 
         // construct new shapes; todo: reuse self more efficiently
-        let mut front = ConvexShape2D::new(self.insertion_index + 1, dual_points.clone(), front_points);
-        let mut back = ConvexShape2D::new(self.insertion_index + 1, dual_points, back_points);
+        let mut front = ConvexShape2D::new(self.insertion_index + 1, hyperplanes.clone(), front_points);
+        let mut back = ConvexShape2D::new(self.insertion_index + 1, hyperplanes, back_points);
 
-        // dual_points that dont show up as part of any intersection point can be pruned;
-        front.prune_dual_points();
-        back.prune_dual_points();
+        // hyperplanes that dont show up as part of any intersection point can be pruned;
+        front.prune_hyperplanes();
+        back.prune_hyperplanes();
 
         SplitResult::Split(front, back)
     }
@@ -104,10 +104,10 @@ where
         let top = Line2D::<F>::from_n_and_r0(y.clone(), y);
         let right = Line2D::<F>::from_n_and_r0(x.clone(), x);
 
-        let dual_points: HashMap<_, _> = vec![bottom, top, left, right].into_iter().enumerate().collect();
+        let hyperplanes: HashMap<_, _> = vec![bottom, top, left, right].into_iter().enumerate().collect();
 
-        let point_entry = |i1: DualPointIndex, i2: DualPointIndex| -> PointEntry<F, 2> {
-            (Line2D::intersect([&dual_points[&i1], &dual_points[&i2]]), [i1, i2])
+        let point_entry = |i1: HyperplaneIndex, i2: HyperplaneIndex| -> PointEntry<F, 2> {
+            (Line2D::intersect([&hyperplanes[&i1], &hyperplanes[&i2]]), [i1, i2])
         };
 
         let mut points = Vec::new();
@@ -117,8 +117,8 @@ where
         points.push(point_entry(2, 0));
 
         ConvexShape2D {
-            insertion_index: dual_points.len(),
-            dual_points,
+            insertion_index: hyperplanes.len(),
+            hyperplanes,
             points,
         }
     }

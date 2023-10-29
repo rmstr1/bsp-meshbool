@@ -102,23 +102,23 @@ where
         self.inner /= divisor;
     }
 
-    /// classify self with respect to the dual point:
+    /// classify self with respect to the hyperplane:
     /// returns:
     /// 0 if self is contained in plane
     /// 1 if self is above the plane
     /// -1 if self is below the plane
-    pub fn classify_by(&self, dual_point: &DualPoint<F, DIM>) -> F
+    pub fn classify_by(&self, hyperplane: &Hyperplane<F, DIM>) -> F
     where
         [(); binomial(DIM + 0 + 1, DIM)]:,
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
-        let dual_point_left_complement = dual_point.inner.clone().left_complement();
+        let hyperplane_left_complement = hyperplane.inner.clone().left_complement();
 
         let numerator = self
             .inner
             .coefs
             .iter()
-            .zip(dual_point_left_complement.coefs.iter())
+            .zip(hyperplane_left_complement.coefs.iter())
             .map(|(p_coef, f_coef)| p_coef.clone() * f_coef)
             .reduce(|acc, val| acc + val)
             .unwrap();
@@ -126,7 +126,7 @@ where
         numerator.signum() * self.w().signum()
     }
 
-    pub fn flip_by(&mut self, other: &DualPoint<F, DIM>)
+    pub fn flip_by(&mut self, other: &Hyperplane<F, DIM>)
     where
         [(); binomial(DIM + 0 + 1, DIM)]:,
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
@@ -138,14 +138,14 @@ where
 }
 
 #[derive(Copy, Clone, Debug)]
-pub struct DualPoint<F, const DIM: usize>
+pub struct Hyperplane<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
     pub inner: KVec<F, DIM, DIM, 0, 1>,
 }
 
-impl<F, const DIM: usize> PartialEq for DualPoint<F, DIM>
+impl<F, const DIM: usize> PartialEq for Hyperplane<F, DIM>
 where
     F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
     [(); binomial(DIM + 0 + 1, DIM)]:,
@@ -171,7 +171,7 @@ where
     }
 }
 
-impl<F, const DIM: usize> Eq for DualPoint<F, DIM>
+impl<F, const DIM: usize> Eq for Hyperplane<F, DIM>
 where
     F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
     [(); binomial(DIM + 0 + 1, DIM)]:,
@@ -180,7 +180,7 @@ where
 {
 }
 
-impl<F, const DIM: usize> DualPoint<F, DIM>
+impl<F, const DIM: usize> Hyperplane<F, DIM>
 where
     F: Clone + Signed + NumRef + NumAssignRef,
     [(); binomial(DIM + 0 + 1, DIM)]:,

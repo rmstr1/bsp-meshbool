@@ -1,11 +1,11 @@
-use crate::primitives::{DualPoint, Point};
+use crate::primitives::{Hyperplane, Point};
 use gmath::combinatorics::binomial;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
-pub type DualPointIndex = usize;
-pub type PointEntry<F, const DIM: usize> = (Point<F, DIM>, [DualPointIndex; DIM]);
+pub type HyperplaneIndex = usize;
+pub type PointEntry<F, const DIM: usize> = (Point<F, DIM>, [HyperplaneIndex; DIM]);
 
 #[derive(Clone, Debug, Default)]
 pub struct ConvexShape<F, const DIM: usize>
@@ -13,9 +13,9 @@ where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
-    pub insertion_index: DualPointIndex,
-    pub dual_points: HashMap<DualPointIndex, DualPoint<F, DIM>>,
-    pub points: Vec<PointEntry<F, DIM>>, // point and intersection dual_point indices
+    pub insertion_index: HyperplaneIndex,
+    pub hyperplanes: HashMap<HyperplaneIndex, Hyperplane<F, DIM>>,
+    pub points: Vec<PointEntry<F, DIM>>, // point and intersection hyperplane indices
 }
 
 #[derive(Clone, Debug)]
@@ -49,7 +49,7 @@ where
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); binomial(DIM + 0 + 1, 1)]:,
 {
-    fn split(&self, split_dual_point: DualPoint<F, DIM>, ignore_zero_volume_split: bool) -> SplitResult<F, DIM>;
+    fn split(&self, split_hyperplane: Hyperplane<F, DIM>, ignore_zero_volume_split: bool) -> SplitResult<F, DIM>;
 }
 
 impl<F, const DIM: usize> ConvexShape<F, DIM>
@@ -62,19 +62,19 @@ where
     Self: Splittable<F, DIM>,
 {
     pub fn new(
-        insertion_index: DualPointIndex,
-        dual_points: HashMap<DualPointIndex, DualPoint<F, DIM>>,
+        insertion_index: HyperplaneIndex,
+        hyperplanes: HashMap<HyperplaneIndex, Hyperplane<F, DIM>>,
         points: Vec<PointEntry<F, DIM>>,
     ) -> Self {
         Self {
             insertion_index,
-            dual_points,
+            hyperplanes,
             points,
         }
     }
 
-    pub fn n_dual_points(&self) -> usize {
-        self.dual_points.len()
+    pub fn n_hyperplanes(&self) -> usize {
+        self.hyperplanes.len()
     }
 
     pub fn n_points(&self) -> usize {
@@ -89,60 +89,60 @@ where
         self.points.iter().map(|(point, _)| point.clone())
     }
 
-    pub fn dual_point(&self, index: DualPointIndex) -> &DualPoint<F, DIM> {
-        &self.dual_points[&index]
+    pub fn hyperplane(&self, index: HyperplaneIndex) -> &Hyperplane<F, DIM> {
+        &self.hyperplanes[&index]
     }
 
-    pub fn dual_points(&self) -> impl Iterator<Item = (&DualPointIndex, &DualPoint<F, DIM>)> + '_ {
-        self.dual_points.iter()
+    pub fn hyperplanes(&self) -> impl Iterator<Item = (&HyperplaneIndex, &Hyperplane<F, DIM>)> + '_ {
+        self.hyperplanes.iter()
     }
 
-    pub fn dual_point_ids(&self) -> impl Iterator<Item = &DualPointIndex> + '_ {
-        self.dual_points.keys()
+    pub fn hyperplane_ids(&self) -> impl Iterator<Item = &HyperplaneIndex> + '_ {
+        self.hyperplanes.keys()
     }
 
-    pub fn dual_point_values(&self) -> impl Iterator<Item = &DualPoint<F, DIM>> + '_ {
-        self.dual_points.values()
+    pub fn hyperplane_values(&self) -> impl Iterator<Item = &Hyperplane<F, DIM>> + '_ {
+        self.hyperplanes.values()
     }
 
-    pub fn contains_dual_point_id(&self, index: DualPointIndex) -> bool {
-        self.dual_points.contains_key(&index)
+    pub fn contains_hyperplane_id(&self, index: HyperplaneIndex) -> bool {
+        self.hyperplanes.contains_key(&index)
     }
 
-    pub fn last_cutting_dual_point_index(&self) -> DualPointIndex {
+    pub fn last_cutting_hyperplane_index(&self) -> HyperplaneIndex {
         self.insertion_index
     }
 
-    /// prune dual_points that are not part of any intersection point
-    pub fn prune_dual_points(&mut self) {
+    /// prune hyperplanes that are not part of any intersection point
+    pub fn prune_hyperplanes(&mut self) {
         let keep_indices: HashSet<_> = self
             .points
             .iter()
-            .flat_map(|(_, dual_point_ids)| dual_point_ids)
+            .flat_map(|(_, hyperplane_ids)| hyperplane_ids)
             .collect();
-        self.dual_points
-            .retain(|dual_point_id, _| keep_indices.contains(dual_point_id));
+        self.hyperplanes
+            .retain(|hyperplane_id, _| keep_indices.contains(hyperplane_id));
     }
 
-    pub fn iter_face_shapes(&self) -> impl Iterator<Item = (DualPointIndex, Self)> + '_ {
+    pub fn iter_face_shapes(&self) -> impl Iterator<Item = (HyperplaneIndex, Self)> + '_ {
         let mut faces = HashMap::new();
-        for (point, dual_point_ids) in self.point_entries().iter() {
-            for dual_point_id in dual_point_ids {
+        for (point, hyperplane_ids) in self.point_entries().iter() {
+            for hyperplane_id in hyperplane_ids {
                 faces
-                    .entry(*dual_point_id)
-                    .and_modify(|points: &mut Vec<_>| points.push((point.clone(), *dual_point_ids)))
-                    .or_insert(vec![(point.clone(), *dual_point_ids)]);
+                    .entry(*hyperplane_id)
+                    .and_modify(|points: &mut Vec<_>| points.push((point.clone(), *hyperplane_ids)))
+                    .or_insert(vec![(point.clone(), *hyperplane_ids)]);
             }
         }
-        faces.into_iter().map(|(dual_point_id, points)| {
-            let mut shape = ConvexShape::new(self.insertion_index, self.dual_points.clone(), points);
-            shape.prune_dual_points();
-            (dual_point_id, shape)
+        faces.into_iter().map(|(hyperplane_id, points)| {
+            let mut shape = ConvexShape::new(self.insertion_index, self.hyperplanes.clone(), points);
+            shape.prune_hyperplanes();
+            (hyperplane_id, shape)
         })
     }
 
-    pub fn get_face_shape_from_dual_point_index(&self, dual_point_index: DualPointIndex) -> Option<Self> {
-        if self.dual_points.get(&dual_point_index).is_none() {
+    pub fn get_face_shape_from_hyperplane_index(&self, hyperplane_index: HyperplaneIndex) -> Option<Self> {
+        if self.hyperplanes.get(&hyperplane_index).is_none() {
             return None;
         }
         let points: Vec<_> = self
@@ -151,57 +151,57 @@ where
             .filter(|(_, component_ids)| {
                 component_ids
                     .iter()
-                    .any(|component_id| *component_id == dual_point_index)
+                    .any(|component_id| *component_id == hyperplane_index)
             })
             .cloned()
             .collect();
-        let mut polygon = ConvexShape::new(self.insertion_index, self.dual_points.clone(), points);
-        polygon.prune_dual_points();
+        let mut polygon = ConvexShape::new(self.insertion_index, self.hyperplanes.clone(), points);
+        polygon.prune_hyperplanes();
         Some(polygon)
     }
 
-    /// intersection of face-polygons of self and other, where the faces are specified by dual_point ids
+    /// intersection of face-polygons of self and other, where the faces are specified by hyperplane ids
     /// TODO: refactor into polygon struct?
-    pub fn intersect_shapes_on_dual_point(&self, other: &Self, dual_point_id: DualPointIndex) -> Option<Self>
+    pub fn intersect_shapes_on_hyperplane(&self, other: &Self, hyperplane_id: HyperplaneIndex) -> Option<Self>
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
-        let mut self_polygon = self.get_face_shape_from_dual_point_index(dual_point_id)?;
-        let other_polygon = other.get_face_shape_from_dual_point_index(dual_point_id)?;
+        let mut self_polygon = self.get_face_shape_from_hyperplane_index(hyperplane_id)?;
+        let other_polygon = other.get_face_shape_from_hyperplane_index(hyperplane_id)?;
 
-        // generate outwards facing dual_points for self_polygon:
-        let other_outwards_facing_dual_points = other_polygon
-            .dual_points
+        // generate outwards facing hyperplanes for self_polygon:
+        let other_outwards_facing_hyperplanes = other_polygon
+            .hyperplanes
             .iter()
-            .filter(|(test_dual_point_id, _dual_point)| **test_dual_point_id != dual_point_id)
-            .map(|(_test_dual_point_id, dual_point)| {
-                if other_polygon.is_canonically_oriented(dual_point) {
-                    dual_point.clone()
+            .filter(|(test_hyperplane_id, _hyperplane)| **test_hyperplane_id != hyperplane_id)
+            .map(|(_test_hyperplane_id, hyperplane)| {
+                if other_polygon.is_canonically_oriented(hyperplane) {
+                    hyperplane.clone()
                 } else {
-                    // other points of this convex shape are in front of the dual_point,
-                    // therefore invert the dual_point so its normal is pointing out of the shape
-                    dual_point.clone().inverse()
+                    // other points of this convex shape are in front of the hyperplane,
+                    // therefore invert the hyperplane so its normal is pointing out of the shape
+                    hyperplane.clone().inverse()
                 }
             });
 
-        for dual_point in other_outwards_facing_dual_points {
-            self_polygon = self_polygon.split(dual_point, false).back()?
+        for hyperplane in other_outwards_facing_hyperplanes {
+            self_polygon = self_polygon.split(hyperplane, false).back()?
         }
 
         Some(self_polygon)
     }
 
-    /// Checks if the dual_point normal is facing out by checking if the first point that is not on the dual_point is in front or in the back;
+    /// Checks if the hyperplane normal is facing out by checking if the first point that is not on the hyperplane is in front or in the back;
     /// defautls to true
-    /// Only gives the correct answer for for concave shapes with non-zero volume, and if the dual_point does not pass through the shape.
-    pub fn is_canonically_oriented(&self, dual_point: &DualPoint<F, DIM>) -> bool
+    /// Only gives the correct answer for for concave shapes with non-zero volume, and if the hyperplane does not pass through the shape.
+    pub fn is_canonically_oriented(&self, hyperplane: &Hyperplane<F, DIM>) -> bool
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
         self.points
             .iter()
             .find_map(|(point, _)| {
-                let classify = point.classify_by(dual_point);
+                let classify = point.classify_by(hyperplane);
                 if classify < F::zero() {
                     Some(true)
                 } else if classify > F::zero() {

@@ -1,4 +1,4 @@
-use crate::primitives::DualPoint;
+use crate::primitives::Hyperplane;
 use gmath::combinatorics::binomial;
 use num_traits::Signed;
 use std::fmt::Debug;
@@ -19,7 +19,7 @@ pub(crate) struct Internal<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
-    pub(crate) splitter: DualPoint<F, DIM>,
+    pub(crate) splitter: Hyperplane<F, DIM>,
     pub(crate) front: NodeIndex,
     pub(crate) back: NodeIndex,
 }
