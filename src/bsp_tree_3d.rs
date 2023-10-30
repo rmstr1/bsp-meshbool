@@ -211,7 +211,7 @@ where
                     // cut polygons against outer sibling shapes.
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_hyperplane(&sibling_outer_leaf_shape, plane_id)
+                            face_polygon.intersect_shapes_on_hyperplane(&sibling_outer_leaf_shape, plane_id, true)
                         {
                             if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
                                 let mut points = BTreeSet::from_iter(cut_face.points());
@@ -235,7 +235,7 @@ where
                                         .chain(sibling_inner_leaf_shapes.iter())
                                     {
                                         if let Some(cut_cut_face) =
-                                            cut_face.intersect_shapes_on_hyperplane(&reprune_shape, plane_id)
+                                            cut_face.intersect_shapes_on_hyperplane(&reprune_shape, plane_id, false)
                                         {
                                             points.extend(cut_cut_face.points());
                                         }
@@ -249,9 +249,11 @@ where
                                             })
                                         })
                                     {
-                                        if let Some(cut_cut_face) =
-                                            cut_face.intersect_shapes_on_hyperplane(&reprune_shape, other_plane_id)
-                                        {
+                                        if let Some(cut_cut_face) = cut_face.intersect_shapes_on_hyperplane(
+                                            &reprune_shape,
+                                            other_plane_id,
+                                            false,
+                                        ) {
                                             points.extend(cut_cut_face.points());
                                         }
                                     }
@@ -318,7 +320,7 @@ where
                     // cut polygons against outer sibling shapes.
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, plane_id)
+                            face_polygon.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, plane_id, true)
                         {
                             if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
                                 let points = BTreeSet::from_iter(cut_face.points());

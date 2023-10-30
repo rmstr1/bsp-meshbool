@@ -62,7 +62,7 @@ fn main() {
             projvec3(10.0, -10.0, 1.0),
             //projvec3(15.0, -3.0, 1.0), //
             projvec3(10.0, 10.0, 1.0),
-            projvec3(0.0, 20.0, 1.0), // still problematic due to inner faces..
+            projvec3(0.0, 20.0, 1.0), //
             projvec3(-10.0, 10.0, 1.0),
             //projvec3(-5.0, 0.0, 1.0), //
             //projvec3(-15.0, 3.0, 1.0), //
@@ -73,7 +73,7 @@ fn main() {
             vec3(20.0, 0.0, -10.0),
             vec3(20.0, 0.0, 30.0),
             vec3(-20.0, 0.0, 30.0),
-            vec3(-20.0, 0.0, -10.0),
+            vec3(-30.0, 0.0, -10.0), // TODO: performance when this is moved slightly from square...
         ];
 
         let (sweep_bsp, verts, faces) = sweep::loop_sweep_profile(BigInt::from(1000), &profile_loop, &sweep_loop);
