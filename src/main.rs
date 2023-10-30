@@ -76,7 +76,7 @@ fn main() {
             vec3(-20.0, 0.0, -10.0),
         ];
 
-        let (sweep_bsp, verts, faces) = sweep::loop_sweep_profile(BigInt::from(100000), &profile_loop, &sweep_loop);
+        let (sweep_bsp, verts, faces) = sweep::loop_sweep_profile(BigInt::from(1000), &profile_loop, &sweep_loop);
 
         // test rm
         let test_verts: Vec<_> = verts
@@ -90,7 +90,7 @@ fn main() {
             })
             .collect();
 
-        crate::util::save_facelist_to_obj_y_up("meshes", "test_faces_from_sweep", &test_verts, &faces);
+        let _ = crate::util::save_facelist_to_obj_y_up("meshes", "test_faces_from_sweep", &test_verts, &faces);
         println!("test_faces_from_sweep saved!");
         //----
 
@@ -104,8 +104,9 @@ fn main() {
         println!("sweep_mesh saved!");
     }
 
+    /*
     // test boxes..
-    /*{
+    {
         println!("===================== generate test mesh ===================== ");
         let mut bsp = brushes::aa_box(50, 50, 50);
         let mut brush_1 = brushes::aa_box(40, 40, 40);
@@ -123,9 +124,8 @@ fn main() {
         });
         a_mesh.simplify();
         let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
-    }*/
+    }
 
-    /*
     {
         println!("===================== generate portal_mesh... ===================== ");
         let mut bsp = brushes::aa_box(100, 100, 100);
@@ -161,43 +161,8 @@ fn main() {
         println!("portal_mesh saved!~~~");
     }
 
-    // test rebuild..
-    {
-        println!("===================== rebuild test mesh ===================== ");
-        //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
-        let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/portal_mesh.obj");
-        //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/vault_mesh.obj"); // TODO: crashes for vault_mesh
-        let unit_length = unit_length;
-        let projvecs: Vec<_> = verts3
-            .into_iter()
-            .map(|vert| {
-                let [x, y, z] = (vert * unit_length).coefs;
-                vec3::<BigInt>(
-                    BigInt::from(x.round() as i128),
-                    BigInt::from(y.round() as i128),
-                    BigInt::from(z.round() as i128),
-                )
-                .with_w(BigInt::one())
-            })
-            .collect();
-
-        // TODO: randomize order
-        faces.shuffle(&mut rng);
-
-        let bsp = BspTree3D::from_facelist(BigInt::from(1000_i128), &projvecs, &faces);
-
-        let mut rebuilt_mesh = PolyMesh::from_bsp_tree(&bsp, |ratio| ratio.to_f64().unwrap());
-        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh_unsimplified", 1.0 / unit_length, |ratio| {
-            ratio.to_f64().unwrap()
-        });
-        rebuilt_mesh.simplify();
-        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length, |ratio| {
-            ratio.to_f64().unwrap()
-        });
-    }*/
-
     // test vault..
-    /*{
+    {
         println!("===================== generate vault_mesh... ===================== ");
         let mut bsp = brushes::aa_box(100, 100, 100);
 
@@ -244,5 +209,40 @@ fn main() {
         vault_mesh.simplify();
         let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
         println!("vault_mesh saved!~~~");
-    }*/
+    }
+
+    // test rebuild..
+    {
+        println!("===================== rebuild test mesh ===================== ");
+        //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
+        let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/portal_mesh.obj");
+        //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/vault_mesh.obj"); // TODO: crashes for vault_mesh
+        let unit_length = unit_length;
+        let projvecs: Vec<_> = verts3
+            .into_iter()
+            .map(|vert| {
+                let [x, y, z] = (vert * unit_length).coefs;
+                vec3::<BigInt>(
+                    BigInt::from(x.round() as i128),
+                    BigInt::from(y.round() as i128),
+                    BigInt::from(z.round() as i128),
+                )
+                .with_w(BigInt::one())
+            })
+            .collect();
+
+        // TODO: randomize order
+        faces.shuffle(&mut rng);
+
+        let bsp = BspTree3D::from_facelist(BigInt::from(1000_i128), &projvecs, &faces);
+
+        let mut rebuilt_mesh = PolyMesh::from_bsp_tree(&bsp, |ratio| ratio.to_f64().unwrap());
+        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh_unsimplified", 1.0 / unit_length, |ratio| {
+            ratio.to_f64().unwrap()
+        });
+        rebuilt_mesh.simplify();
+        let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length, |ratio| {
+            ratio.to_f64().unwrap()
+        });
+    } */
 }

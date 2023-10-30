@@ -156,7 +156,7 @@ where
         let mut boundary = Vec::<BoundaryPolygon<F, 2>>::new();
 
         // collect all  polygons
-        for (_node_id, shape, sibling_mapping) in self
+        for (node_id, shape, sibling_mapping) in self
             .iter_shapes_with_sibling_mapping()
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
@@ -171,6 +171,8 @@ where
                 if line_id < self.bounding_shape().n_hyperplanes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary.push(BoundaryPolygon {
+                        node_id,
+                        sibling_node_id: None,
                         hyperplane: canonically_oriented_line,
                         points: BTreeSet::from_iter(face_shape.points()),
                     });
@@ -182,7 +184,7 @@ where
                         .filter_map(|index| {
                             let shape = leaf_shapes_cache.get(&index)?;
                             if shape.contains_hyperplane_id(line_id) {
-                                Some(shape)
+                                Some((index, shape))
                             } else {
                                 None
                             }
@@ -190,7 +192,7 @@ where
                         .collect();
 
                     // cut boundary line segments against outer sibling shapes.
-                    for sibling_outer_leaf_shape in sibling_outer_leaf_shapes.iter() {
+                    for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face_shape) =
                             face_shape.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, line_id)
                         {
@@ -210,6 +212,8 @@ where
                                 // ignore degenerate (colinear) faces
                                 if !colinear {
                                     boundary.push(BoundaryPolygon {
+                                        node_id,
+                                        sibling_node_id: Some(*sibling_outer_leaf_id),
                                         hyperplane: canonically_oriented_line.clone(),
                                         points,
                                     });

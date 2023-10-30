@@ -34,7 +34,6 @@ where
         F: Integer,
     {
         let mut bsp = Self::new(bb_size);
-        //dbg!(bsp.size());
 
         // TODO: plane orientation is wrong if some verts have negative w... why?
         // For now we can just make it positive
@@ -42,7 +41,6 @@ where
 
         for face in faces.into_iter() {
             assert!(face.len() > 2);
-            //println!("{:?}", &face);
 
             let face_projvecs: Vec<_> = face
                 .into_iter()
@@ -64,15 +62,12 @@ where
 
             plane.simplify_integer_coefs();
 
-            //println!("{:?}", &plane);
-
             let pts: Vec<_> = face_projvecs
                 .into_iter()
                 .map(|projvec| Point3D { inner: projvec })
                 .collect();
 
             bsp.insert_polygon(&pts, plane);
-            //dbg!(bsp.size());
         }
 
         bsp
@@ -92,6 +87,7 @@ where
             match &self.nodes[node_id] {
                 Node::Internal(internal) => {
                     if internal.splitter == plane {
+                        //println!("xxx same plane skipped! in node {}", node_id);
                         continue;
                     }
 
@@ -171,7 +167,7 @@ where
         let mut boundary_polygons = Vec::<BoundaryPolygon<F, 3>>::new();
 
         // collect all  polygons
-        for (_node_id, shape, sibling_mapping) in self
+        for (node_id, shape, sibling_mapping) in self
             .iter_shapes_with_sibling_mapping()
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
@@ -186,6 +182,8 @@ where
                 if plane_id < self.bounding_shape().n_hyperplanes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary_polygons.push(BoundaryPolygon {
+                        node_id,
+                        sibling_node_id: None,
                         hyperplane: outwards_facing_plane,
                         points: BTreeSet::from_iter(face_polygon.points()),
                     });
@@ -259,6 +257,8 @@ where
                                     }
 
                                     boundary_polygons.push(BoundaryPolygon {
+                                        node_id,
+                                        sibling_node_id: Some(*sibling_outer_leaf_id),
                                         hyperplane: outwards_facing_plane.clone(),
                                         points,
                                     });
@@ -280,7 +280,7 @@ where
         let mut boundary_polygons = Vec::<BoundaryPolygon<F, 3>>::new();
 
         // collect all  polygons
-        for (_node_id, shape, sibling_mapping) in self
+        for (node_id, shape, sibling_mapping) in self
             .iter_shapes_with_sibling_mapping()
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
@@ -295,6 +295,8 @@ where
                 if plane_id < self.bounding_shape().n_hyperplanes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary_polygons.push(BoundaryPolygon {
+                        node_id,
+                        sibling_node_id: None,
                         hyperplane: outwards_facing_plane,
                         points: BTreeSet::from_iter(face_polygon.points()),
                     });
@@ -306,7 +308,7 @@ where
                         .filter_map(|index| {
                             let shape = leaf_shapes_cache.get(&index)?;
                             if shape.contains_hyperplane_id(plane_id) {
-                                Some(shape)
+                                Some((index, shape))
                             } else {
                                 None
                             }
@@ -314,7 +316,7 @@ where
                         .collect();
 
                     // cut polygons against outer sibling shapes.
-                    for sibling_outer_leaf_shape in sibling_outer_leaf_shapes.iter() {
+                    for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
                             face_polygon.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, plane_id)
                         {
@@ -334,6 +336,8 @@ where
                                 // ignore degenerate (colinear) faces
                                 if !colinear {
                                     boundary_polygons.push(BoundaryPolygon {
+                                        node_id,
+                                        sibling_node_id: Some(*sibling_outer_leaf_id),
                                         hyperplane: outwards_facing_plane.clone(),
                                         points,
                                     });

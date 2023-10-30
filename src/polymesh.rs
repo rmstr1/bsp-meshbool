@@ -10,7 +10,6 @@ use std::io::Result;
 pub struct PolyMesh<F> {
     halfedge_mesh: HalfedgeMesh<Point3D<F>, Plane3D<F>>,
     vertex_reverse_mapping: BTreeMap<Point3D<F>, usize>,
-    test_cantaddafaces: Vec<Vec<usize>>,
 }
 
 impl<F> PolyMesh<F>
@@ -21,7 +20,6 @@ where
         Self {
             halfedge_mesh: HalfedgeMesh::new(),
             vertex_reverse_mapping: BTreeMap::new(),
-            test_cantaddafaces: Vec::new(),
         }
     }
 
@@ -104,10 +102,10 @@ where
         {
             //...
         } else {
-            println!("failed to add face.");
-            self.test_cantaddafaces.push(vert_ids);
+            println!("failed to add face. with verts {:?}", &vert_ids);
         }
 
+        // TODO: use tris again?
         // make verts to tris
         /*let fan_center_id = vert_ids.pop().unwrap();
         let tris: Vec<_> = vert_ids
@@ -129,12 +127,6 @@ where
                 //...
             } else {
                 println!("failed to add face.");
-                //let mut tri_rev = tri.to_vec();
-                //tri_rev.reverse();
-                //println!("tried to add reverse face, result:");
-                //let res = self
-                //    .halfedge_mesh
-                //    .add_face_unconnected(face.clone(), &tri_rev, he_mapping);
             }
         }*/
     }
@@ -150,24 +142,6 @@ where
         }
 
         polymesh.halfedge_mesh.connect_boundaries(&he_mapping);
-
-        // test studd TODO: rm,
-        let test_verts: Vec<_> = polymesh
-            .halfedge_mesh
-            .verts
-            .iter()
-            .map(|(_id, vert)| {
-                Vec3::<f64>::new([
-                    f64_converter_fn(vert.data.x()),
-                    f64_converter_fn(vert.data.y()),
-                    f64_converter_fn(vert.data.z()),
-                ]) / f64_converter_fn(vert.data.w())
-                    / 100.0
-            })
-            .collect();
-
-        crate::util::save_facelist_to_obj_y_up("meshes", "test_unadded", &test_verts, &polymesh.test_cantaddafaces);
-        // ----
 
         polymesh
     }

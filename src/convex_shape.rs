@@ -166,10 +166,19 @@ where
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
-        let mut self_polygon = self.get_face_shape_from_hyperplane_index(hyperplane_id)?;
+        let mut polygon = self.get_face_shape_from_hyperplane_index(hyperplane_id)?;
         let other_polygon = other.get_face_shape_from_hyperplane_index(hyperplane_id)?;
 
-        // generate outwards facing hyperplanes for self_polygon:
+        // dont intersect with corners or borders; they dont get the correct is_canonically_oriented value...
+        // TODO: what about corners from siblings for t-joint removal??
+        // TODO: can same points be not-in-order, so dedup does not work?
+        let mut other_points: Vec<_> = other_polygon.points().collect();
+        other_points.dedup();
+        if other_points.len() < 2 {
+            return None;
+        }
+
+        // generate outwards facing hyperplanes for polygon:
         let other_outwards_facing_hyperplanes = other_polygon
             .hyperplanes
             .iter()
@@ -185,10 +194,10 @@ where
             });
 
         for hyperplane in other_outwards_facing_hyperplanes {
-            self_polygon = self_polygon.split(hyperplane, false).back()?
+            polygon = polygon.split(hyperplane, false).back()?
         }
 
-        Some(self_polygon)
+        Some(polygon)
     }
 
     /// Checks if the hyperplane normal is facing out by checking if the first point that is not on the hyperplane is in front or in the back;
