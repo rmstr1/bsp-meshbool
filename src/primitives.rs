@@ -215,7 +215,7 @@ where
 
     pub fn inverse(&self) -> Self {
         Self {
-            inner: -self.inner.clone(),
+            inner: self.inner.reverse(),
         }
     }
 

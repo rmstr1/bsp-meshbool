@@ -1,4 +1,4 @@
-use crate::bsp_tree::{BoundaryPolygon, BspTree};
+use crate::bsp_tree::{BoundaryPolytope, BspTree};
 use crate::bsp_tree_node::{Internal, Node};
 use crate::convex_shape_2d::ConvexShape2D;
 use crate::primitives_2d::{Line2D, Point2D};
@@ -37,10 +37,10 @@ where
         assert!(verts.len() > 2);
         let mut bsp = Self::new(bb_size);
 
-        let mut verts_vec = verts.to_vec();
-        verts_vec.push(verts_vec[0].clone());
+        let mut positive_w_verts: Vec<_> = verts.iter().map(|v| v.clone() * v.w().signum()).collect();
+        positive_w_verts.push(positive_w_verts[0].clone());
 
-        for window in verts_vec.windows(2) {
+        for window in positive_w_verts.windows(2) {
             let a = window[0].clone();
             let b = window[1].clone();
 
@@ -151,9 +151,9 @@ where
 
     /// extract the boundary polygons without cutting polygons against other sibling nodes, so that the resulting polygon mesh may have t-connections
     /// used for bsp simplifiyation by reconstruction.
-    pub fn boundary_line_segments(&self) -> Vec<BoundaryPolygon<F, 2>> {
+    pub fn boundary_line_segments(&self) -> Vec<BoundaryPolytope<F, 2>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
-        let mut boundary = Vec::<BoundaryPolygon<F, 2>>::new();
+        let mut boundary = Vec::<BoundaryPolytope<F, 2>>::new();
 
         // collect all  polygons
         for (node_id, shape, sibling_mapping) in self
@@ -179,7 +179,7 @@ where
 
                 if line_id < self.bounding_shape().n_hyperplanes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                    boundary.push(BoundaryPolygon {
+                    boundary.push(BoundaryPolytope {
                         node_id,
                         sibling_node_id: None,
                         hyperplane: canonically_oriented_line,
@@ -220,7 +220,7 @@ where
 
                                 // ignore degenerate (colinear) faces
                                 if !colinear {
-                                    boundary.push(BoundaryPolygon {
+                                    boundary.push(BoundaryPolytope {
                                         node_id,
                                         sibling_node_id: Some(*sibling_outer_leaf_id),
                                         hyperplane: canonically_oriented_line.clone(),

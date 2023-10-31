@@ -1,4 +1,4 @@
-use crate::bsp_tree::{BoundaryPolygon, BspTree};
+use crate::bsp_tree::{BoundaryPolytope, BspTree};
 use crate::bsp_tree_node::{Internal, Node};
 use crate::convex_shape_3d::ConvexShape3D;
 use crate::primitives_3d::{Plane3D, Point3D};
@@ -162,9 +162,9 @@ where
     // ===== boundary extraction =====
 
     /// extract the boundary; cut polygons in a way that they form a manifoly mesh (no T-shaped connections that would introduce holes in halfedge mesh);
-    pub fn boundary_polygons(&self) -> Vec<BoundaryPolygon<F, 3>> {
+    pub fn boundary_polygons(&self) -> Vec<BoundaryPolytope<F, 3>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
-        let mut boundary_polygons = Vec::<BoundaryPolygon<F, 3>>::new();
+        let mut boundary_polygons = Vec::<BoundaryPolytope<F, 3>>::new();
 
         // collect all  polygons
         for (node_id, shape, sibling_mapping) in self
@@ -189,7 +189,7 @@ where
 
                 if plane_id < self.bounding_shape().n_hyperplanes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                    boundary_polygons.push(BoundaryPolygon {
+                    boundary_polygons.push(BoundaryPolytope {
                         node_id,
                         sibling_node_id: None,
                         hyperplane: outwards_facing_plane,
@@ -266,7 +266,7 @@ where
                                         }
                                     }
 
-                                    boundary_polygons.push(BoundaryPolygon {
+                                    boundary_polygons.push(BoundaryPolytope {
                                         node_id,
                                         sibling_node_id: Some(*sibling_outer_leaf_id),
                                         hyperplane: outwards_facing_plane.clone(),
@@ -285,9 +285,9 @@ where
 
     /// extract the boundary polygons without cutting polygons against other sibling nodes, so that the resulting polygon mesh may have t-connections
     /// used for bsp simplifiyation by reconstruction.
-    pub fn boundary_polygons_non_manifold(&self) -> Vec<BoundaryPolygon<F, 3>> {
+    pub fn boundary_polygons_non_manifold(&self) -> Vec<BoundaryPolytope<F, 3>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
-        let mut boundary_polygons = Vec::<BoundaryPolygon<F, 3>>::new();
+        let mut boundary_polygons = Vec::<BoundaryPolytope<F, 3>>::new();
 
         // collect all  polygons
         for (node_id, shape, sibling_mapping) in self
@@ -312,7 +312,7 @@ where
 
                 if plane_id < self.bounding_shape().n_hyperplanes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                    boundary_polygons.push(BoundaryPolygon {
+                    boundary_polygons.push(BoundaryPolytope {
                         node_id,
                         sibling_node_id: None,
                         hyperplane: outwards_facing_plane,
@@ -353,7 +353,7 @@ where
 
                                 // ignore degenerate (colinear) faces
                                 if !colinear {
-                                    boundary_polygons.push(BoundaryPolygon {
+                                    boundary_polygons.push(BoundaryPolytope {
                                         node_id,
                                         sibling_node_id: Some(*sibling_outer_leaf_id),
                                         hyperplane: outwards_facing_plane.clone(),

@@ -48,10 +48,12 @@ fn main() {
         let mut bsp_circ = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7);
         bsp_circ.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
         dbg!(bsp_circ.boundary_line_segments().len());
+        dbg!(curves::simply_connected_curve_from_bsp_tree_2d(&bsp_circ).len());
 
         let mut bsp = BspTree2D::<i128>::new(100);
         bsp.cut(Line2D::from_n_and_r0(vec2(1, 1), vec2(5, 5)));
         dbg!(bsp.boundary_line_segments().len());
+        dbg!(curves::simply_connected_curve_from_bsp_tree_2d(&bsp).len());
     }
 
     // test profile..

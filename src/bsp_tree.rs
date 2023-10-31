@@ -28,7 +28,7 @@ pub enum ParentUpdate {
 }
 
 #[derive(Clone, Debug)]
-pub struct BoundaryPolygon<F, const DIM: usize>
+pub struct BoundaryPolytope<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
