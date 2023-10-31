@@ -79,7 +79,6 @@ pub fn curve_points_to_motors_and_planes(
                 let normal = base_direction.cross(*center - origin);
                 let r = Motor4::from_angle_and_axis(std::f64::consts::TAU / 2.0, normal);
                 t.antigprod(&r) // first rotate, then translate
-                                //t
             } else {
                 let r = Motor4::from_angle_and_axis(
                     base_direction.dot(current_direction).acos(),
@@ -88,7 +87,7 @@ pub fn curve_points_to_motors_and_planes(
                 t.antigprod(&r) // first rotate, then translate
             };
 
-            let average_direction = (prev_direction + current_direction) / 2.0;
+            let average_direction = (prev_direction + current_direction).normalize();
             (motor, Plane3D::from_n_and_r0(average_direction, *center))
         })
         .collect()
@@ -126,12 +125,13 @@ where
         .into_iter()
         .enumerate()
     {
+        // TODO: better handling of integers..
         let integer_plane =
-            KVec::<F, 3, 3, 0, 1>::new(plane.inner.coefs.map(|coef| F::from((coef * 4.0).round() as i128)));
+            KVec::<F, 3, 3, 0, 1>::new(plane.inner.coefs.map(|coef| F::from((coef * 8.0).round() as i128)));
         verts.extend(profile_lines_3d.iter().map(|line| {
             let line_f64 = motor.transform_kvec(line.clone());
             let integer_line =
-                KVec::<F, 2, 3, 0, 1>::new(line_f64.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
+                KVec::<F, 2, 3, 0, 1>::new(line_f64.coefs.map(|coef| F::from((coef * 8.0).round() as i128)));
             let vert = integer_plane.antiwedge(integer_line);
             vert
         }));

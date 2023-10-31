@@ -65,19 +65,20 @@ fn main() {
             projvec3(0.0, 20.0, 1.0), //
             projvec3(-10.0, 10.0, 1.0),
             //projvec3(-5.0, 0.0, 1.0), //
-            //projvec3(-15.0, 3.0, 1.0), //
+            projvec3(-15.0, 3.0, 1.0), //
             projvec3(-10.0, -10.0, 1.0),
         ];
 
         let sweep_loop = vec![
             vec3(20.0, 0.0, -10.0),
             vec3(20.0, 0.0, 30.0),
+            vec3(3.0, 0.0, 60.0),
             vec3(-20.0, 0.0, 30.0),
-            vec3(-50.0, 0.0, 10.0),
-            vec3(-30.0, 0.0, -10.0), // TODO: performance when this is moved slightly from square...
+            vec3(-90.0, 0.0, 10.0),
+            vec3(-30.0, 0.0, -10.0), // TODO: broken path when this is moved around
         ];
 
-        let (sweep_bsp, verts, faces) = sweep::loop_sweep_profile(BigInt::from(1000), &profile_loop, &sweep_loop);
+        let (sweep_bsp, verts, faces) = sweep::loop_sweep_profile(BigInt::from(10000), &profile_loop, &sweep_loop);
 
         // test rm
         let test_verts: Vec<_> = verts
@@ -105,6 +106,7 @@ fn main() {
         println!("sweep_mesh saved!");
     }
 
+    /*
     // test boxes..
     {
         println!("===================== generate test mesh ===================== ");
@@ -244,5 +246,5 @@ fn main() {
         let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length, |ratio| {
             ratio.to_f64().unwrap()
         });
-    }
+    }*/
 }
