@@ -162,10 +162,19 @@ where
         {
             for (line_id, face_shape) in shape.iter_face_shapes() {
                 let line = shape.hyperplane(line_id).clone();
-                let canonically_oriented_line = if shape.is_canonically_oriented(&line) {
-                    line.clone()
-                } else {
-                    line.clone().inverse()
+
+                let canonically_oriented_line = match shape.plane_is_canonically_oriented(&line) {
+                    Some(canonical) => {
+                        if canonical {
+                            line.clone()
+                        } else {
+                            line.clone().inverse()
+                        }
+                    }
+                    None => {
+                        println!("zero-area shape");
+                        line.clone()
+                    }
                 };
 
                 if line_id < self.bounding_shape().n_hyperplanes() {

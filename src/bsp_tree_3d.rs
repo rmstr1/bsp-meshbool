@@ -173,10 +173,18 @@ where
         {
             for (plane_id, face_polygon) in shape.iter_face_shapes() {
                 let plane = shape.hyperplane(plane_id).clone();
-                let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
-                    plane.clone()
-                } else {
-                    plane.clone().inverse()
+                let outwards_facing_plane = match shape.plane_is_canonically_oriented(&plane) {
+                    Some(canonical) => {
+                        if canonical {
+                            plane.clone()
+                        } else {
+                            plane.clone().inverse()
+                        }
+                    }
+                    None => {
+                        println!("zero-volume shape");
+                        plane.clone()
+                    }
                 };
 
                 if plane_id < self.bounding_shape().n_hyperplanes() {
@@ -288,10 +296,18 @@ where
         {
             for (plane_id, face_polygon) in shape.iter_face_shapes() {
                 let plane = shape.hyperplane(plane_id).clone();
-                let outwards_facing_plane = if shape.is_canonically_oriented(&plane) {
-                    plane.clone()
-                } else {
-                    plane.clone().inverse()
+                let outwards_facing_plane = match shape.plane_is_canonically_oriented(&plane) {
+                    Some(canonical) => {
+                        if canonical {
+                            plane.clone()
+                        } else {
+                            plane.clone().inverse()
+                        }
+                    }
+                    None => {
+                        println!("zero-volume shape");
+                        plane.clone()
+                    }
                 };
 
                 if plane_id < self.bounding_shape().n_hyperplanes() {

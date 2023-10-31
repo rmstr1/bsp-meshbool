@@ -174,12 +174,12 @@ where
         let mut polygon = self.get_face_shape_from_hyperplane_index(hyperplane_id)?;
         let other_polygon = other.get_face_shape_from_hyperplane_index(hyperplane_id)?;
 
-        // dont intersect with corners or borders; they dont get the correct is_canonically_oriented value...
+        // dont intersect with corners or borders; they dont get the correct plane_is_canonically_oriented value...
         // TODO: what about corners from siblings for t-joint removal??
         // TODO: can same points be not-in-order, so dedup does not work?
         let mut other_points: Vec<_> = other_polygon.points().collect();
         other_points.dedup();
-        if other_points.len() < 2 {
+        if other_points.len() < DIM {
             return None;
         }
 
@@ -189,12 +189,20 @@ where
             .iter()
             .filter(|(test_hyperplane_id, _hyperplane)| **test_hyperplane_id != hyperplane_id)
             .map(|(_test_hyperplane_id, hyperplane)| {
-                if other_polygon.is_canonically_oriented(hyperplane) {
-                    hyperplane.clone()
-                } else {
-                    // other points of this convex shape are in front of the hyperplane,
-                    // therefore invert the hyperplane so its normal is pointing out of the shape
-                    hyperplane.clone().inverse()
+                match other_polygon.plane_is_canonically_oriented(hyperplane) {
+                    Some(canonical) => {
+                        if canonical {
+                            hyperplane.clone()
+                        } else {
+                            // other points of this convex shape are in front of the hyperplane,
+                            // therefore invert the hyperplane so its normal is pointing out of the shape
+                            hyperplane.clone().inverse()
+                        }
+                    }
+                    None => {
+                        println!("WARNING: unknown orientation of hyperplane: {}", _test_hyperplane_id);
+                        hyperplane.clone()
+                    }
                 }
             });
 
@@ -206,24 +214,21 @@ where
     }
 
     /// Checks if the hyperplane normal is facing out by checking if the first point that is not on the hyperplane is in front or in the back;
-    /// defautls to true
+    /// return None if all points of the shape are on this hyperplane.
     /// Only gives the correct answer for for concave shapes with non-zero volume, and if the hyperplane does not pass through the shape.
-    pub fn is_canonically_oriented(&self, hyperplane: &Hyperplane<F, DIM>) -> bool
+    pub fn plane_is_canonically_oriented(&self, hyperplane: &Hyperplane<F, DIM>) -> Option<bool>
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
-        self.points
-            .iter()
-            .find_map(|(point, _)| {
-                let classify = point.classify_by(hyperplane);
-                if classify < F::zero() {
-                    Some(true)
-                } else if classify > F::zero() {
-                    Some(false)
-                } else {
-                    None
-                }
-            })
-            .unwrap_or(true)
+        self.points.iter().find_map(|(point, _)| {
+            let classify = point.classify_by(hyperplane);
+            if classify < F::zero() {
+                Some(true)
+            } else if classify > F::zero() {
+                Some(false)
+            } else {
+                None
+            }
+        })
     }
 }

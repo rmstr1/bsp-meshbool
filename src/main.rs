@@ -73,6 +73,7 @@ fn main() {
             vec3(20.0, 0.0, -10.0),
             vec3(20.0, 0.0, 30.0),
             vec3(-20.0, 0.0, 30.0),
+            vec3(-50.0, 0.0, 10.0),
             vec3(-30.0, 0.0, -10.0), // TODO: performance when this is moved slightly from square...
         ];
 
@@ -104,7 +105,6 @@ fn main() {
         println!("sweep_mesh saved!");
     }
 
-    /*
     // test boxes..
     {
         println!("===================== generate test mesh ===================== ");
@@ -244,5 +244,5 @@ fn main() {
         let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length, |ratio| {
             ratio.to_f64().unwrap()
         });
-    } */
+    }
 }
