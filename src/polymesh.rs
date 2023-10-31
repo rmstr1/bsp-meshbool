@@ -95,19 +95,9 @@ where
             })
             .collect();
 
-        // Add polygon
-        if let Ok(_face_id) = self
-            .halfedge_mesh
-            .add_face_unconnected(face.clone(), &vert_ids, he_mapping)
-        {
-            //...
-        } else {
-            println!("failed to add face. with verts {:?}", &vert_ids);
-        }
-
-        // TODO: use tris again?
         // make verts to tris
-        /*let fan_center_id = vert_ids.pop().unwrap();
+        // TODO: triangle strip, not fan...
+        let fan_center_id = vert_ids.pop().unwrap();
         let tris: Vec<_> = vert_ids
             .windows(2)
             .into_iter()
@@ -119,16 +109,12 @@ where
             .collect();
 
         for tri in tris {
-            // TODO: dont add colinear tris!
-            if let Ok(_face_id) = self
-                .halfedge_mesh
-                .add_face_unconnected(face.clone(), &vert_ids, he_mapping)
-            {
+            if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face.clone(), &tri, he_mapping) {
                 //...
             } else {
-                println!("failed to add face.");
+                println!("failed to add face. with verts {:?}", &tri);
             }
-        }*/
+        }
     }
 
     pub fn from_bsp_tree(tree: &BspTree<F, 3>, f64_converter_fn: impl Fn(&F) -> f64) -> Self {
