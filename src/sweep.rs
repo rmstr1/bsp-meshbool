@@ -5,6 +5,7 @@ use gmath::vec3::{ProjVec3, Vec3};
 use gmath::vec4::ProjVec4;
 use num_integer::Integer;
 use num_traits::{Float, NumAssignRef, NumRef, Signed};
+use rand::prelude::*;
 
 use crate::primitives_3d::Plane3D;
 
@@ -152,6 +153,9 @@ where
         faces.push((0..profile_curve.len()).rev().collect());
         faces.push(((verts.len() - profile_curve.len())..verts.len()).collect());
     }
+
+    let mut rng = thread_rng();
+    faces.shuffle(&mut rng);
 
     (BspTree3D::from_facelist(bb_size, &verts, &faces), verts, faces)
 }
