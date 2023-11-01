@@ -1,5 +1,6 @@
 use crate::bsp_tree_2d::BspTree2D;
 use crate::primitives_2d::Point2D;
+use crate::trait_aliases::OrderedField;
 use gmath::vec2::Vec2;
 use num_traits::{Float, FloatConst, NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::BTreeMap;
@@ -7,7 +8,7 @@ use std::collections::BTreeMap;
 /// Note: only works for simply-connected shape
 pub fn simply_connected_curve_from_bsp_tree_2d<F>(tree: &BspTree2D<F>) -> Vec<Point2D<F>>
 where
-    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + std::fmt::Debug,
+    F: OrderedField,
 {
     let mut edges = BTreeMap::new();
     for boundary_line_segment in tree.boundary_line_segments() {

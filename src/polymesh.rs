@@ -1,10 +1,9 @@
 use crate::bsp_tree::BspTree;
 use crate::primitives_3d::{Plane3D, Point3D};
+use crate::trait_aliases::OrderedField;
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
-use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::fmt::Debug;
 use std::io::Result;
 
 pub struct PolyMesh<F> {
@@ -14,7 +13,7 @@ pub struct PolyMesh<F> {
 
 impl<F> PolyMesh<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: OrderedField,
 {
     pub fn new() -> Self {
         Self {

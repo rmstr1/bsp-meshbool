@@ -1,9 +1,9 @@
 use crate::bsp_tree_node::{Internal, Node, NodeIndex};
 use crate::convex_shape::{ConvexShape, HyperplaneIndex, SplitResult, Splittable};
 use crate::primitives::{Hyperplane, Point};
+use crate::trait_aliases::OrderedField;
 use crate::tree_traversal::TreeDepthFirstIter;
 use gmath::combinatorics::binomial;
-use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Debug;
 
@@ -41,7 +41,7 @@ where
 
 impl<F, const DIM: usize> BspTree<F, DIM>
 where
-    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: OrderedField,
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
@@ -177,7 +177,7 @@ where
                 shape: &ConvexShape<F, DIM>,
             ) -> Vec<(NodeIndex, ConvexShape<F, DIM>, ParentUpdate)>
             where
-                F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + Debug,
+                F: OrderedField,
                 [(); binomial(DIM + 0 + 1, 1)]:,
                 [(); binomial(DIM + 0 + 1, DIM)]:,
                 ConvexShape<F, DIM>: Splittable<F, DIM>,

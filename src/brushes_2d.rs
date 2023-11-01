@@ -1,7 +1,7 @@
 use crate::bsp_tree_2d::BspTree2D;
+use crate::trait_aliases::OrderedField;
 use gmath::{vec2::Vec2, vec3::ProjVec3};
 use num_integer::Integer;
-use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 
 const R_BB: i128 = 1000;
 
@@ -46,18 +46,7 @@ fn aa_box_points(center: Vec2<f64>, rx: f64, ry: f64) -> impl Iterator<Item = Ve
 
 pub fn circle<F>(center: Vec2<f64>, up_vector: Vec2<f64>, r: f64, n_points: usize, r_bb: F) -> BspTree2D<F>
 where
-    F: Clone
-        + NumRef
-        + NumAssignRef
-        + Signed
-        + Zero
-        + One
-        + PartialOrd
-        + Ord
-        + Eq
-        + Integer
-        + std::fmt::Debug
-        + From<i128>,
+    F: OrderedField + Integer + From<i128>,
 {
     let points: Vec<_> = circle_points(center, up_vector, r, n_points)
         .map(|point| ProjVec3::new([F::from(*point.x() as i128), F::from(*point.y() as i128), F::one()]))

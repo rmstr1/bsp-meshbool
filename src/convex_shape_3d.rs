@@ -3,16 +3,15 @@ use crate::primitives::Hyperplane;
 use crate::primitives::Intersect;
 use crate::primitives_3d::Plane3D;
 use crate::sorted_tuple::SortedTuple;
+use crate::trait_aliases::OrderedField;
 use gmath::vec3::vec3;
-use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
-use std::fmt::Debug;
 
 pub type ConvexShape3D<F> = ConvexShape<F, 3>;
 
 impl<F> Splittable<F, 3> for ConvexShape3D<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: OrderedField,
 {
     /// splits self by split_plane into SplitResult
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should never be exposed by the api
@@ -103,7 +102,7 @@ where
 
 impl<F> ConvexShape3D<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: OrderedField,
 {
     pub fn bounding_box(r: F) -> ConvexShape3D<F> {
         let x = vec3(F::one(), F::zero(), F::zero());

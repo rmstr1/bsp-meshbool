@@ -1,4 +1,5 @@
 use crate::bsp_tree_3d::BspTree3D;
+use crate::trait_aliases::OrderedField;
 use gmath::kvec::KVec;
 use gmath::motor4::Motor4;
 use gmath::vec3::{ProjVec3, Vec3};
@@ -103,7 +104,7 @@ pub fn sweep_profile<F>(
     sweep_loop: bool,
 ) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
 where
-    F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + std::fmt::Debug + Integer + From<i128>,
+    F: OrderedField + Integer + From<i128>,
 {
     assert!(profile_curve.len() >= 3);
     assert!(sweep_curve.len() >= 2);
@@ -166,7 +167,7 @@ pub fn loop_sweep_profile<F>(
     sweep_curve: &[Vec3<f64>],
 ) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
 where
-    F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + std::fmt::Debug + Integer + From<i128>,
+    F: OrderedField + Integer + From<i128>,
 {
     assert!(sweep_curve.len() >= 2);
     let end_direction = (sweep_curve[0] - sweep_curve[sweep_curve.len() - 1]).normalize();

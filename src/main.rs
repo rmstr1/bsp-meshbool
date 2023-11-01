@@ -23,6 +23,7 @@ mod primitives_2d;
 mod primitives_3d;
 mod sorted_tuple;
 mod sweep;
+mod trait_aliases;
 mod tree_traversal;
 mod util;
 
@@ -79,7 +80,7 @@ fn main() {
         //    vec3(-30.0, 0.0, -10.0), // TODO: broken path when this is moved around
         //];
 
-        let bsp_circ = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 10.0, 5, 10000);
+        let bsp_circ = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 10.0, 4, 10000);
         let profile_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&bsp_circ)
             .into_iter()
             .map(|pt| gmath::kvec::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef as f64)))
@@ -96,6 +97,7 @@ fn main() {
             .collect();
 
         let (sweep_bsp, verts, faces) = sweep::loop_sweep_profile(BigInt::from(10000), &profile_loop, &sweep_loop);
+        dbg!(sweep_bsp.size());
         println!("sweep_bsp generated!");
 
         // test rm

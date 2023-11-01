@@ -1,4 +1,5 @@
 use crate::primitives::{Hyperplane, Point};
+use crate::trait_aliases::OrderedField;
 use gmath::combinatorics::binomial;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
@@ -54,7 +55,7 @@ where
 
 impl<F, const DIM: usize> ConvexShape<F, DIM>
 where
-    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: OrderedField,
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,

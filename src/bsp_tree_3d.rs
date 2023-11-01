@@ -2,16 +2,16 @@ use crate::bsp_tree::{BoundaryPolytope, BspTree};
 use crate::bsp_tree_node::{Internal, Node};
 use crate::convex_shape_3d::ConvexShape3D;
 use crate::primitives_3d::{Plane3D, Point3D};
+use crate::trait_aliases::OrderedField;
 use gmath::vec4::ProjVec4;
 use num_integer::Integer;
-use num_traits::{NumAssignRef, NumRef, Signed};
 use std::collections::{BTreeSet, HashMap};
 
 pub type BspTree3D<F> = BspTree<F, 3>;
 
 impl<F> BspTree3D<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed + PartialOrd + Ord + Eq + std::fmt::Debug,
+    F: OrderedField,
 {
     pub fn new(r_bounding_box: F) -> Self {
         Self {

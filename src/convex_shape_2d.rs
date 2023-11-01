@@ -2,16 +2,15 @@ use crate::convex_shape::{ConvexShape, HyperplaneIndex, PointEntry, SplitResult,
 use crate::primitives::Hyperplane;
 use crate::primitives::Intersect;
 use crate::primitives_2d::Line2D;
+use crate::trait_aliases::OrderedField;
 use gmath::vec2::vec2;
-use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
-use std::fmt::Debug;
 
 pub type ConvexShape2D<F> = ConvexShape<F, 2>;
 
 impl<F> Splittable<F, 2> for ConvexShape2D<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: OrderedField,
 {
     fn split(&self, split_line: Hyperplane<F, 2>, ignore_zero_area_split: bool) -> SplitResult<F, 2> {
         let mut front_points = Vec::new();
@@ -93,7 +92,7 @@ where
 
 impl<F> ConvexShape2D<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: OrderedField,
 {
     pub fn bounding_box(r: F) -> ConvexShape2D<F> {
         let x = vec2(F::one(), F::zero()) * r.clone();
