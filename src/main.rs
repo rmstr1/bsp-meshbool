@@ -60,9 +60,10 @@ fn main() {
     // test profile..
     {
         println!("===================== generate profile_bsp ===================== ");
-        let mut profile_bsp2d = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 20.0, 4, 10000);
+
+        let mut profile_bsp2d = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 15.0, 6, 10000);
         let mut b = profile_bsp2d.clone();
-        b.translate(20, 0);
+        b.translate(18, 0);
         profile_bsp2d.union(b);
 
         let profile_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&profile_bsp2d)
@@ -72,7 +73,11 @@ fn main() {
 
         // ---
 
-        let sweep_bsp2d = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 3, 10000);
+        //let mut sweep_bsp2d = brushes_2d::circle(vec2(0.0, 0.0), vec2(1.0, 1.0).normalize(), 100.0, 8, 10000);
+        //let mut b = sweep_bsp2d.clone();
+        //b.translate(0, 100);
+        //sweep_bsp2d.union(b);
+        let sweep_bsp2d = brushes_2d::aa_box(vec2(0.0, 0.0), 100.0, 160.0, 10000);
 
         let sweep_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&sweep_bsp2d)
             .into_iter()

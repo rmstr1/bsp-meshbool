@@ -55,10 +55,13 @@ where
     BspTree2D::from_vert_loop(r_bb, &points)
 }
 
-pub fn aa_box(center: Vec2<f64>, rx: f64, ry: f64) -> BspTree2D<i128> {
+pub fn aa_box<F>(center: Vec2<f64>, rx: f64, ry: f64, r_bb: F) -> BspTree2D<F>
+where
+    F: OrderedField + Integer + From<i128>,
+{
     let points: Vec<_> = aa_box_points(center, rx, ry)
-        .map(|point| ProjVec3::new([*point.x() as i128, *point.y() as i128, 1]))
+        .map(|point| ProjVec3::new([F::from(*point.x() as i128), F::from(*point.y() as i128), F::one()]))
         .collect();
 
-    BspTree2D::from_vert_loop(R_BB, &points)
+    BspTree2D::from_vert_loop(r_bb, &points)
 }
