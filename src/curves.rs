@@ -29,8 +29,7 @@ where
     }
 
     let mut points = Vec::with_capacity(edges.len() + 1);
-    let (first, mut next) = edges.pop_first().unwrap();
-    points.push(first);
+    let (_first, mut next) = edges.pop_first().unwrap();
     points.push(next.clone());
     while let Some(val) = edges.remove(&next) {
         points.push(val.clone());
