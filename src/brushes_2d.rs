@@ -20,17 +20,17 @@ fn random_disk(rng: &mut impl rand::Rng) -> Vec2<f64> {
 
 pub fn circle_points(
     center: Vec2<f64>,
-    up_vector: Vec2<f64>,
+    start_vector: Vec2<f64>,
     r: f64,
     n_points: usize,
 ) -> impl Iterator<Item = Vec2<f64>> {
-    let right_vector = Vec2::new([*up_vector.y(), -*up_vector.x()]);
+    let up_vector = Vec2::new([-*start_vector.y(), *start_vector.x()]);
 
     (0..n_points).map(move |index| {
         let phi = std::f64::consts::TAU * (index as f64 / n_points as f64);
         let x = phi.cos();
         let y = phi.sin();
-        center + (right_vector * x + up_vector * y) * r
+        center + (start_vector * x + up_vector * y) * r
     })
 }
 

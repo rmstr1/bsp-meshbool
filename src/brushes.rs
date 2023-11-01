@@ -38,8 +38,8 @@ pub fn random_concave(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspT
     brush_bsptree
 }
 
-pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes: usize) -> BspTree3D<i128> {
-    let left_vector = axis.cross(up_vector);
+pub fn cylinder(axis: Vec3<f64>, start_vector: Vec3<f64>, r: f64, h: f64, n_planes: usize) -> BspTree3D<i128> {
+    let up_vector = axis.cross(start_vector);
 
     let mut brush_bsptree = BspTree3D::<i128>::new(R_BB);
 
@@ -64,7 +64,7 @@ pub fn cylinder(axis: Vec3<f64>, up_vector: Vec3<f64>, r: f64, h: f64, n_planes:
         let x = phi.cos();
         let y = phi.sin();
 
-        let dir = up_vector * x + left_vector * y;
+        let dir = start_vector * x + up_vector * y;
 
         let [x, y, z, w] = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
         let split_plane = Plane3D::new(

@@ -60,34 +60,21 @@ fn main() {
     // test profile..
     {
         println!("===================== generate profile_bsp ===================== ");
-        //let profile_loop = vec![
-        //    //projvec3(0.0, -20.0, 1.0), //
-        //    projvec3(10.0, -10.0, 1.0),
-        //    //projvec3(15.0, -3.0, 1.0), //
-        //    projvec3(10.0, 10.0, 1.0),
-        //    //projvec3(0.0, 20.0, 1.0), //
-        //    projvec3(-10.0, 10.0, 1.0),
-        //    projvec3(-5.0, 0.0, 1.0), //
-        //    //projvec3(-15.0, 3.0, 1.0), //
-        //    projvec3(-10.0, -10.0, 1.0),
-        //];
-        //let sweep_loop = vec![
-        //    vec3(20.0, 0.0, -10.0),
-        //    vec3(20.0, 0.0, 30.0),
-        //    //vec3(3.0, 0.0, 60.0),
-        //    vec3(-20.0, 0.0, 30.0),
-        //    //vec3(-90.0, 0.0, 10.0),
-        //    vec3(-30.0, 0.0, -10.0), // TODO: broken path when this is moved around
-        //];
+        let mut profile_bsp2d = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 20.0, 4, 10000);
+        let mut b = profile_bsp2d.clone();
+        b.translate(20, 0);
+        profile_bsp2d.union(b);
 
-        let bsp_circ = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 10.0, 4, 10000);
-        let profile_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&bsp_circ)
+        let profile_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&profile_bsp2d)
             .into_iter()
             .map(|pt| gmath::kvec::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef as f64)))
             .collect();
 
-        let sweep_circ = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 3, 10000);
-        let sweep_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&sweep_circ)
+        // ---
+
+        let sweep_bsp2d = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 3, 10000);
+
+        let sweep_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&sweep_bsp2d)
             .into_iter()
             .map(|pt| {
                 let v =
@@ -95,6 +82,8 @@ fn main() {
                 vec3(*v.x(), 0.0, *v.y())
             })
             .collect();
+
+        // ---
 
         let (sweep_bsp, verts, faces) = sweep::loop_sweep_profile(BigInt::from(10000), &profile_loop, &sweep_loop);
         dbg!(sweep_bsp.size());
