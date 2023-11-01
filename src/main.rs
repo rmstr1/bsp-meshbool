@@ -45,7 +45,7 @@ fn main() {
     // test 2d bsp tree..
     {
         println!("===================== generate 2d bsp ===================== ");
-        let mut bsp_circ = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7);
+        let mut bsp_circ = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
         bsp_circ.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
         dbg!(bsp_circ.boundary_line_segments().len());
         dbg!(curves::simply_connected_curve_from_bsp_tree_2d(&bsp_circ).len());
@@ -59,17 +59,22 @@ fn main() {
     // test profile..
     {
         println!("===================== generate profile_bsp ===================== ");
-        let profile_loop = vec![
-            //projvec3(0.0, -20.0, 1.0), //
-            projvec3(10.0, -10.0, 1.0),
-            //projvec3(15.0, -3.0, 1.0), //
-            projvec3(10.0, 10.0, 1.0),
-            //projvec3(0.0, 20.0, 1.0), //
-            projvec3(-10.0, 10.0, 1.0),
-            projvec3(-5.0, 0.0, 1.0), //
-            //projvec3(-15.0, 3.0, 1.0), //
-            projvec3(-10.0, -10.0, 1.0),
-        ];
+        //let profile_loop = vec![
+        //    //projvec3(0.0, -20.0, 1.0), //
+        //    projvec3(10.0, -10.0, 1.0),
+        //    //projvec3(15.0, -3.0, 1.0), //
+        //    projvec3(10.0, 10.0, 1.0),
+        //    //projvec3(0.0, 20.0, 1.0), //
+        //    projvec3(-10.0, 10.0, 1.0),
+        //    projvec3(-5.0, 0.0, 1.0), //
+        //    //projvec3(-15.0, 3.0, 1.0), //
+        //    projvec3(-10.0, -10.0, 1.0),
+        //];
+        let mut bsp_circ = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 10.0, 12, 10000);
+        let profile_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&bsp_circ)
+            .into_iter()
+            .map(|pt| gmath::kvec::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef as f64)))
+            .collect();
 
         let sweep_loop = vec![
             vec3(20.0, 0.0, -10.0),
@@ -81,6 +86,7 @@ fn main() {
         ];
 
         let (sweep_bsp, verts, faces) = sweep::loop_sweep_profile(BigInt::from(10000), &profile_loop, &sweep_loop);
+        println!("sweep_bsp generated!");
 
         // test rm
         let test_verts: Vec<_> = verts
@@ -99,11 +105,16 @@ fn main() {
         //----
 
         let mut sweep_mesh = PolyMesh::from_bsp_tree(&sweep_bsp, |val| val.to_f64().unwrap());
+        println!("sweep_mesh generated!");
+
         let _ = sweep_mesh.save_to_obj_y_up("./meshes", "sweep_mesh_unsimplified", 1.0 / unit_length, |val| {
             val.to_f64().unwrap()
         });
         println!("sweep_mesh_unsimplified saved!");
+
         sweep_mesh.simplify();
+        println!("sweep_mesh simplified!");
+
         let _ = sweep_mesh.save_to_obj_y_up("./meshes", "sweep_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
         println!("sweep_mesh saved!");
     }

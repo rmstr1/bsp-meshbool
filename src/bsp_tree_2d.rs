@@ -6,13 +6,12 @@ use gmath::vec3::ProjVec3;
 use num_integer::Integer;
 use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{BTreeSet, HashMap};
-use std::fmt::Debug;
 
 pub type BspTree2D<F> = BspTree<F, 2>;
 
 impl<F> BspTree2D<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + Debug,
+    F: Clone + NumRef + NumAssignRef + Signed + Zero + One + PartialOrd + Ord + Eq + std::fmt::Debug,
 {
     pub fn new(r_bounding_box: F) -> Self {
         BspTree {

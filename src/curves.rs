@@ -14,17 +14,17 @@ where
         let mut points = boundary_line_segment.points;
         assert!(points.len() == 2);
         let mut a = points.pop_first().unwrap();
-        a.inner /= a.w().signum(); // positive w is needed for correct oriantation of a.wedge(&b)... why?
+        a.inner *= a.w().signum(); // positive w is needed for correct oriantation of a.wedge(&b)... why?
         let mut b = points.pop_first().unwrap();
-        b.inner /= b.w().signum();
+        b.inner *= b.w().signum();
 
         // check if a -> b is in same direction as ccw line segment
-        let normal_ccw = boundary_line_segment.hyperplane.inner.right_complement();
+        let boundary_line = boundary_line_segment.hyperplane.inner.right_complement();
         let normal_ab = a.wedge(&b).inner.right_complement();
-        if normal_ab.dot(normal_ccw).signum() >= F::zero() {
-            edges.insert(a, b);
+        if normal_ab.dot(boundary_line).signum() >= F::zero() {
+            edges.insert(b, a); // TODO: why does this need to be reverted?
         } else {
-            edges.insert(b, a);
+            edges.insert(a, b);
         }
     }
 
