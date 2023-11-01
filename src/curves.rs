@@ -2,7 +2,7 @@ use crate::bsp_tree_2d::BspTree2D;
 use crate::primitives_2d::Point2D;
 use crate::trait_aliases::OrderedField;
 use gmath::vec2::Vec2;
-use num_traits::{Float, FloatConst, NumAssignRef, NumRef, One, Signed, Zero};
+use num_traits::{Float, FloatConst, NumAssignRef, NumRef, Signed};
 use std::collections::BTreeMap;
 
 /// Note: only works for simply-connected shape

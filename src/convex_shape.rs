@@ -1,7 +1,6 @@
 use crate::primitives::{Hyperplane, Point};
 use crate::trait_aliases::OrderedField;
 use gmath::combinatorics::binomial;
-use num_traits::{NumAssignRef, NumRef, One, Signed, Zero};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
@@ -32,7 +31,6 @@ where
 
 impl<F, const DIM: usize> SplitResult<F, DIM>
 where
-    F: Clone + Signed,
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {

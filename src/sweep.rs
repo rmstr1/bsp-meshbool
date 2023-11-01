@@ -5,7 +5,7 @@ use gmath::motor4::Motor4;
 use gmath::vec3::{ProjVec3, Vec3};
 use gmath::vec4::ProjVec4;
 use num_integer::Integer;
-use num_traits::{Float, NumAssignRef, NumRef, Signed};
+use num_traits::Float;
 use rand::prelude::*;
 
 use crate::primitives_3d::Plane3D;
