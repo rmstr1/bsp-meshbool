@@ -1,9 +1,33 @@
 use gmath::vec2::{vec2, Vec2};
 
+//// sample from uniform distribution on unit circle
+pub fn random_direction(rng: &mut impl rand::Rng) -> Vec2<f64> {
+    let phi = rng.gen::<f64>() * std::f64::consts::TAU;
+    Vec2::new([phi.cos(), phi.sin()])
+}
+
+/// sample from uniform distribution on unit disk
+pub fn random_uniform_on_disk(rng: &mut impl rand::Rng) -> Vec2<f64> {
+    let phi = rng.gen::<f64>() * std::f64::consts::TAU;
+    let r = rng.gen::<f64>().sqrt();
+    Vec2::new([r * phi.cos(), r * phi.sin()])
+}
+
+/// sample from uniform distribution on annulus (ring brtween r1 and r2).
+/// NOTE: assumes r_min < r_max
+pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl rand::Rng) -> Vec2<f64> {
+    let theta = std::f64::consts::TAU * rng.gen::<f64>();
+    let rmin_sqared = r_min * r_min;
+    let rmax_sqared = r_max * r_max;
+
+    let r = (rng.gen::<f64>() * (rmax_sqared - rmin_sqared) + rmin_sqared).sqrt();
+    vec2(theta.cos(), theta.sin()) * r
+}
+
 /// 2D Bridsons algorithm for generatind 2d posson noise in range (0..width, 0..height)
 /// https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph07-poissondisk.pdf
 /// typical K: 30
-pub fn poisson_disk<const K: usize>(
+pub fn poisson_disk_2d<const K: usize>(
     width: f64,
     height: f64,
     min_dist: f64,
@@ -29,6 +53,7 @@ pub fn poisson_disk<const K: usize>(
         for x in x_range {
             for y in y_range.clone() {
                 if let Some(g) = grid[x][y] {
+                    // TODO: user provided norm?
                     if (p - g).norm() <= min_dist {
                         return false;
                     }
@@ -57,9 +82,7 @@ pub fn poisson_disk<const K: usize>(
 
         let mut found = false;
         for _ in 0..K {
-            let theta = std::f64::consts::TAU * rng.gen::<f64>();
-            let d = min_dist * (1.0 + rng.gen::<f64>()).sqrt();
-            let p = q + vec2(theta.cos(), theta.sin()) * d;
+            let p = q + random_uniform_on_annulus(min_dist, min_dist * 2.0, rng); // TODO: better sampling?
 
             if !(&0.0 <= p.x() && p.x() < &width && &0.0 <= p.y() && p.y() < &height) {
                 // p is outside of grid;
@@ -80,7 +103,7 @@ pub fn poisson_disk<const K: usize>(
         if !found {
             // rm index from active list
             let last_item = active_list.pop().unwrap();
-            if index != active_list.len() {
+            if index < active_list.len() {
                 active_list[index] = last_item;
             }
         }

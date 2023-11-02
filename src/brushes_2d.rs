@@ -5,19 +5,6 @@ use num_integer::Integer;
 
 const R_BB: i128 = 1000;
 
-/// sample from uniform distribution on unit circle
-fn random_direction(rng: &mut impl rand::Rng) -> Vec2<f64> {
-    let phi = rng.gen::<f64>() * std::f64::consts::TAU;
-    Vec2::new([phi.cos(), phi.sin()])
-}
-
-// sample from uniform distribution on unit disk
-fn random_disk(rng: &mut impl rand::Rng) -> Vec2<f64> {
-    let phi = rng.gen::<f64>() * std::f64::consts::TAU;
-    let r = rng.gen::<f64>().sqrt();
-    Vec2::new([r * phi.cos(), r * phi.sin()])
-}
-
 pub fn circle_points(
     center: Vec2<f64>,
     start_vector: Vec2<f64>,
