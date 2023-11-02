@@ -15,7 +15,7 @@ where
 {
     /// splits self by split_plane into SplitResult
     /// NOTE: this needs the shape to be closed to work correctly, therefore a non-closed ConvexShape should never be exposed by the api
-    fn split(&self, split_plane: Hyperplane<F, 3>, ignore_zero_volume_split: bool) -> SplitResult<F, 3> {
+    fn split(&self, split_plane: Hyperplane<F, 3>) -> SplitResult<F, 3> {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split plane
@@ -43,15 +43,15 @@ where
             }
         }
 
-        if contact_points.is_empty() || ignore_zero_volume_split {
-            if front_points.is_empty() {
-                // no intersection with split_plane; all points lie in the positive half space
-                return SplitResult::Back(self.clone());
-            } else if back_points.is_empty() {
-                // no intersection with split_plane; all points lie in the negative half space
-                return SplitResult::Front(self.clone());
-            }
+        //if contact_points.is_empty() || ignore_zero_volume_split {
+        if front_points.is_empty() {
+            // no intersection with split_plane; all points lie in the positive half space
+            return SplitResult::Back(self.clone());
+        } else if back_points.is_empty() {
+            // no intersection with split_plane; all points lie in the negative half space
+            return SplitResult::Front(self.clone());
         }
+        //}
 
         // add a new plane to the shape
         let mut hyperplanes = self.hyperplanes.clone();
@@ -190,10 +190,51 @@ where
         }
 
         let polygon_plane = self.hyperplane(polygon_plane_id);
-        if let Some(split) = other_polygon.split(polygon_plane.clone(), true).back() {
+        if let Some(split) = other_polygon.split(polygon_plane.clone()).back() {
             other_points.extend(split.points());
         }
         other_points.retain(|pt| pt.classify_by(&polygon_plane) == F::zero());
+
+        for outwards_plane in self_outwards_facing_hyperplanes {
+            other_points.retain(|pt| pt.classify_by(&outwards_plane) <= F::zero());
+        }
+
+        Some(other_points)
+    }
+
+    /// intersection of face-polygons of self and other, assuming self lies on polygon_plane_id
+    pub fn get_points_on_same_plane_border(
+        &self,
+        other: &Self,
+        polygon_plane_id: HyperplaneIndex,
+    ) -> Option<Vec<Point3D<F>>> {
+        let other_polygon = other.get_face_shape_from_hyperplane_index(polygon_plane_id)?;
+
+        let mut other_points: Vec<_> = other_polygon.points().collect();
+        other_points.dedup();
+        if other_points.len() < 3 {
+            return None;
+        }
+
+        // generate outwards facing hyperplanes for self:
+        let self_outwards_facing_hyperplanes = self
+            .hyperplanes
+            .iter()
+            .filter(|(test_hyperplane_id, _hyperplane)| **test_hyperplane_id != polygon_plane_id)
+            .filter_map(|(_test_hyperplane_id, hyperplane)| {
+                match self.plane_is_canonically_oriented(hyperplane) {
+                    Some(canonical) => {
+                        if canonical {
+                            Some(hyperplane.clone())
+                        } else {
+                            // other points of this convex shape are in front of the hyperplane,
+                            // therefore invert the hyperplane so its normal is pointing out of the shape
+                            Some(hyperplane.clone().inverted())
+                        }
+                    }
+                    None => None,
+                }
+            });
 
         for outwards_plane in self_outwards_facing_hyperplanes {
             other_points.retain(|pt| pt.classify_by(&outwards_plane) <= F::zero());

@@ -48,7 +48,7 @@ where
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); binomial(DIM + 0 + 1, 1)]:,
 {
-    fn split(&self, split_hyperplane: Hyperplane<F, DIM>, ignore_zero_volume_split: bool) -> SplitResult<F, DIM>;
+    fn split(&self, split_hyperplane: Hyperplane<F, DIM>) -> SplitResult<F, DIM>;
 }
 
 impl<F, const DIM: usize> ConvexShape<F, DIM>
@@ -161,12 +161,7 @@ where
 
     /// intersection of face-polygons of self and other, where the faces are specified by hyperplane ids
     /// TODO: refactor into polygon struct?
-    pub fn intersect_shapes_on_hyperplane(
-        &self,
-        other: &Self,
-        hyperplane_id: HyperplaneIndex,
-        ignore_zero_volume_split: bool,
-    ) -> Option<Self>
+    pub fn intersect_shapes_on_hyperplane(&self, other: &Self, hyperplane_id: HyperplaneIndex) -> Option<Self>
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
@@ -206,7 +201,7 @@ where
             });
 
         for hyperplane in other_outwards_facing_hyperplanes {
-            polygon = polygon.split(hyperplane, ignore_zero_volume_split).back()?
+            polygon = polygon.split(hyperplane).back()?
         }
 
         Some(polygon)

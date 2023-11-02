@@ -202,7 +202,7 @@ where
                     // cut boundary line segments against outer sibling shapes.
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face_shape) =
-                            face_shape.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, line_id, true)
+                            face_shape.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, line_id)
                         {
                             if let Some(&(_, point_planes)) = cut_face_shape.point_entries().first() {
                                 let points = BTreeSet::from_iter(cut_face_shape.points());

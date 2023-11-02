@@ -219,7 +219,7 @@ where
                     // cut polygons against outer sibling shapes.
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_hyperplane(&sibling_outer_leaf_shape, plane_id, true)
+                            face_polygon.intersect_shapes_on_hyperplane(&sibling_outer_leaf_shape, plane_id)
                         {
                             if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
                                 let mut points = BTreeSet::from_iter(cut_face.points());
@@ -242,10 +242,10 @@ where
                                         .filter(|(id, _)| id != sibling_outer_leaf_id)
                                         .chain(sibling_inner_leaf_shapes.iter())
                                     {
-                                        if let Some(cut_cut_face) =
-                                            cut_face.intersect_shapes_on_hyperplane(&reprune_shape, plane_id, false)
+                                        if let Some(cut_cut_points) =
+                                            cut_face.get_points_on_same_plane_border(&reprune_shape, plane_id)
                                         {
-                                            points.extend(cut_cut_face.points());
+                                            points.extend(cut_cut_points);
                                         }
                                     }
 
@@ -336,7 +336,7 @@ where
                     // cut polygons against outer sibling shapes.
                     for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, plane_id, true)
+                            face_polygon.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, plane_id)
                         {
                             if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
                                 let points = BTreeSet::from_iter(cut_face.points());

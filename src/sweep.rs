@@ -1,6 +1,5 @@
 use crate::bsp::BspTree3D;
 use crate::trait_aliases::OrderedField;
-use gmath::kvec::KVec;
 use gmath::motor4::Motor4;
 use gmath::vec3::{ProjVec3, Vec3};
 use gmath::vec4::ProjVec4;

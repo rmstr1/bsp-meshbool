@@ -12,7 +12,7 @@ impl<F> Splittable<F, 2> for ConvexShape2D<F>
 where
     F: OrderedField,
 {
-    fn split(&self, split_line: Hyperplane<F, 2>, ignore_zero_area_split: bool) -> SplitResult<F, 2> {
+    fn split(&self, split_line: Hyperplane<F, 2>) -> SplitResult<F, 2> {
         let mut front_points = Vec::new();
         let mut back_points = Vec::new();
         let mut contact_points = Vec::new(); // points exactly on split line
@@ -38,15 +38,15 @@ where
             }
         }
 
-        if contact_points.is_empty() || ignore_zero_area_split {
-            if front_points.is_empty() {
-                // no intersection with split_line; all points lie in the positive half space
-                return SplitResult::Back(self.clone());
-            } else if back_points.is_empty() {
-                // no intersection with split_line; all points lie in the negative half space
-                return SplitResult::Front(self.clone());
-            }
+        //if contact_points.is_empty() || ignore_zero_area_split {
+        if front_points.is_empty() {
+            // no intersection with split_line; all points lie in the positive half space
+            return SplitResult::Back(self.clone());
+        } else if back_points.is_empty() {
+            // no intersection with split_line; all points lie in the negative half space
+            return SplitResult::Front(self.clone());
         }
+        //}
 
         // add a new line to the shape
         let mut hyperplanes = self.hyperplanes.clone();

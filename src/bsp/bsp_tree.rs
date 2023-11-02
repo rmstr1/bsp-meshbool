@@ -101,7 +101,7 @@ where
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>)| {
             let (node_id, shape) = node;
             match &self.nodes[*node_id] {
-                BspNode::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
+                BspNode::Internal(internal) => match shape.split(internal.splitter.clone()) {
                     SplitResult::Front(front) => vec![(internal.front, front)],
                     SplitResult::Back(back) => vec![(internal.back, back)],
                     SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
@@ -137,7 +137,7 @@ where
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>, SiblingMapping)| {
             let (node_id, shape, sibling_mapping) = node;
             match &self.nodes[*node_id] {
-                BspNode::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
+                BspNode::Internal(internal) => match shape.split(internal.splitter.clone()) {
                     // SplitResult::Front/Back should generally not be reached because non-splitting planes should have been pruned before calling this function.
                     SplitResult::Front(front) => {
                         vec![(internal.front, front, sibling_mapping.clone())]
@@ -183,7 +183,7 @@ where
                 ConvexShape<F, DIM>: Splittable<F, DIM>,
             {
                 match &tree.nodes[check_node_id] {
-                    BspNode::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
+                    BspNode::Internal(internal) => match shape.split(internal.splitter.clone()) {
                         SplitResult::Front(front) => {
                             if let BspNode::Leaf(_) = tree.nodes[internal.front] {
                                 vec![(internal.front, front, ParentUpdate::Replace(parent_id))]
