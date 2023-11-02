@@ -7,7 +7,6 @@
 /// https://www.graphics.rwth-aachen.de/media/papers/339/ember_exact_mesh_booleans_via_efficient_and_robust_local_arrangements.pdf
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
 mod brushes;
-mod brushes_2d;
 mod bsp;
 mod curves;
 mod distributions;
@@ -40,7 +39,7 @@ fn main() {
     // test 2d bsp tree..
     {
         println!("===================== generate 2d bsp ===================== ");
-        let mut bsp_circ = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
+        let mut bsp_circ = curves::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
         bsp_circ.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
         dbg!(bsp_circ.boundary_line_segments().len());
         dbg!(curves::simply_connected_curve_from_bsp_tree_2d(&bsp_circ).len());
@@ -55,7 +54,7 @@ fn main() {
     {
         println!("===================== generate profile_bsp ===================== ");
 
-        let mut profile_bsp2d = brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 15.0, 6, 10000);
+        let mut profile_bsp2d = curves::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 15.0, 6, 10000);
         let mut b = profile_bsp2d.clone();
         b.translate(18, 0);
         profile_bsp2d.union(b);
@@ -67,11 +66,11 @@ fn main() {
 
         // ---
 
-        //let mut sweep_bsp2d = brushes_2d::circle(vec2(0.0, 0.0), vec2(1.0, 1.0).normalize(), 100.0, 8, 10000);
+        //let mut sweep_bsp2d = curves::circle(vec2(0.0, 0.0), vec2(1.0, 1.0).normalize(), 100.0, 8, 10000);
         //let mut b = sweep_bsp2d.clone();
         //b.translate(0, 100);
         //sweep_bsp2d.union(b);
-        let sweep_bsp2d = brushes_2d::aa_box(vec2(0.0, 0.0), 100.0, 160.0, 10000);
+        let sweep_bsp2d = curves::aa_box(vec2(0, 0), 100, 160, 10000);
 
         let sweep_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&sweep_bsp2d)
             .into_iter()

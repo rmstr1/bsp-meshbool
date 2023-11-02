@@ -21,11 +21,14 @@ pub fn circle_points(
     })
 }
 
-fn aa_box_points(center: Vec2<f64>, rx: f64, ry: f64) -> impl Iterator<Item = Vec2<f64>> {
+fn aa_box_points<F>(center: Vec2<F>, rx: F, ry: F) -> impl Iterator<Item = Vec2<F>>
+where
+    F: OrderedField,
+{
     vec![
-        center + Vec2::new([rx, -ry]),
-        center + Vec2::new([rx, ry]),
-        center + Vec2::new([-rx, ry]),
+        center.clone() + Vec2::new([rx.clone(), -ry.clone()]),
+        center.clone() + Vec2::new([rx.clone(), ry.clone()]),
+        center.clone() + Vec2::new([-rx.clone(), ry.clone()]),
         center + Vec2::new([-rx, -ry]),
     ]
     .into_iter()
@@ -42,12 +45,12 @@ where
     BspTree2D::from_vert_loop(r_bb, &points)
 }
 
-pub fn aa_box<F>(center: Vec2<f64>, rx: f64, ry: f64, r_bb: F) -> BspTree2D<F>
+pub fn aa_box<F>(center: Vec2<F>, rx: F, ry: F, r_bb: F) -> BspTree2D<F>
 where
-    F: OrderedField + Integer + From<i128>,
+    F: OrderedField + Integer,
 {
     let points: Vec<_> = aa_box_points(center, rx, ry)
-        .map(|point| ProjVec3::new([F::from(*point.x() as i128), F::from(*point.y() as i128), F::one()]))
+        .map(|point| ProjVec3::new([point.x().clone(), point.y().clone(), F::one()]))
         .collect();
 
     BspTree2D::from_vert_loop(r_bb, &points)
