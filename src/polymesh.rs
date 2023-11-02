@@ -1,4 +1,4 @@
-use crate::bsp_tree::BspTree;
+use crate::bsp::BspTree;
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec3::Vec3;

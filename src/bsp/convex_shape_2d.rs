@@ -1,4 +1,4 @@
-use crate::convex_shape::{ConvexShape, HyperplaneIndex, PointEntry, SplitResult, Splittable};
+use super::convex_shape::{ConvexShape, HyperplaneIndex, PointEntry, SplitResult, Splittable};
 use crate::primitives::Hyperplane;
 use crate::primitives::Intersect;
 use crate::primitives_2d::Line2D;

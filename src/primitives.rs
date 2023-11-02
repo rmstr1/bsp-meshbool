@@ -13,7 +13,7 @@ where
 
 impl<F, const DIM: usize> PartialEq for Point<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
+    F: Clone + Signed + NumRef + NumAssignRef,
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
@@ -28,7 +28,7 @@ where
 
 impl<F, const DIM: usize> Eq for Point<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
+    F: Clone + Signed + NumRef + NumAssignRef,
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
@@ -147,7 +147,7 @@ where
 
 impl<F, const DIM: usize> PartialEq for Hyperplane<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
+    F: Clone + Signed + NumRef + NumAssignRef,
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
@@ -173,7 +173,7 @@ where
 
 impl<F, const DIM: usize> Eq for Hyperplane<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef + PartialEq,
+    F: Clone + Signed + NumRef + NumAssignRef,
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,

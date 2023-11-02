@@ -1,6 +1,6 @@
-use crate::bsp_tree::{BoundaryPolytope, BspTree};
-use crate::bsp_tree_node::{Internal, Node};
-use crate::convex_shape_3d::ConvexShape3D;
+use super::bsp_node::{BspNode, Internal};
+use super::bsp_tree::{BoundaryPolytope, BspTree};
+use super::convex_shape_3d::ConvexShape3D;
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec4::ProjVec4;
@@ -16,15 +16,15 @@ where
     pub fn new(r_bounding_box: F) -> Self {
         Self {
             bounding_shape: ConvexShape3D::bounding_box(r_bounding_box),
-            nodes: vec![Node::Leaf(true)],
+            nodes: vec![BspNode::Leaf(true)],
         }
     }
 
     pub fn translate(&mut self, x: F, y: F, z: F) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Internal(node) => node.splitter.translate([x.clone(), y.clone(), z.clone()]),
-                Node::Leaf(_) => (),
+                BspNode::Internal(node) => node.splitter.translate([x.clone(), y.clone(), z.clone()]),
+                BspNode::Leaf(_) => (),
             }
         }
     }
@@ -85,7 +85,7 @@ where
                 continue;
             }
             match &self.nodes[node_id] {
-                Node::Internal(internal) => {
+                BspNode::Internal(internal) => {
                     if internal.splitter == plane {
                         //println!("xxx same plane skipped! in node {}", node_id);
                         continue;
@@ -140,16 +140,16 @@ where
                     traversal.push((internal.front, front_points));
                     traversal.push((internal.back, back_points));
                 }
-                Node::Leaf(_) => {
+                BspNode::Leaf(_) => {
                     let front_id = self.nodes.len();
                     let back_id = front_id + 1;
                     //println!(
                     //    " ----> inserted into {}; new front: {}, new back: {}",
                     //    node_id, front_id, back_id
                     //);
-                    self.nodes.push(Node::Leaf(false)); // front leaf is outside by convention
-                    self.nodes.push(Node::Leaf(true)); // back leaf is inside by convention
-                    self.nodes[node_id] = Node::Internal(Internal {
+                    self.nodes.push(BspNode::Leaf(false)); // front leaf is outside by convention
+                    self.nodes.push(BspNode::Leaf(true)); // back leaf is inside by convention
+                    self.nodes[node_id] = BspNode::Internal(Internal {
                         splitter: plane.clone(),
                         front: front_id,
                         back: back_id,

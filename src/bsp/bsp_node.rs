@@ -6,7 +6,7 @@ use std::fmt::Debug;
 pub type NodeIndex = usize;
 
 #[derive(Copy, Clone, Debug)]
-pub(crate) enum Node<F, const DIM: usize>
+pub(crate) enum BspNode<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
@@ -24,21 +24,21 @@ where
     pub(crate) back: NodeIndex,
 }
 
-impl<F, const DIM: usize> Node<F, DIM>
+impl<F, const DIM: usize> BspNode<F, DIM>
 where
     F: Clone + Signed + Debug,
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
     pub(crate) fn unwrap_internal_mut(&mut self) -> &mut Internal<F, DIM> {
         match self {
-            Node::Internal(node) => node,
+            BspNode::Internal(node) => node,
             _ => panic!(),
         }
     }
 
     pub(crate) fn is_internal(&self) -> bool {
         match self {
-            Node::Internal(_) => true,
+            BspNode::Internal(_) => true,
             _ => false,
         }
     }
@@ -49,14 +49,14 @@ where
 
     pub(crate) fn is_leaf_outside(&self) -> bool {
         match self {
-            Node::Leaf(false) => true,
+            BspNode::Leaf(false) => true,
             _ => false,
         }
     }
 
     pub(crate) fn is_leaf_inside(&self) -> bool {
         match self {
-            Node::Leaf(true) => true,
+            BspNode::Leaf(true) => true,
             _ => false,
         }
     }

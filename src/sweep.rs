@@ -1,4 +1,4 @@
-use crate::bsp_tree_3d::BspTree3D;
+use crate::bsp::BspTree3D;
 use crate::trait_aliases::OrderedField;
 use gmath::kvec::KVec;
 use gmath::motor4::Motor4;

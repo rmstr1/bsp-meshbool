@@ -1,6 +1,6 @@
-use crate::bsp_tree::{BoundaryPolytope, BspTree};
-use crate::bsp_tree_node::{Internal, Node};
-use crate::convex_shape_2d::ConvexShape2D;
+use super::bsp_node::{BspNode, Internal};
+use super::bsp_tree::{BoundaryPolytope, BspTree};
+use super::convex_shape_2d::ConvexShape2D;
 use crate::primitives_2d::{Line2D, Point2D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec3::ProjVec3;
@@ -16,15 +16,15 @@ where
     pub fn new(r_bounding_box: F) -> Self {
         BspTree {
             bounding_shape: ConvexShape2D::bounding_box(r_bounding_box),
-            nodes: vec![Node::Leaf(true)],
+            nodes: vec![BspNode::Leaf(true)],
         }
     }
 
     pub fn translate(&mut self, x: F, y: F) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Internal(node) => node.splitter.translate([x.clone(), y.clone()]),
-                Node::Leaf(_) => (),
+                BspNode::Internal(node) => node.splitter.translate([x.clone(), y.clone()]),
+                BspNode::Leaf(_) => (),
             }
         }
     }
@@ -70,7 +70,7 @@ where
 
         while let Some((node_id, points)) = traversal.pop() {
             match &self.nodes[node_id] {
-                Node::Internal(internal) => {
+                BspNode::Internal(internal) => {
                     let mut front_points = Vec::new();
                     let mut back_points = Vec::new();
                     let mut n_contact_points = 0;
@@ -131,12 +131,12 @@ where
                         traversal.push((internal.back, back_points));
                     }
                 }
-                Node::Leaf(_) => {
+                BspNode::Leaf(_) => {
                     let front_id = self.nodes.len();
                     let back_id = front_id + 1;
-                    self.nodes.push(Node::Leaf(false)); // front leaf is outside by convention
-                    self.nodes.push(Node::Leaf(true)); // back leaf is inside by convention
-                    self.nodes[node_id] = Node::Internal(Internal {
+                    self.nodes.push(BspNode::Leaf(false)); // front leaf is outside by convention
+                    self.nodes.push(BspNode::Leaf(true)); // back leaf is inside by convention
+                    self.nodes[node_id] = BspNode::Internal(Internal {
                         splitter: line_segment.clone(),
                         front: front_id,
                         back: back_id,

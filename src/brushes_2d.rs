@@ -1,4 +1,4 @@
-use crate::bsp_tree_2d::BspTree2D;
+use crate::bsp::BspTree2D;
 use crate::trait_aliases::OrderedField;
 use gmath::{vec2::Vec2, vec3::ProjVec3};
 use num_integer::Integer;

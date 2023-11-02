@@ -1,5 +1,5 @@
-use crate::bsp_tree_node::{Internal, Node, NodeIndex};
-use crate::convex_shape::{ConvexShape, HyperplaneIndex, SplitResult, Splittable};
+use super::bsp_node::{BspNode, Internal, NodeIndex};
+use super::convex_shape::{ConvexShape, HyperplaneIndex, SplitResult, Splittable};
 use crate::primitives::{Hyperplane, Point};
 use crate::trait_aliases::OrderedField;
 use crate::tree_traversal::TreeDepthFirstIter;
@@ -13,7 +13,7 @@ where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
-    pub nodes: Vec<Node<F, DIM>>,
+    pub nodes: Vec<BspNode<F, DIM>>,
     pub bounding_shape: ConvexShape<F, DIM>,
 }
 
@@ -51,7 +51,7 @@ where
     pub fn with_bounding_shape(bounding_shape: ConvexShape<F, DIM>) -> Self {
         BspTree {
             bounding_shape,
-            nodes: vec![Node::Leaf(true)],
+            nodes: vec![BspNode::Leaf(true)],
         }
     }
 
@@ -63,7 +63,7 @@ where
         &self.bounding_shape
     }
 
-    pub fn node(&self, index: NodeIndex) -> Option<&Node<F, DIM>> {
+    pub fn node(&self, index: NodeIndex) -> Option<&BspNode<F, DIM>> {
         self.nodes.get(index)
     }
 
@@ -72,8 +72,8 @@ where
     /// iter subtree at index
     pub fn iter_subtree(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
         TreeDepthFirstIter::new(index, |node: &usize| match &self.nodes[*node] {
-            Node::Internal(internal) => vec![internal.front, internal.back],
-            Node::Leaf(_) => vec![],
+            BspNode::Internal(internal) => vec![internal.front, internal.back],
+            BspNode::Leaf(_) => vec![],
         })
     }
 
@@ -101,12 +101,12 @@ where
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>)| {
             let (node_id, shape) = node;
             match &self.nodes[*node_id] {
-                Node::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
+                BspNode::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
                     SplitResult::Front(front) => vec![(internal.front, front)],
                     SplitResult::Back(back) => vec![(internal.back, back)],
                     SplitResult::Split(front, back) => vec![(internal.front, front), (internal.back, back)],
                 },
-                Node::Leaf(_) => vec![],
+                BspNode::Leaf(_) => vec![],
             }
         })
     }
@@ -137,7 +137,7 @@ where
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>, SiblingMapping)| {
             let (node_id, shape, sibling_mapping) = node;
             match &self.nodes[*node_id] {
-                Node::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
+                BspNode::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
                     // SplitResult::Front/Back should generally not be reached because non-splitting planes should have been pruned before calling this function.
                     SplitResult::Front(front) => {
                         vec![(internal.front, front, sibling_mapping.clone())]
@@ -159,7 +159,7 @@ where
                         ]
                     }
                 },
-                Node::Leaf(_) => vec![],
+                BspNode::Leaf(_) => vec![],
             }
         })
     }
@@ -183,16 +183,16 @@ where
                 ConvexShape<F, DIM>: Splittable<F, DIM>,
             {
                 match &tree.nodes[check_node_id] {
-                    Node::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
+                    BspNode::Internal(internal) => match shape.split(internal.splitter.clone(), true) {
                         SplitResult::Front(front) => {
-                            if let Node::Leaf(_) = tree.nodes[internal.front] {
+                            if let BspNode::Leaf(_) = tree.nodes[internal.front] {
                                 vec![(internal.front, front, ParentUpdate::Replace(parent_id))]
                             } else {
                                 _children(tree, internal.front, parent_id, &front)
                             }
                         }
                         SplitResult::Back(back) => {
-                            if let Node::Leaf(_) = tree.nodes[internal.back] {
+                            if let BspNode::Leaf(_) = tree.nodes[internal.back] {
                                 vec![(internal.back, back, ParentUpdate::Replace(parent_id))]
                             } else {
                                 _children(tree, internal.back, parent_id, &back)
@@ -211,7 +211,7 @@ where
                             }
                         }
                     },
-                    Node::Leaf(_) => vec![],
+                    BspNode::Leaf(_) => vec![],
                 }
             }
             let (node_id, shape, _parent_update) = node;
@@ -229,12 +229,12 @@ where
                 .iter()
                 .enumerate()
                 .filter_map(|(node_id, node)| match node {
-                    Node::Internal(internal) => match (&self.nodes[internal.front], &self.nodes[internal.back]) {
-                        (Node::Leaf(true), Node::Leaf(true)) => Some((node_id, true)),
-                        (Node::Leaf(false), Node::Leaf(false)) => Some((node_id, false)),
+                    BspNode::Internal(internal) => match (&self.nodes[internal.front], &self.nodes[internal.back]) {
+                        (BspNode::Leaf(true), BspNode::Leaf(true)) => Some((node_id, true)),
+                        (BspNode::Leaf(false), BspNode::Leaf(false)) => Some((node_id, false)),
                         _ => None,
                     },
-                    Node::Leaf(_) => None,
+                    BspNode::Leaf(_) => None,
                 })
                 .collect();
 
@@ -244,7 +244,7 @@ where
 
             //TODO: perf: iter only merge_nodes in next iteration
             for (node_id, is_inside) in merge_nodes {
-                self.nodes[node_id] = Node::Leaf(is_inside)
+                self.nodes[node_id] = BspNode::Leaf(is_inside)
             }
         }
     }
@@ -300,8 +300,8 @@ where
     fn increase_root_index(&mut self, root_index: usize) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Leaf(_) => (),
-                Node::Internal(node) => {
+                BspNode::Leaf(_) => (),
+                BspNode::Internal(node) => {
                     node.front += root_index;
                     node.back += root_index;
                 }
@@ -351,8 +351,8 @@ where
     pub fn negate(&mut self) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Leaf(is_inside) => *is_inside = !*is_inside,
-                Node::Internal(_) => {}
+                BspNode::Leaf(is_inside) => *is_inside = !*is_inside,
+                BspNode::Internal(_) => {}
             };
         }
     }
@@ -367,13 +367,13 @@ where
     pub fn cut(&mut self, cut_plane: Hyperplane<F, DIM>) {
         let mut cut_tree = BspTree::<F, DIM>::with_bounding_shape(self.bounding_shape().clone());
         cut_tree.nodes = vec![
-            Node::Internal(Internal {
+            BspNode::Internal(Internal {
                 splitter: cut_plane,
                 front: 1,
                 back: 2,
             }),
-            Node::Leaf(false),
-            Node::Leaf(true),
+            BspNode::Leaf(false),
+            BspNode::Leaf(true),
         ];
         self.intersect(cut_tree);
     }
@@ -382,8 +382,8 @@ where
     pub fn mirror_dim(&mut self, dim: usize) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Internal(node) => node.splitter.mirror_dim(dim),
-                Node::Leaf(_) => (),
+                BspNode::Internal(node) => node.splitter.mirror_dim(dim),
+                BspNode::Leaf(_) => (),
             }
         }
     }
@@ -391,11 +391,11 @@ where
     pub fn rotate_dim_a_onto_dim_b(&mut self, dim_a: usize, dim_b: usize) {
         for node in self.nodes.iter_mut() {
             match node {
-                Node::Internal(node) => {
+                BspNode::Internal(node) => {
                     node.splitter.swap_dims(dim_a, dim_b);
                     node.splitter.mirror_dim(dim_a)
                 }
-                Node::Leaf(_) => (),
+                BspNode::Leaf(_) => (),
             }
         }
     }

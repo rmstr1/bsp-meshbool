@@ -8,13 +8,7 @@
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
 mod brushes;
 mod brushes_2d;
-mod bsp_tree;
-mod bsp_tree_2d;
-mod bsp_tree_3d;
-mod bsp_tree_node;
-mod convex_shape;
-mod convex_shape_2d;
-mod convex_shape_3d;
+mod bsp;
 mod curves;
 mod interpolation;
 mod polymesh;
@@ -27,8 +21,7 @@ mod trait_aliases;
 mod tree_traversal;
 mod util;
 
-use crate::bsp_tree_2d::BspTree2D;
-use crate::bsp_tree_3d::BspTree3D;
+use crate::bsp::{BspTree2D, BspTree3D};
 use crate::polymesh::PolyMesh;
 use crate::primitives_2d::{Line2D, Point2D};
 use crate::primitives_3d::{Plane3D, Point3D};

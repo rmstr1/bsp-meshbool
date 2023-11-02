@@ -1,4 +1,4 @@
-use crate::bsp_tree_3d::BspTree3D;
+use crate::bsp::BspTree3D;
 use crate::primitives_3d::Plane3D;
 use gmath::vec3::{vec3, Vec3};
 
