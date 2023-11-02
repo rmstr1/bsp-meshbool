@@ -128,14 +128,10 @@ where
         .enumerate()
     {
         // TODO: better handling of integers..
-        let integer_plane =
-            KVec::<F, 3, 3, 0, 1>::new(plane.inner.coefs.map(|coef| F::from((coef * 8.0).round() as i128)));
         verts.extend(profile_lines_3d.iter().map(|line| {
-            let line_f64 = motor.transform_kvec(line.clone());
-            let integer_line =
-                KVec::<F, 2, 3, 0, 1>::new(line_f64.coefs.map(|coef| F::from((coef * 8.0).round() as i128)));
-            let vert = integer_plane.antiwedge(integer_line);
-            vert
+            let line_transformed = motor.transform_kvec(line.clone());
+            let vert_f64 = plane.inner.antiwedge(line_transformed);
+            ProjVec4::new(vert_f64.coefs.map(|coef| F::from((coef * 100.0).round() as i128)))
         }));
 
         if index != sweep_curve.len() - 1 || sweep_loop {

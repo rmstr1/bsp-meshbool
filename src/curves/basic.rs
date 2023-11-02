@@ -38,6 +38,8 @@ where
     }
 
     points
+
+    // TODO: rm redundant colinear pts...
 }
 
 // points on a circle, counterclockwise

@@ -12,7 +12,6 @@ pub fn circle_points(
     n_points: usize,
 ) -> impl Iterator<Item = Vec2<f64>> {
     let up_vector = Vec2::new([-*start_vector.y(), *start_vector.x()]);
-
     (0..n_points).map(move |index| {
         let phi = std::f64::consts::TAU * (index as f64 / n_points as f64);
         let x = phi.cos();
@@ -39,7 +38,13 @@ where
     F: OrderedField + Integer + From<i128>,
 {
     let points: Vec<_> = circle_points(center, up_vector, r, n_points)
-        .map(|point| ProjVec3::new([F::from(*point.x() as i128), F::from(*point.y() as i128), F::one()]))
+        .map(|point| {
+            ProjVec3::new([
+                F::from((*point.x()).round() as i128),
+                F::from((*point.y()).round() as i128),
+                F::one(),
+            ])
+        })
         .collect();
 
     BspTree2D::from_vert_loop(r_bb, &points)

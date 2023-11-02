@@ -54,10 +54,10 @@ fn main() {
     {
         println!("===================== generate profile_bsp ===================== ");
 
-        let mut profile_bsp2d = curves::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 15.0, 6, 10000);
-        let mut b = profile_bsp2d.clone();
-        b.translate(18, 0);
-        profile_bsp2d.union(b);
+        let mut profile_bsp2d = curves::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 4.0, 4, 10000);
+        profile_bsp2d.translate(-4, 0);
+        //let mut b = profile_bsp2d.clone();
+        //profile_bsp2d.union(b);
 
         let profile_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&profile_bsp2d)
             .into_iter()
@@ -66,21 +66,26 @@ fn main() {
 
         // ---
 
-        //let mut sweep_bsp2d = curves::circle(vec2(0.0, 0.0), vec2(1.0, 1.0).normalize(), 100.0, 8, 10000);
-        //let mut b = sweep_bsp2d.clone();
-        //b.translate(0, 100);
-        //sweep_bsp2d.union(b);
-        let sweep_bsp2d = curves::aa_box(vec2(0, 0), 100, 160, 10000);
+        //let sweep_bsp2d = curves::circle(vec2(0.0, 60.0), vec2(0.0, 1.0).normalize(), 60.0, 12, 10000);
+        //let sweep_bsp2d = curves::aa_box(vec2(0, 0), 100, 160, 10000);
+        //let sweep_bsp2d = curves::round_arch(BigInt::from(60), BigInt::from(160), 12, BigInt::from(10000));
+        let sweep_bsp2d = curves::pointed_arch(
+            BigInt::from(60),
+            BigInt::from(160),
+            BigInt::from(80),
+            24,
+            BigInt::from(10000),
+        );
 
         let sweep_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&sweep_bsp2d)
             .into_iter()
-            .map(|pt| {
-                let v =
-                    gmath::kvec::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef as f64)).project_to_vec2();
+            .map(|mut pt| {
+                pt.simplify_integer_coefs();
+                let v = gmath::kvec::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef.to_f64().unwrap()))
+                    .project_to_vec2();
                 vec3(*v.x(), 0.0, *v.y())
             })
             .collect();
-
         // ---
 
         let (sweep_bsp, verts, faces) = sweep::loop_sweep_profile(BigInt::from(10000), &profile_loop, &sweep_loop);
