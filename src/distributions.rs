@@ -19,7 +19,6 @@ pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl rand::Rn
     let theta = std::f64::consts::TAU * rng.gen::<f64>();
     let rmin_sqared = r_min * r_min;
     let rmax_sqared = r_max * r_max;
-
     let r = (rng.gen::<f64>() * (rmax_sqared - rmin_sqared) + rmin_sqared).sqrt();
     vec2(theta.cos(), theta.sin()) * r
 }
@@ -34,8 +33,11 @@ pub fn poisson_disk_2d<const K: usize>(
     rng: &mut impl rand::Rng,
 ) -> Vec<Vec2<f64>> {
     // get grid cell from point coords; TODO: wrap index?
-    fn grid_coords(p: Vec2<f64>, gridsize: f64) -> (usize, usize) {
-        ((p.x() / gridsize).floor() as usize, (p.y() / gridsize).floor() as usize)
+    fn grid_coords(p: Vec2<f64>, cell_size: f64) -> (usize, usize) {
+        (
+            (p.x() / cell_size).floor() as usize,
+            (p.y() / cell_size).floor() as usize,
+        )
     }
 
     // check nearby grid cells if p is far enough from othe sample points
@@ -48,10 +50,12 @@ pub fn poisson_disk_2d<const K: usize>(
         grid_w: usize,
         grid_h: usize,
     ) -> bool {
-        let x_range = (gx as i32 - 2).max(0) as usize..(gx + 3).min(grid_w);
-        let y_range = (gy as i32 - 2).max(0) as usize..(gy + 3).min(grid_h);
-        for x in x_range {
-            for y in y_range.clone() {
+        let x_min = (gx as i32 - 2).max(0) as usize; // TODO: wrap?
+        let x_max = (gx + 3).min(grid_w);
+        let y_min = (gy as i32 - 2).max(0) as usize; // TODO: wrap?
+        let y_max = (gy + 3).min(grid_h);
+        for x in x_min..x_max {
+            for y in y_min..y_max {
                 if let Some(g) = grid[x][y] {
                     // TODO: user provided norm?
                     if (p - g).norm() <= min_dist {
@@ -63,17 +67,17 @@ pub fn poisson_disk_2d<const K: usize>(
         true
     }
 
-    let gridsize = min_dist / 2.0_f64.sqrt(); // DIM.sqrt
+    let cell_size = min_dist / 2.0_f64.sqrt(); // DIM.sqrt
 
-    let grid_w = (width / gridsize).ceil() as usize;
-    let grid_h = (height / gridsize).ceil() as usize;
+    let grid_w = (width / cell_size).ceil() as usize;
+    let grid_h = (height / cell_size).ceil() as usize;
 
     let mut grid: Vec<Vec<_>> = vec![vec![None; grid_h]; grid_w];
 
     let p = vec2(width * rng.gen::<f64>(), height * rng.gen::<f64>());
     let mut active_list = vec![p];
 
-    let (grid_x, grid_y) = grid_coords(p, gridsize);
+    let (grid_x, grid_y) = grid_coords(p, cell_size);
     grid[grid_x][grid_y] = Some(p);
 
     while !active_list.is_empty() {
@@ -90,7 +94,7 @@ pub fn poisson_disk_2d<const K: usize>(
                 continue;
             }
 
-            let (grid_x, grid_y) = grid_coords(p, gridsize);
+            let (grid_x, grid_y) = grid_coords(p, cell_size);
 
             if fits(p, min_dist, &grid, grid_x, grid_y, grid_w, grid_h) {
                 grid[grid_x][grid_y] = Some(p);
