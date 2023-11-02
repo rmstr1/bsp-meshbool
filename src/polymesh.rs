@@ -116,13 +116,14 @@ where
         }
     }
 
-    pub fn from_bsp_tree(tree: &BspTree<F, 3>, f64_converter_fn: impl Fn(&F) -> f64) -> Self {
+    pub fn from_bsp_tree(tree: &BspTree<F, 3>, f64_converter_fn: impl Fn(&F) -> f64) -> Self
+    where
+        F: std::marker::Sync + std::marker::Send,
+    {
         let mut polymesh = Self::new();
         let mut he_mapping = HashMap::new();
 
-        let boundary_polygons = tree.boundary_polygons();
-
-        for face in boundary_polygons {
+        for face in tree.boundary_polygons() {
             polymesh.add_face(face.hyperplane, face.points, &mut he_mapping, &f64_converter_fn);
         }
 
