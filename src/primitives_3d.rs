@@ -11,7 +11,7 @@ pub type Point3D<F> = Point<F, 3>;
 
 impl<F> Point3D<F>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     #[inline]
     pub fn x(&self) -> &F {
@@ -28,25 +28,32 @@ where
         self.inner.z()
     }
 
-    pub fn wedge(&self, other: &Point3D<F>) -> Line<F> {
-        Line {
+    pub fn wedge(&self, other: &Point3D<F>) -> Line3D<F> {
+        Line3D {
             inner: self.inner.wedge(other.inner.clone()),
         }
     }
 }
 
 #[derive(Copy, Clone, Debug)]
-pub struct Line<F> {
+pub struct Line3D<F> {
     inner: KVec<F, 2, 3, 0, 1>,
 }
 
-impl<F> Line<F>
+impl<F> Line3D<F>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     pub fn meet_plane(&self, f: &Plane3D<F>) -> Point3D<F> {
         let new_point_inner = self.inner.antiwedge(f.inner.clone());
         Point3D { inner: new_point_inner }
+    }
+
+    pub fn contains_point(&self, p: &Point3D<F>) -> bool {
+        let plane = Plane3D {
+            inner: self.inner.wedge(p.inner.clone()),
+        };
+        return plane.x() == &F::zero() && plane.y() == &F::zero() && plane.z() == &F::zero();
     }
 
     pub fn flip_by(&mut self, other: &Plane3D<F>) {
@@ -60,7 +67,7 @@ pub type Plane3D<F> = Hyperplane<F, 3>;
 
 impl<F> Plane3D<F>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     pub fn from_projvec_coords(x: F, y: F, z: F, w: F) -> Self {
         let projvec4 = ProjVec4::new([x, y, z, w]);
@@ -135,11 +142,17 @@ where
         let new_plane_inner = self_lc_weight.wedge(line);
         Self { inner: new_plane_inner }
     }
+
+    pub fn meet_plane(&self, f: &Plane3D<F>) -> Line3D<F> {
+        Line3D {
+            inner: self.inner.antiwedge(f.inner.clone()),
+        }
+    }
 }
 
 impl<F> Intersect<3> for Plane3D<F>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     type IntersectionResult = Point3D<F>;
     fn intersect(inputs: [&Self; 3]) -> Self::IntersectionResult {

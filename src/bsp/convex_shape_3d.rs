@@ -1,7 +1,7 @@
 use super::convex_shape::{ConvexShape, HyperplaneIndex, PointEntry, SplitResult, Splittable};
 use crate::primitives::Hyperplane;
 use crate::primitives::Intersect;
-use crate::primitives_3d::Plane3D;
+use crate::primitives_3d::{Plane3D, Point3D};
 use crate::sorted_tuple::SortedTuple;
 use crate::trait_aliases::OrderedField;
 use gmath::vec3::vec3;
@@ -143,5 +143,62 @@ where
             hyperplanes,
             points,
         }
+    }
+
+    /// intersection of face-polygons of self and other, where the faces are specified by hyperplane ids
+    /// TODO: refactor into polygon struct?
+    pub fn get_points_on_line_segment(
+        &self,
+        other: &Self,
+        polygon_plane_id: HyperplaneIndex,
+        line_segment_plane_id: HyperplaneIndex,
+    ) -> Option<Vec<Point3D<F>>> {
+        let polygon = self.get_face_shape_from_hyperplane_index(line_segment_plane_id)?;
+        let other_polygon = other.get_face_shape_from_hyperplane_index(line_segment_plane_id)?;
+
+        let mut other_points: Vec<_> = other_polygon.points().collect();
+        other_points.dedup();
+        if other_points.len() < 3 {
+            return None;
+        }
+
+        // generate outwards facing hyperplanes for polygon:
+        let self_outwards_facing_hyperplanes: Vec<_> = polygon
+            .hyperplanes
+            .iter()
+            .filter(|(test_hyperplane_id, _hyperplane)| {
+                **test_hyperplane_id != line_segment_plane_id && **test_hyperplane_id != polygon_plane_id
+            })
+            .filter_map(|(_test_hyperplane_id, hyperplane)| {
+                match polygon.plane_is_canonically_oriented(hyperplane) {
+                    Some(canonical) => {
+                        if canonical {
+                            Some(hyperplane.clone())
+                        } else {
+                            // other points of this convex shape are in front of the hyperplane,
+                            // therefore invert the hyperplane so its normal is pointing out of the shape
+                            Some(hyperplane.clone().inverted())
+                        }
+                    }
+                    None => None,
+                }
+            })
+            .collect();
+
+        if self_outwards_facing_hyperplanes.len() < 2 {
+            return None;
+        }
+
+        let polygon_plane = self.hyperplane(polygon_plane_id);
+        if let Some(split) = other_polygon.split(polygon_plane.clone(), true).back() {
+            other_points.extend(split.points());
+        }
+        other_points.retain(|pt| pt.classify_by(&polygon_plane) == F::zero());
+
+        for outwards_plane in self_outwards_facing_hyperplanes {
+            other_points.retain(|pt| pt.classify_by(&outwards_plane) <= F::zero());
+        }
+
+        Some(other_points)
     }
 }

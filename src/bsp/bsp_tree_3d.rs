@@ -257,12 +257,12 @@ where
                                             })
                                         })
                                     {
-                                        if let Some(cut_cut_face) = cut_face.intersect_shapes_on_hyperplane(
+                                        if let Some(cut_cut_points) = cut_face.get_points_on_line_segment(
                                             &reprune_shape,
+                                            plane_id,
                                             other_plane_id,
-                                            false,
                                         ) {
-                                            points.extend(cut_cut_face.points());
+                                            points.extend(cut_cut_points);
                                         }
                                     }
 
