@@ -10,6 +10,7 @@ mod brushes;
 mod brushes_2d;
 mod bsp;
 mod curves;
+mod distributions;
 mod interpolation;
 mod polymesh;
 mod primitives;

@@ -1,0 +1,90 @@
+use gmath::vec2::{vec2, Vec2};
+
+/// 2D Bridsons algorithm for generatind 2d posson noise in range (0..width, 0..height)
+/// https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph07-poissondisk.pdf
+/// typical K: 30
+pub fn poisson_disk<const K: usize>(
+    width: f64,
+    height: f64,
+    min_dist: f64,
+    rng: &mut impl rand::Rng,
+) -> Vec<Vec2<f64>> {
+    // get grid cell from point coords; TODO: wrap index?
+    fn grid_coords(p: Vec2<f64>, gridsize: f64) -> (usize, usize) {
+        ((p.x() / gridsize).floor() as usize, (p.y() / gridsize).floor() as usize)
+    }
+
+    // check nearby grid cells if p is far enough from othe sample points
+    fn fits(
+        p: Vec2<f64>,
+        min_dist: f64,
+        grid: &[Vec<Option<Vec2<f64>>>],
+        gx: usize,
+        gy: usize,
+        grid_w: usize,
+        grid_h: usize,
+    ) -> bool {
+        let x_range = (gx as i32 - 2).max(0) as usize..(gx + 3).min(grid_w);
+        let y_range = (gy as i32 - 2).max(0) as usize..(gy + 3).min(grid_h);
+        for x in x_range {
+            for y in y_range.clone() {
+                if let Some(g) = grid[x][y] {
+                    if (p - g).norm() <= min_dist {
+                        return false;
+                    }
+                }
+            }
+        }
+        true
+    }
+
+    let gridsize = min_dist / 2.0_f64.sqrt(); // DIM.sqrt
+
+    let grid_w = (width / gridsize).ceil() as usize;
+    let grid_h = (height / gridsize).ceil() as usize;
+
+    let mut grid: Vec<Vec<_>> = vec![vec![None; grid_h]; grid_w];
+
+    let p = vec2(width * rng.gen::<f64>(), height * rng.gen::<f64>());
+    let mut active_list = vec![p];
+
+    let (grid_x, grid_y) = grid_coords(p, gridsize);
+    grid[grid_x][grid_y] = Some(p);
+
+    while !active_list.is_empty() {
+        let index = rng.gen_range(0..active_list.len());
+        let q = active_list[index];
+
+        let mut found = false;
+        for _ in 0..K {
+            let theta = std::f64::consts::TAU * rng.gen::<f64>();
+            let d = min_dist * (1.0 + rng.gen::<f64>()).sqrt();
+            let p = q + vec2(theta.cos(), theta.sin()) * d;
+
+            if !(&0.0 <= p.x() && p.x() < &width && &0.0 <= p.y() && p.y() < &height) {
+                // p is outside of grid;
+                // TODO: wrap p??
+                continue;
+            }
+
+            let (grid_x, grid_y) = grid_coords(p, gridsize);
+
+            if fits(p, min_dist, &grid, grid_x, grid_y, grid_w, grid_h) {
+                grid[grid_x][grid_y] = Some(p);
+                active_list.push(p);
+                found = true;
+                break;
+            }
+        }
+
+        if !found {
+            // rm index from active list
+            let last_item = active_list.pop().unwrap();
+            if index != active_list.len() {
+                active_list[index] = last_item;
+            }
+        }
+    }
+
+    grid.into_iter().flatten().flatten().collect()
+}
