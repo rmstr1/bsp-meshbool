@@ -31,7 +31,7 @@ pub fn poisson_disk_2d<const K: usize>(
     height: f64,
     min_dist: f64,
     rng: &mut impl rand::Rng,
-) -> Vec<Vec2<f64>> {
+) -> impl Iterator<Item = Vec2<f64>> {
     // get grid cell from point coords; TODO: wrap index?
     fn grid_coords(p: Vec2<f64>, cell_size: f64) -> (usize, usize) {
         (
@@ -45,15 +45,15 @@ pub fn poisson_disk_2d<const K: usize>(
         p: Vec2<f64>,
         min_dist: f64,
         grid: &[Vec<Option<Vec2<f64>>>],
-        gx: usize,
-        gy: usize,
-        grid_w: usize,
-        grid_h: usize,
+        grid_x: usize,
+        grid_y: usize,
+        grid_width: usize,
+        grid_height: usize,
     ) -> bool {
-        let x_min = (gx as i32 - 2).max(0) as usize; // TODO: wrap?
-        let x_max = (gx + 3).min(grid_w);
-        let y_min = (gy as i32 - 2).max(0) as usize; // TODO: wrap?
-        let y_max = (gy + 3).min(grid_h);
+        let x_min = (grid_x as i32 - 2).max(0) as usize; // TODO: wrap?
+        let x_max = (grid_x + 3).min(grid_width);
+        let y_min = (grid_y as i32 - 2).max(0) as usize; // TODO: wrap?
+        let y_max = (grid_y + 3).min(grid_height);
         for x in x_min..x_max {
             for y in y_min..y_max {
                 if let Some(g) = grid[x][y] {
@@ -69,10 +69,10 @@ pub fn poisson_disk_2d<const K: usize>(
 
     let cell_size = min_dist / 2.0_f64.sqrt(); // DIM.sqrt
 
-    let grid_w = (width / cell_size).ceil() as usize;
-    let grid_h = (height / cell_size).ceil() as usize;
+    let grid_width = (width / cell_size).ceil() as usize;
+    let grid_height = (height / cell_size).ceil() as usize;
 
-    let mut grid: Vec<Vec<_>> = vec![vec![None; grid_h]; grid_w];
+    let mut grid: Vec<Vec<_>> = vec![vec![None; grid_height]; grid_width];
 
     let p = vec2(width * rng.gen::<f64>(), height * rng.gen::<f64>());
     let mut active_list = vec![p];
@@ -96,7 +96,7 @@ pub fn poisson_disk_2d<const K: usize>(
 
             let (grid_x, grid_y) = grid_coords(p, cell_size);
 
-            if fits(p, min_dist, &grid, grid_x, grid_y, grid_w, grid_h) {
+            if fits(p, min_dist, &grid, grid_x, grid_y, grid_width, grid_height) {
                 grid[grid_x][grid_y] = Some(p);
                 active_list.push(p);
                 found = true;
@@ -113,5 +113,5 @@ pub fn poisson_disk_2d<const K: usize>(
         }
     }
 
-    grid.into_iter().flatten().flatten().collect()
+    grid.into_iter().flatten().flatten()
 }
