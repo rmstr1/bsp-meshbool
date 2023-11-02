@@ -178,7 +178,7 @@ where
                         if canonical {
                             plane.clone()
                         } else {
-                            plane.clone().inverse()
+                            plane.clone().inverted()
                         }
                     }
                     None => {
@@ -301,7 +301,7 @@ where
                         if canonical {
                             plane.clone()
                         } else {
-                            plane.clone().inverse()
+                            plane.clone().inverted()
                         }
                     }
                     None => {

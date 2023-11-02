@@ -213,7 +213,7 @@ where
         &mut self.inner.coefs[Self::W_ID]
     }
 
-    pub fn inverse(&self) -> Self {
+    pub fn inverted(&self) -> Self {
         Self {
             inner: self.inner.reverse(),
         }

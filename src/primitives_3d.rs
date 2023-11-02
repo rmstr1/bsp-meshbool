@@ -28,12 +28,6 @@ where
         self.inner.z()
     }
 
-    pub fn new(x: F, y: F, z: F, w: F) -> Self {
-        Self {
-            inner: ProjVec4::new([x, y, z, w]),
-        }
-    }
-
     pub fn wedge(&self, other: &Point3D<F>) -> Line<F> {
         Line {
             inner: self.inner.wedge(other.inner.clone()),
@@ -68,7 +62,7 @@ impl<F> Plane3D<F>
 where
     F: Clone + Signed + NumRef + NumAssignRef,
 {
-    pub fn new(x: F, y: F, z: F, w: F) -> Self {
+    pub fn from_projvec_coords(x: F, y: F, z: F, w: F) -> Self {
         let projvec4 = ProjVec4::new([x, y, z, w]);
         Self {
             inner: projvec4.right_complement(),
@@ -99,7 +93,7 @@ where
         let [nx, ny, nz] = n.coefs;
         let [rx, ry, rz] = r0.coefs;
         let w = -(rx * &nx + ry * &ny + rz * &nz); // w = -(n dot r0);
-        Self::new(nx, ny, nz, w)
+        Self::from_projvec_coords(nx, ny, nz, w)
     }
 
     pub fn mirror_x(&mut self) {

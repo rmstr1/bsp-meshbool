@@ -195,7 +195,7 @@ where
                         } else {
                             // other points of this convex shape are in front of the hyperplane,
                             // therefore invert the hyperplane so its normal is pointing out of the shape
-                            hyperplane.clone().inverse()
+                            hyperplane.clone().inverted()
                         }
                     }
                     None => {

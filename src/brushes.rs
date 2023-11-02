@@ -26,7 +26,7 @@ pub fn random_concave(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspT
         let dir = random_direction(rng);
 
         let [x, y, z, w] = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
-        let split_plane = Plane3D::new(
+        let split_plane = Plane3D::from_projvec_coords(
             x.round() as i128,
             y.round() as i128,
             z.round() as i128,
@@ -46,13 +46,13 @@ pub fn cylinder(axis: Vec3<f64>, start_vector: Vec3<f64>, r: f64, h: f64, n_plan
     let [x, y, z, w] = plane_coords_from_n_and_r0(axis * 1000.0, axis * h / 2.0);
     let [x_neg, y_neg, z_neg, w_neg] = plane_coords_from_n_and_r0(axis * -1000.0, axis * h / -2.0);
 
-    brush_bsptree.cut(Plane3D::new(
+    brush_bsptree.cut(Plane3D::from_projvec_coords(
         x.round() as i128,
         y.round() as i128,
         z.round() as i128,
         w.round() as i128,
     ));
-    brush_bsptree.cut(Plane3D::new(
+    brush_bsptree.cut(Plane3D::from_projvec_coords(
         x_neg.round() as i128,
         y_neg.round() as i128,
         z_neg.round() as i128,
@@ -67,7 +67,7 @@ pub fn cylinder(axis: Vec3<f64>, start_vector: Vec3<f64>, r: f64, h: f64, n_plan
         let dir = start_vector * x + up_vector * y;
 
         let [x, y, z, w] = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
-        let split_plane = Plane3D::new(
+        let split_plane = Plane3D::from_projvec_coords(
             x.round() as i128,
             y.round() as i128,
             z.round() as i128,

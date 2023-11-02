@@ -21,16 +21,6 @@ where
         self.inner.y()
     }
 
-    pub fn new(x: F, y: F, w: F) -> Point2D<F> {
-        Point2D {
-            inner: ProjVec3::new([x, y, w]),
-        }
-    }
-
-    pub fn from_projvec3(projvec: ProjVec3<F>) -> Point2D<F> {
-        Point2D { inner: projvec }
-    }
-
     pub fn wedge(&self, other: &Point2D<F>) -> Line2D<F> {
         Line2D {
             inner: self.inner.wedge(other.inner.clone()),
@@ -44,7 +34,7 @@ impl<F> Line2D<F>
 where
     F: Clone + Signed + NumRef + NumAssignRef,
 {
-    pub fn new(x: F, y: F, w: F) -> Self {
+    pub fn from_projvec_coords(x: F, y: F, w: F) -> Self {
         let projvec3 = ProjVec3::new([x, y, w]);
         Line2D {
             inner: projvec3.right_complement(),
@@ -56,7 +46,7 @@ where
         let [nx, ny] = n.coefs;
         let [rx, ry] = r0.coefs;
         let w = -(rx * &nx + ry * &ny); // w = -(n dot r0);
-        Self::new(nx, ny, w)
+        Self::from_projvec_coords(nx, ny, w)
     }
 
     pub fn from_p_q(p: Vec2<F>, q: Vec2<F>) -> Self {

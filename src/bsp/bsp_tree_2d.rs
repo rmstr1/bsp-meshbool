@@ -54,7 +54,7 @@ where
 
             line.simplify_integer_coefs();
 
-            let pts = vec![Point2D::from_projvec3(a), Point2D::from_projvec3(b)];
+            let pts = vec![Point2D { inner: a }, Point2D { inner: b }];
 
             bsp.insert_line_segment(&pts, line);
         }
@@ -167,7 +167,7 @@ where
                         if canonical {
                             line.clone()
                         } else {
-                            line.clone().inverse()
+                            line.clone().inverted()
                         }
                     }
                     None => {
