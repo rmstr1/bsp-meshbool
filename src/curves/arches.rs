@@ -37,7 +37,7 @@ pub fn round_arch(r: BigInt, h: BigInt, n_circle_points: usize, r_bb: BigInt) ->
 
 /// round arch with center at (0, 0)
 /// h: full height, r: half-width, w: arch width
-pub fn pointed_arch(r: BigInt, h: BigInt, width: BigInt, n_circle_points: usize, r_bb: BigInt) -> BspTree2D<BigInt> {
+pub fn pointed_arch(r: BigInt, width: BigInt, h: BigInt, n_circle_points: usize, r_bb: BigInt) -> BspTree2D<BigInt> {
     let d: BigInt = width / 2 - r.clone();
 
     let mut arch = round_arch(r, h, n_circle_points, r_bb);
@@ -49,4 +49,84 @@ pub fn pointed_arch(r: BigInt, h: BigInt, width: BigInt, n_circle_points: usize,
     arch.intersect(right_arch);
 
     arch
+}
+
+pub fn three_centered_arch(
+    r_small: BigInt,
+    arch_height: BigInt, // (from 0 to r)
+    width: BigInt,
+    h: BigInt,
+    n_circle_points: usize,
+    r_bb: BigInt,
+) -> BspTree2D<BigInt> {
+    let h_f = (h).to_f64().unwrap();
+    let w_f = (width).to_f64().unwrap();
+    let arch_height_f = (arch_height).to_f64().unwrap();
+    let r_small_f = (r_small).to_f64().unwrap();
+
+    let left_small_center = vec2(-w_f / 2.0 + r_small_f, 0.0);
+
+    let b = vec2(0.0, arch_height_f - r_small_f);
+    let c = (left_small_center + b) / 2.0;
+
+    let bc = left_small_center - b;
+    let bc_normal = vec2(-bc.y(), *bc.x());
+
+    let large_center_offset = (c.with_w(1.0).wedge((c + bc_normal).with_w(1.0)))
+        .antiwedge(b.with_w(1.0).wedge(vec2(0.0, 0.0).with_w(1.0)))
+        .project_to_vec2();
+
+    let large_r = arch_height_f - large_center_offset.y();
+    let large_center = vec2(0.0, h_f - large_r);
+
+    let left_contact_point = large_center_offset + (large_center_offset - left_small_center).normalize() * large_r;
+    // TODO: we could sweep a circle to/from the contact points instead of boolean ops,
+    // so the points are placed more evenly on the arch?
+    let large_side_cut_distance = left_contact_point.x().abs();
+
+    let mut doorway = aa_box(
+        vec2(BigInt::from(0), h.clone() / 2 - arch_height.clone()),
+        width.clone() / 2,
+        h.clone() / 2,
+        r_bb.clone(),
+    );
+
+    let small_circle_l = circle(
+        vec2(-w_f / 2.0 + r_small_f, h_f - arch_height_f),
+        vec2(0.0, 1.0),
+        r_small_f,
+        n_circle_points,
+        r_bb.clone(),
+    );
+
+    let small_circle_r = circle(
+        vec2(w_f / 2.0 - r_small_f, h_f - arch_height_f),
+        vec2(0.0, 1.0),
+        r_small_f,
+        n_circle_points,
+        r_bb.clone(),
+    );
+
+    let mut large_circle = circle(large_center, vec2(0.0, 1.0), large_r, n_circle_points, r_bb.clone());
+
+    // dont extend large circle to the side where it would shadow the small circles.
+    large_circle.cut(Line2D::from_n_and_r0(
+        vec2(BigInt::from(-1), BigInt::from(0)),
+        vec2(BigInt::from(-large_side_cut_distance as i128), BigInt::from(0)),
+    ));
+    large_circle.cut(Line2D::from_n_and_r0(
+        vec2(BigInt::from(1), BigInt::from(0)),
+        vec2(BigInt::from(large_side_cut_distance as i128), BigInt::from(0)),
+    ));
+
+    doorway.union(small_circle_l);
+    doorway.union(small_circle_r);
+    doorway.union(large_circle);
+
+    doorway.cut(Line2D::from_n_and_r0(
+        vec2(BigInt::from(0), BigInt::from(-1)),
+        vec2(BigInt::from(0), BigInt::from(0)),
+    ));
+
+    doorway
 }
