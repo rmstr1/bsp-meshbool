@@ -47,9 +47,9 @@ where
         !self.is_internal()
     }
 
-    pub(crate) fn is_leaf_outside(&self) -> bool {
+    pub(crate) fn is_leaf_masked(&self, is_inside: bool) -> bool {
         match self {
-            BspNode::Leaf(false) => true,
+            BspNode::Leaf(b) if *b == is_inside => true,
             _ => false,
         }
     }
@@ -57,6 +57,13 @@ where
     pub(crate) fn is_leaf_inside(&self) -> bool {
         match self {
             BspNode::Leaf(true) => true,
+            _ => false,
+        }
+    }
+
+    pub(crate) fn is_leaf_outside(&self) -> bool {
+        match self {
+            BspNode::Leaf(false) => true,
             _ => false,
         }
     }

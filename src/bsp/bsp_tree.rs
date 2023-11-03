@@ -111,21 +111,19 @@ where
         })
     }
 
+    /// accumulate shapes and iterate over leaf nodes with shapes
     pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
         self.iter_shapes()
             .filter(|(node_id, _shape)| self.nodes[*node_id].is_leaf())
     }
 
-    /// accumulate shapes and iterate over inner leaf nodes with shapes
-    pub fn iter_inner_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
+    /// accumulate shapes and iterate over either inner or outer leaf nodes with shapes; where inner/outer is specified by is_inside
+    pub fn iter_leafs_with_shapes_masked(
+        &self,
+        is_inside: bool,
+    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
         self.iter_shapes()
-            .filter(|(node_id, _shape)| self.nodes[*node_id].is_leaf_inside())
-    }
-
-    /// accumulate shapes and iterate over inner leaf nodes with shapes
-    pub fn iter_outer_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
-        self.iter_shapes()
-            .filter(|(node_id, _shape)| self.nodes[*node_id].is_leaf_outside())
+            .filter(move |(node_id, _shape)| self.nodes[*node_id].is_leaf_masked(is_inside))
     }
 
     /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
@@ -311,11 +309,9 @@ where
 
     // ===== boolean ops =====
 
-    /// computes the intersection of self with other
-    /// at each INNER leaf shape of self, add the bsp tree of other, intersected with the leaf shape.
-    pub fn intersect(&mut self, other: Self) {
+    fn merge_masked(&mut self, other: Self, is_inside: bool) {
         assert![!other.nodes.is_empty()];
-        let inner_leafs: Vec<_> = self.iter_inner_leafs_with_shapes().collect(); // TODO: cached
+        let inner_leafs: Vec<_> = self.iter_leafs_with_shapes_masked(is_inside).collect(); // TODO: cached
         for (leaf_id, leaf_shape) in inner_leafs {
             let mut pruned_tree = other.intersect_with_convex_shape(&leaf_shape);
             if !pruned_tree.nodes.is_empty() {
@@ -329,22 +325,16 @@ where
         self.collapse_non_cutting_nodes();
     }
 
+    /// computes the intersection of self with other
+    /// at each INNER leaf shape of self, add the bsp tree of other, intersected with the leaf shape.
+    pub fn intersect(&mut self, other: Self) {
+        self.merge_masked(other, true);
+    }
+
     /// computes the union of self with other
     /// at each OUTER leaf shape of self, add the bsp tree of other, intersected with the leaf shape.
     pub fn union(&mut self, other: Self) {
-        assert![!other.nodes.is_empty()];
-        let outer_leafs: Vec<_> = self.iter_outer_leafs_with_shapes().collect(); // TODO: cached
-        for (leaf_id, leaf_shape) in outer_leafs {
-            let mut pruned_tree = other.intersect_with_convex_shape(&leaf_shape);
-            if !pruned_tree.nodes.is_empty() {
-                let base_index = self.nodes.len() - 1;
-                pruned_tree.increase_root_index(base_index);
-                self.nodes[leaf_id] = pruned_tree.nodes[0].clone(); // insert the root at current leaf location
-                self.nodes.extend(pruned_tree.nodes.into_iter().skip(1)); // append the remaining nodes at the end
-            }
-        }
-        self.merge_suboptimal_leafs();
-        self.collapse_non_cutting_nodes();
+        self.merge_masked(other, false);
     }
 
     /// negates is_inside for all leafs
