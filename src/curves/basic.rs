@@ -29,7 +29,7 @@ where
         }
     }
 
-    let mut points = Vec::with_capacity(edges.len() + 1);
+    let mut points = Vec::with_capacity(edges.len() + 3);
     let (_first, mut next) = edges.pop_first().unwrap();
     points.push(next.clone());
     while let Some(val) = edges.remove(&next) {
@@ -37,9 +37,27 @@ where
         next = val;
     }
 
-    points
+    if points.len() < 3 {
+        return points;
+    }
 
-    // TODO: rm redundant colinear pts...
+    points.push(points[0].clone());
+    points.push(points[1].clone());
+
+    // remove colinear points.
+    points
+        .windows(3)
+        .filter_map(|window| {
+            let prev = &window[0];
+            let current = &window[1];
+            let next = &window[2];
+            if prev.inner.wedge(current.inner.clone()).wedge(next.inner.clone()).coefs[0] != F::zero() {
+                Some(current.clone())
+            } else {
+                None
+            }
+        })
+        .collect()
 }
 
 // points on a circle, counterclockwise
