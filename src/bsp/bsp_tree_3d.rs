@@ -292,88 +292,95 @@ where
 
     /// extract the boundary polygons without cutting polygons against other sibling nodes, so that the resulting polygon mesh may have t-connections
     /// used for bsp simplifiyation by reconstruction.
-    pub fn boundary_polygons_non_manifold(&self) -> Vec<BoundaryPolytope<F, 3>> {
+    pub fn boundary_polygons_non_manifold(&self) -> Vec<BoundaryPolytope<F, 3>>
+    where
+        F: std::marker::Sync + std::marker::Send,
+    {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
-        let mut boundary_polygons = Vec::<BoundaryPolytope<F, 3>>::new();
 
-        // collect all  polygons
-        for (node_id, shape, sibling_mapping) in self
+        let sibm: Vec<_> = self
             .iter_shapes_with_sibling_mapping()
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
-        {
-            for (plane_id, face_polygon) in shape.iter_face_shapes() {
-                let plane = shape.hyperplane(plane_id).clone();
-                let outwards_facing_plane = match shape.plane_is_canonically_oriented(&plane) {
-                    Some(canonical) => {
-                        if canonical {
-                            plane.clone()
-                        } else {
-                            plane.clone().inverted()
-                        }
-                    }
-                    None => {
-                        println!("zero-volume shape");
-                        plane.clone()
-                    }
-                };
+            .collect();
 
-                if plane_id < self.bounding_shape().n_hyperplanes() {
-                    // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                    boundary_polygons.push(BoundaryPolytope {
-                        node_id,
-                        sibling_node_id: None,
-                        hyperplane: outwards_facing_plane,
-                        points: BTreeSet::from_iter(face_polygon.points()),
-                    });
-                } else {
-                    let sibling_id = sibling_mapping[&plane_id];
+        // collect all  polygons
+        sibm.into_par_iter()
+            .flat_map_iter(|(node_id, shape, sibling_mapping)| {
+                let mut boundary_polygons = Vec::new();
 
-                    let sibling_outer_leaf_shapes: Vec<_> = self
-                        .iter_subtree_outer_leafs(sibling_id)
-                        .filter_map(|index| {
-                            let shape = leaf_shapes_cache.get(&index)?;
-                            if shape.contains_hyperplane_id(plane_id) {
-                                Some((index, shape))
+                for (plane_id, face_polygon) in shape.iter_face_shapes() {
+                    let plane = shape.hyperplane(plane_id).clone();
+                    let outwards_facing_plane = match shape.plane_is_canonically_oriented(&plane) {
+                        Some(canonical) => {
+                            if canonical {
+                                plane.clone()
                             } else {
-                                None
+                                plane.clone().inverted()
                             }
-                        })
-                        .collect();
+                        }
+                        None => {
+                            println!("zero-volume shape");
+                            plane.clone()
+                        }
+                    };
 
-                    // cut polygons against outer sibling shapes.
-                    for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
-                        if let Some(cut_face) =
-                            face_polygon.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, plane_id)
-                        {
-                            if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
-                                let points = BTreeSet::from_iter(cut_face.points());
+                    if plane_id < self.bounding_shape().n_hyperplanes() {
+                        // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
+                        boundary_polygons.push(BoundaryPolytope {
+                            node_id,
+                            sibling_node_id: None,
+                            hyperplane: outwards_facing_plane,
+                            points: BTreeSet::from_iter(face_polygon.points()),
+                        });
+                    } else {
+                        let sibling_id = sibling_mapping[&plane_id];
 
-                                // Test both point planes that are not the polygon normal plane against all other points;
-                                // if one of the plane contains all other points, the face is degenerate.
-                                let colinear = point_planes
-                                    .into_iter()
-                                    .filter(|test_plane_id| *test_plane_id != plane_id)
-                                    .any(|test_plane_id| {
-                                        let test_plane = cut_face.hyperplane(test_plane_id);
-                                        points.iter().all(|point| point.classify_by(test_plane) == F::zero())
-                                    });
+                        let sibling_outer_leaf_shapes: Vec<_> = self
+                            .iter_subtree_outer_leafs(sibling_id)
+                            .filter_map(|index| {
+                                let shape = leaf_shapes_cache.get(&index)?;
+                                if shape.contains_hyperplane_id(plane_id) {
+                                    Some((index, shape))
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
 
-                                // ignore degenerate (colinear) faces
-                                if !colinear {
-                                    boundary_polygons.push(BoundaryPolytope {
-                                        node_id,
-                                        sibling_node_id: Some(*sibling_outer_leaf_id),
-                                        hyperplane: outwards_facing_plane.clone(),
-                                        points,
-                                    });
+                        // cut polygons against outer sibling shapes.
+                        for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
+                            if let Some(cut_face) =
+                                face_polygon.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, plane_id)
+                            {
+                                if let Some(&(_, point_planes)) = cut_face.point_entries().first() {
+                                    let points = BTreeSet::from_iter(cut_face.points());
+
+                                    // Test both point planes that are not the polygon normal plane against all other points;
+                                    // if one of the plane contains all other points, the face is degenerate.
+                                    let colinear = point_planes
+                                        .into_iter()
+                                        .filter(|test_plane_id| *test_plane_id != plane_id)
+                                        .any(|test_plane_id| {
+                                            let test_plane = cut_face.hyperplane(test_plane_id);
+                                            points.iter().all(|point| point.classify_by(test_plane) == F::zero())
+                                        });
+
+                                    // ignore degenerate (colinear) faces
+                                    if !colinear {
+                                        boundary_polygons.push(BoundaryPolytope {
+                                            node_id,
+                                            sibling_node_id: Some(*sibling_outer_leaf_id),
+                                            hyperplane: outwards_facing_plane.clone(),
+                                            points,
+                                        });
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
-
-        boundary_polygons
+                boundary_polygons
+            })
+            .collect()
     }
 }
