@@ -1,4 +1,5 @@
 use crate::bsp::BspTree3D;
+use crate::primitives_3d::Plane3D;
 use crate::trait_aliases::OrderedField;
 use gmath::motor4::Motor4;
 use gmath::vec3::{ProjVec3, Vec3};
@@ -7,7 +8,8 @@ use num_integer::Integer;
 use num_traits::Float;
 use rand::prelude::*;
 
-use crate::primitives_3d::Plane3D;
+// TODO: handle possible self-intersection?
+// maybe return an error?
 
 // NOTE: triangles are facing out if ring indices are provided in counterclockwise order
 pub fn ring_triangle_indices(n_verts: usize, start_index: usize, max_index: usize) -> impl Iterator<Item = [usize; 3]> {

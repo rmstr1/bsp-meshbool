@@ -7,15 +7,19 @@ use num_traits::ToPrimitive;
 
 // TODO: three point arch;four point arch(== pointed 3 point arch == tudor arch); rounded corner arch, segmental arch,  trefoil arch, Shouldered flat arch, etc..
 
+pub fn square_arch(half_width: BigInt, h: BigInt, r_bb: BigInt) -> BspTree2D<BigInt> {
+    aa_box(
+        vec2(BigInt::from(0), h.clone() / 2),
+        half_width.clone(),
+        h.clone() / 2,
+        r_bb.clone(),
+    )
+}
+
 /// round arch with center at (0, 0)
 /// h: full height, r: half-width
 pub fn round_arch(r: BigInt, h: BigInt, n_circle_points: usize, r_bb: BigInt) -> BspTree2D<BigInt> {
-    let mut doorway = aa_box(
-        vec2(BigInt::from(0), h.clone() / 2 - r.clone()),
-        r.clone(),
-        h.clone() / 2,
-        r_bb.clone(),
-    );
+    let mut base = square_arch(r.clone(), h.clone() - r.clone(), r_bb.clone());
 
     let circle = circle(
         vec2(0.0, (h - r.clone()).to_f64().unwrap()),
@@ -25,14 +29,14 @@ pub fn round_arch(r: BigInt, h: BigInt, n_circle_points: usize, r_bb: BigInt) ->
         r_bb,
     );
 
-    doorway.union(circle);
+    base.union(circle);
 
-    doorway.cut(Line2D::from_n_and_r0(
+    base.cut(Line2D::from_n_and_r0(
         vec2(BigInt::from(0), BigInt::from(-1)),
         vec2(BigInt::from(0), BigInt::from(0)),
     ));
 
-    doorway
+    base
 }
 
 pub fn segmental_arch(r: BigInt, width: BigInt, h: BigInt, n_circle_points: usize, r_bb: BigInt) -> BspTree2D<BigInt> {
@@ -101,12 +105,7 @@ pub fn three_centered_arch(
     // so the points are placed more evenly on the arch?
     let large_side_cut_distance = left_contact_point.x().abs();
 
-    let mut doorway = aa_box(
-        vec2(BigInt::from(0), h.clone() / 2 - arch_height.clone()),
-        width.clone() / 2,
-        h.clone() / 2,
-        r_bb.clone(),
-    );
+    let mut base = square_arch(width.clone() / 2, h.clone() - arch_height.clone(), r_bb.clone());
 
     let small_circle_l = circle(
         vec2(-w_f / 2.0 + r_small_f, h_f - arch_height_f),
@@ -136,16 +135,16 @@ pub fn three_centered_arch(
         vec2(BigInt::from(large_side_cut_distance as i128), BigInt::from(0)),
     ));
 
-    doorway.union(small_circle_l);
-    doorway.union(small_circle_r);
-    doorway.union(large_circle);
+    base.union(small_circle_l);
+    base.union(small_circle_r);
+    base.union(large_circle);
 
-    doorway.cut(Line2D::from_n_and_r0(
+    base.cut(Line2D::from_n_and_r0(
         vec2(BigInt::from(0), BigInt::from(-1)),
         vec2(BigInt::from(0), BigInt::from(0)),
     ));
 
-    doorway
+    base
 }
 
 /// round arch with center at (0, 0)
@@ -186,15 +185,12 @@ pub fn rounded_corner_arch(
     arch_left.translate(-d_inner.clone(), BigInt::from(0));
     arch_right.translate(d_inner.clone(), BigInt::from(0));
 
-    let mut center = aa_box(
-        vec2(BigInt::from(0), h.clone() / 2),
-        d_inner,
-        h.clone() / 2,
-        r_bb.clone(),
-    );
+    let mut base = square_arch(d_inner, h.clone(), r_bb);
 
-    center.union(arch_left);
-    center.union(arch_right);
+    base.union(arch_left);
+    base.union(arch_right);
 
-    center
+    base
 }
+
+// TODO: shouldered arch, trefoil arch, multifoil arch: BUT: they contain concave parts; which might self-intersect during sweeping.

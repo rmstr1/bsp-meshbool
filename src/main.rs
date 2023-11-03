@@ -57,9 +57,9 @@ fn main() {
         let mut profile_bsp2d = curves::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 8.0, 6, 10000);
         profile_bsp2d.translate(-8, 0);
         //let mut b = profile_bsp2d.clone();
-        //b.translate(-6, 0);
+        //b.translate(-8, 0);
         //let mut c = b.clone();
-        //c.translate(-6, 0);
+        //c.translate(-8, 0);
         //profile_bsp2d.union(b);
         //profile_bsp2d.union(c);
 
@@ -72,7 +72,7 @@ fn main() {
 
         //let sweep_bsp2d = curves::circle(vec2(0.0, 60.0), vec2(0.0, 1.0).normalize(), 60.0, 12, 10000);
         //let sweep_bsp2d = curves::aa_box(vec2(0, 0), 100, 160, 10000);
-        //let sweep_bsp2d = curves::round_arch(BigInt::from(60), BigInt::from(160), 12, BigInt::from(10000));
+        //let sweep_bsp2d = curves::round_arch(BigInt::from(60), BigInt::from(160), 48, BigInt::from(10000));
         //let sweep_bsp2d = curves::pointed_arch(
         //    BigInt::from(60),
         //    BigInt::from(80),
@@ -112,7 +112,7 @@ fn main() {
         //    BigInt::from(150),
         //    BigInt::from(100),
         //    BigInt::from(200),
-        //    32,
+        //    48,
         //    BigInt::from(10000),
         //);
 
