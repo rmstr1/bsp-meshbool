@@ -35,6 +35,21 @@ pub fn round_arch(r: BigInt, h: BigInt, n_circle_points: usize, r_bb: BigInt) ->
     doorway
 }
 
+pub fn segmental_arch(r: BigInt, width: BigInt, h: BigInt, n_circle_points: usize, r_bb: BigInt) -> BspTree2D<BigInt> {
+    let mut base_arch = round_arch(r, h, n_circle_points, r_bb);
+
+    base_arch.cut(Line2D::from_n_and_r0(
+        vec2(BigInt::from(-1), BigInt::from(0)),
+        vec2(-width.clone() / 2, BigInt::from(0)),
+    ));
+    base_arch.cut(Line2D::from_n_and_r0(
+        vec2(BigInt::from(1), BigInt::from(0)),
+        vec2(width / 2, BigInt::from(0)),
+    ));
+
+    base_arch
+}
+
 /// round arch with center at (0, 0)
 /// h: full height, r: half-width, w: arch width
 pub fn pointed_arch(r: BigInt, width: BigInt, h: BigInt, n_circle_points: usize, r_bb: BigInt) -> BspTree2D<BigInt> {
@@ -59,6 +74,8 @@ pub fn three_centered_arch(
     n_circle_points: usize,
     r_bb: BigInt,
 ) -> BspTree2D<BigInt> {
+    assert!(arch_height > r_small);
+
     let h_f = (h).to_f64().unwrap();
     let w_f = (width).to_f64().unwrap();
     let arch_height_f = (arch_height).to_f64().unwrap();
@@ -129,4 +146,55 @@ pub fn three_centered_arch(
     ));
 
     doorway
+}
+
+/// round arch with center at (0, 0)
+/// h: full height, r: half-width, w: arch width
+pub fn four_centered_arch(
+    r_small: BigInt,
+    arch_height: BigInt, // (from 0 to r)
+    three_centered_width: BigInt,
+    width: BigInt,
+    h: BigInt,
+    n_circle_points: usize,
+    r_bb: BigInt,
+) -> BspTree2D<BigInt> {
+    let d: BigInt = width / 2 - three_centered_width.clone() / 2;
+
+    let mut arch = three_centered_arch(r_small, arch_height, three_centered_width, h, n_circle_points, r_bb);
+    let mut right_arch = arch.clone();
+
+    arch.translate(-d.clone(), BigInt::from(0));
+    right_arch.translate(d, BigInt::from(0));
+
+    arch.intersect(right_arch);
+
+    arch
+}
+
+pub fn rounded_corner_arch(
+    r: BigInt,
+    width: BigInt,
+    h: BigInt,
+    n_circle_points: usize,
+    r_bb: BigInt,
+) -> BspTree2D<BigInt> {
+    let d_inner: BigInt = width.clone() / 2 - r.clone();
+
+    let mut arch_left = round_arch(r, h.clone(), n_circle_points, r_bb.clone());
+    let mut arch_right = arch_left.clone();
+    arch_left.translate(-d_inner.clone(), BigInt::from(0));
+    arch_right.translate(d_inner.clone(), BigInt::from(0));
+
+    let mut center = aa_box(
+        vec2(BigInt::from(0), h.clone() / 2),
+        d_inner,
+        h.clone() / 2,
+        r_bb.clone(),
+    );
+
+    center.union(arch_left);
+    center.union(arch_right);
+
+    center
 }

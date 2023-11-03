@@ -54,8 +54,8 @@ fn main() {
     {
         println!("===================== generate profile_bsp ===================== ");
 
-        let mut profile_bsp2d = curves::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 4.0, 6, 10000);
-        profile_bsp2d.translate(-4, 0);
+        let mut profile_bsp2d = curves::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 8.0, 6, 10000);
+        profile_bsp2d.translate(-8, 0);
         //let mut b = profile_bsp2d.clone();
         //b.translate(-6, 0);
         //let mut c = b.clone();
@@ -81,14 +81,40 @@ fn main() {
         //    BigInt::from(10000),
         //);
 
+        //let sweep_bsp2d = curves::segmental_arch(
+        //    BigInt::from(60),
+        //    BigInt::from(80),
+        //    BigInt::from(160),
+        //    24,
+        //    BigInt::from(10000),
+        //);
+
+        //let sweep_bsp2d = curves::rounded_corner_arch(
+        //    BigInt::from(20),
+        //    BigInt::from(100),
+        //    BigInt::from(160),
+        //    24,
+        //    BigInt::from(10000),
+        //);
+
         let sweep_bsp2d = curves::three_centered_arch(
             BigInt::from(30),
             BigInt::from(40),
             BigInt::from(150),
             BigInt::from(200),
-            32,
+            48,
             BigInt::from(10000),
         );
+
+        //let sweep_bsp2d = curves::four_centered_arch(
+        //    BigInt::from(30),
+        //    BigInt::from(40),
+        //    BigInt::from(150),
+        //    BigInt::from(100),
+        //    BigInt::from(200),
+        //    32,
+        //    BigInt::from(10000),
+        //);
 
         let sweep_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&sweep_bsp2d)
             .into_iter()
