@@ -144,10 +144,6 @@ where
                 BspNode::Leaf(_) => {
                     let front_id = self.nodes.len();
                     let back_id = front_id + 1;
-                    //println!(
-                    //    " ----> inserted into {}; new front: {}, new back: {}",
-                    //    node_id, front_id, back_id
-                    //);
                     self.nodes.push(BspNode::Leaf(false)); // front leaf is outside by convention
                     self.nodes.push(BspNode::Leaf(true)); // back leaf is inside by convention
                     self.nodes[node_id] = BspNode::Internal(Internal {

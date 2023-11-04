@@ -80,13 +80,26 @@ pub fn cylinder(axis: Vec3<f64>, start_vector: Vec3<f64>, r: f64, h: f64, n_plan
     brush_bsptree
 }
 
-pub fn aa_box(rx: i128, ry: i128, rz: i128) -> BspTree3D<i128> {
+pub fn aa_box_centered(rx: i128, ry: i128, rz: i128) -> BspTree3D<i128> {
     let mut brush_bsptree = BspTree3D::<i128>::new(R_BB);
 
     for (normal, r) in [(vec3(1, 0, 0), rx), (vec3(0, 1, 0), ry), (vec3(0, 0, 1), rz)] {
         let split_plane = Plane3D::from_n_and_r0(normal, normal * r);
         brush_bsptree.cut(split_plane);
         let split_plane = Plane3D::from_n_and_r0(-normal, -normal * r);
+        brush_bsptree.cut(split_plane);
+    }
+
+    brush_bsptree
+}
+
+pub fn aa_box(width: i128, depth: i128, height: i128) -> BspTree3D<i128> {
+    let mut brush_bsptree = BspTree3D::<i128>::new(R_BB);
+
+    for (normal, d) in [(vec3(1, 0, 0), width), (vec3(0, 1, 0), depth), (vec3(0, 0, 1), height)] {
+        let split_plane = Plane3D::from_n_and_r0(-normal, vec3(0, 0, 0));
+        brush_bsptree.cut(split_plane);
+        let split_plane = Plane3D::from_n_and_r0(normal, normal * d);
         brush_bsptree.cut(split_plane);
     }
 
@@ -104,7 +117,7 @@ pub fn round_arch(r: i128, h: i128, thickness: i128, n_quarter_turn_planes: usiz
     );
     cylinder.translate(0, 0, h - r);
 
-    let mut doorway = aa_box(thickness / 2, r, (h - r) / 2);
+    let mut doorway = aa_box_centered(thickness / 2, r, (h - r) / 2);
     doorway.translate(0, 0, (h - r) / 2);
 
     doorway.union(cylinder);
