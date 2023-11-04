@@ -79,8 +79,8 @@ where
 
     pub fn normal_direction(&self) -> Vec2<F> {
         let left_complement = self.inner.clone().left_complement();
-        let [x, y, _] = left_complement.coefs;
-        vec2(x, y)
+        let [non_proj_coefs @ .., _w] = left_complement.coefs;
+        Vec2::new(non_proj_coefs)
     }
 
     pub fn perpendicular_line_containing_point(&self, p: &Point2D<F>) -> Self {

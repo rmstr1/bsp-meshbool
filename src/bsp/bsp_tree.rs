@@ -33,8 +33,6 @@ where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
-    pub node_id: usize,
-    pub sibling_node_id: Option<usize>,
     pub hyperplane: Hyperplane<F, DIM>,
     pub points: BTreeSet<Point<F, DIM>>,
 }

@@ -129,8 +129,8 @@ where
 
     pub fn normal_direction(&self) -> Vec3<F> {
         let left_complement = self.inner.clone().left_complement();
-        let [x, y, z, _] = left_complement.coefs;
-        vec3(x, y, z)
+        let [non_proj_coefs @ .., _w] = left_complement.coefs;
+        Vec3::new(non_proj_coefs)
     }
 
     /// TODO: orientation???

@@ -182,23 +182,7 @@ where
             .hyperplanes
             .iter()
             .filter(|(test_hyperplane_id, _hyperplane)| **test_hyperplane_id != hyperplane_id)
-            .map(|(_test_hyperplane_id, hyperplane)| {
-                match other_polygon.plane_is_canonically_oriented(hyperplane) {
-                    Some(canonical) => {
-                        if canonical {
-                            hyperplane.clone()
-                        } else {
-                            // other points of this convex shape are in front of the hyperplane,
-                            // therefore invert the hyperplane so its normal is pointing out of the shape
-                            hyperplane.clone().inverted()
-                        }
-                    }
-                    None => {
-                        println!("WARNING: unknown orientation of hyperplane: {}", _test_hyperplane_id);
-                        hyperplane.clone()
-                    }
-                }
-            });
+            .map(|(_test_hyperplane_id, hyperplane)| other_polygon.canonically_oriented_hyperplane(hyperplane.clone()));
 
         for hyperplane in other_outwards_facing_hyperplanes {
             polygon = polygon.split(hyperplane).back()?
@@ -224,5 +208,26 @@ where
                 None
             }
         })
+    }
+
+    pub fn canonically_oriented_hyperplane(&self, hyperplane: Hyperplane<F, DIM>) -> Hyperplane<F, DIM>
+    where
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
+    {
+        match self.plane_is_canonically_oriented(&hyperplane) {
+            Some(canonical) => {
+                if canonical {
+                    hyperplane
+                } else {
+                    // other points of this convex shape are in front of the hyperplane,
+                    // therefore invert the hyperplane so its normal is pointing out of the shape
+                    hyperplane.inverted()
+                }
+            }
+            None => {
+                println!("WARNING: unknown orientation of hyperplane, defaulted to current orientation",);
+                hyperplane
+            }
+        }
     }
 }

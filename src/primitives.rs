@@ -231,25 +231,6 @@ where
             (self.inner.coefs[dim_b_id].clone(), self.inner.coefs[dim_a_id].clone());
     }
 
-    //pub fn normal_direction(&self) -> KVec<F, 1, DIM, 0, 0>
-    //where
-    //    [(); binomial(DIM + 0 + 0, 1)]:,
-    //{
-    //    let left_complement = self.inner.clone().left_complement();
-    //    let [non_proj_coefs @ .., _w] = left_complement.coefs;
-    //    KVec::from(non_proj_coefs)
-    //}
-
-    /// TODO: orientation???
-    //pub fn perpendicular_plane_containing_points(&self, x: &PointN<F, DIM>, y: &PointN<F, DIM>) -> Self {
-    //    let mut self_lc_weight = self.inner.clone().left_complement();
-    //    self_lc_weight.coefs[3] = F::zero();
-    //
-    //    let line = x.inner.wedge(y.inner.clone());
-    //    let new_plane_inner = self_lc_weight.wedge(line);
-    //    Self { inner: new_plane_inner }
-    //}
-
     /// Returns true if the plane is degenerate (has zero hyervolume)
     pub fn is_degenerate(&self) -> bool {
         self.non_proj_coefs().all(|coef| coef == &F::zero())

@@ -167,25 +167,11 @@ where
 
                 for (plane_id, face_polygon) in shape.iter_face_shapes() {
                     let plane = shape.hyperplane(plane_id).clone();
-                    let outwards_facing_plane = match shape.plane_is_canonically_oriented(&plane) {
-                        Some(canonical) => {
-                            if canonical {
-                                plane.clone()
-                            } else {
-                                plane.clone().inverted()
-                            }
-                        }
-                        None => {
-                            println!("zero-volume shape");
-                            plane.clone()
-                        }
-                    };
+                    let outwards_facing_plane = shape.canonically_oriented_hyperplane(plane);
 
                     if plane_id < self.bounding_shape().n_hyperplanes() {
                         // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                         boundary_polygons.push(BoundaryPolytope {
-                            node_id,
-                            sibling_node_id: None,
                             hyperplane: outwards_facing_plane,
                             points: BTreeSet::from_iter(face_polygon.points()),
                         });
@@ -261,8 +247,6 @@ where
                                         }
 
                                         boundary_polygons.push(BoundaryPolytope {
-                                            node_id,
-                                            sibling_node_id: Some(*sibling_outer_leaf_id),
                                             hyperplane: outwards_facing_plane.clone(),
                                             points,
                                         });
@@ -297,25 +281,11 @@ where
 
                 for (plane_id, face_polygon) in shape.iter_face_shapes() {
                     let plane = shape.hyperplane(plane_id).clone();
-                    let outwards_facing_plane = match shape.plane_is_canonically_oriented(&plane) {
-                        Some(canonical) => {
-                            if canonical {
-                                plane.clone()
-                            } else {
-                                plane.clone().inverted()
-                            }
-                        }
-                        None => {
-                            println!("zero-volume shape");
-                            plane.clone()
-                        }
-                    };
+                    let outwards_facing_plane = shape.canonically_oriented_hyperplane(plane);
 
                     if plane_id < self.bounding_shape().n_hyperplanes() {
                         // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                         boundary_polygons.push(BoundaryPolytope {
-                            node_id,
-                            sibling_node_id: None,
                             hyperplane: outwards_facing_plane,
                             points: BTreeSet::from_iter(face_polygon.points()),
                         });
@@ -355,8 +325,6 @@ where
                                     // ignore degenerate (colinear) faces
                                     if !colinear {
                                         boundary_polygons.push(BoundaryPolytope {
-                                            node_id,
-                                            sibling_node_id: Some(*sibling_outer_leaf_id),
                                             hyperplane: outwards_facing_plane.clone(),
                                             points,
                                         });

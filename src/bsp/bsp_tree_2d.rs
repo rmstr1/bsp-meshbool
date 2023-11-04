@@ -152,26 +152,11 @@ where
         {
             for (line_id, face_shape) in shape.iter_face_shapes() {
                 let line = shape.hyperplane(line_id).clone();
-
-                let canonically_oriented_line = match shape.plane_is_canonically_oriented(&line) {
-                    Some(canonical) => {
-                        if canonical {
-                            line.clone()
-                        } else {
-                            line.clone().inverted()
-                        }
-                    }
-                    None => {
-                        println!("zero-area shape");
-                        line.clone()
-                    }
-                };
+                let canonically_oriented_line = shape.canonically_oriented_hyperplane(line);
 
                 if line_id < self.bounding_shape().n_hyperplanes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
                     boundary.push(BoundaryPolytope {
-                        node_id,
-                        sibling_node_id: None,
                         hyperplane: canonically_oriented_line,
                         points: BTreeSet::from_iter(face_shape.points()),
                     });
@@ -211,8 +196,6 @@ where
                                 // ignore degenerate (colinear) faces
                                 if !colinear {
                                     boundary.push(BoundaryPolytope {
-                                        node_id,
-                                        sibling_node_id: Some(*sibling_outer_leaf_id),
                                         hyperplane: canonically_oriented_line.clone(),
                                         points,
                                     });
