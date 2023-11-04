@@ -146,7 +146,7 @@ where
         let mut boundary = Vec::<BoundaryPolytope<F, 2>>::new();
 
         // collect all  polygons
-        for (node_id, shape, sibling_mapping) in self
+        for (_node_id, shape, sibling_mapping) in self
             .iter_shapes_with_sibling_mapping()
             .filter(|(node_id, _shape, _sibling_mapping)| self.nodes[*node_id].is_leaf_inside())
         {
@@ -176,7 +176,7 @@ where
                         .collect();
 
                     // cut boundary line segments against outer sibling shapes.
-                    for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
+                    for (_sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                         if let Some(cut_face_shape) =
                             face_shape.intersect_shapes_on_hyperplane(sibling_outer_leaf_shape, line_id)
                         {

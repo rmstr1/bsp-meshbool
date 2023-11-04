@@ -1,9 +1,5 @@
 use crate::primitives::{Hyperplane, Intersect, Point};
-use gmath::{
-    kvec::KVec,
-    vec3::{vec3, Vec3},
-    vec4::ProjVec4,
-};
+use gmath::{kvec::KVec, vec3::Vec3, vec4::ProjVec4};
 use num_traits::{NumAssignRef, NumRef, Signed};
 use std::fmt::Debug;
 

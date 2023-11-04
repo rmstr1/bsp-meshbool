@@ -123,7 +123,7 @@ where
         let mut polymesh = Self::new();
         let mut he_mapping = HashMap::new();
 
-        for face in tree.boundary_polygons() {
+        for face in tree.boundary_polygons(true) {
             polymesh.add_face(face.hyperplane, face.points, &mut he_mapping, &f64_converter_fn);
         }
 
