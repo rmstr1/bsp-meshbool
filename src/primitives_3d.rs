@@ -53,7 +53,7 @@ where
         let plane = Plane3D {
             inner: self.inner.wedge(p.inner.clone()),
         };
-        return plane.x() == &F::zero() && plane.y() == &F::zero() && plane.z() == &F::zero();
+        plane.is_degenerate()
     }
 
     pub fn flip_by(&mut self, other: &Plane3D<F>) {

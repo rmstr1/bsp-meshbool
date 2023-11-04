@@ -42,7 +42,7 @@ where
             let f = Plane3D {
                 inner: colinearity_test_line.wedge(test_pt.inner.clone()),
             };
-            f.x() == &F::zero() && f.y() == &F::zero() && f.z() == &F::zero()
+            f.is_degenerate()
         }) {
             println!("colinear face not inserted");
         }

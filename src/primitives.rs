@@ -250,6 +250,11 @@ where
     //    Self { inner: new_plane_inner }
     //}
 
+    /// Returns true if the plane is degenerate (has zero hyervolume)
+    pub fn is_degenerate(&self) -> bool {
+        self.non_proj_coefs().all(|coef| coef == &F::zero())
+    }
+
     pub fn translate(&mut self, translate_by: &[F; DIM])
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,

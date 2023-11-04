@@ -47,7 +47,7 @@ where
                     .wedge(face_projvecs[2].clone()),
             };
 
-            if plane.x() == &F::zero() && plane.y() == &F::zero() && plane.z() == &F::zero() {
+            if plane.is_degenerate() {
                 // discard degenerate face
                 continue;
             }

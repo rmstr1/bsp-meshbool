@@ -71,7 +71,7 @@ fn main() {
         // ---
 
         //let sweep_bsp2d = curves::circle(vec2(0.0, 60.0), vec2(0.0, 1.0).normalize(), 60.0, 12, 10000);
-        //let sweep_bsp2d = curves::aa_box(vec2(0, 0), 100, 160, 10000);
+        //let sweep_bsp2d = curves::aa_box_centered(vec2(0, 0), 100, 160, 10000);
         //let sweep_bsp2d = curves::round_arch(BigInt::from(60), BigInt::from(160), 48, BigInt::from(10000));
         //let sweep_bsp2d = curves::pointed_arch(
         //    BigInt::from(60),
@@ -162,16 +162,15 @@ fn main() {
         println!("sweep_mesh saved!");
     }
 
-    /*
     // test boxes..
     {
         println!("===================== generate test mesh ===================== ");
-        let mut bsp = brushes::aa_box(50, 50, 50);
-        let mut brush_1 = brushes::aa_box(40, 40, 40);
+        let mut bsp = brushes::aa_box_centered(50, 50, 50);
+        let mut brush_1 = brushes::aa_box_centered(40, 40, 40);
         let mut brush_2 = brush_1.clone();
 
-        brush_1.translate(0, -20, -10);
-        brush_2.translate(0, 30, 50);
+        brush_1.translate([0, -20, -10]);
+        brush_2.translate([0, 30, 50]);
         //
         bsp.union(brush_2);
         bsp.subtract(brush_1);
@@ -186,11 +185,11 @@ fn main() {
 
     {
         println!("===================== generate portal_mesh... ===================== ");
-        let mut bsp = brushes::aa_box(100, 100, 100);
+        let mut bsp = brushes::aa_box_centered(100, 100, 100);
         let step_size = 6;
 
         let mut brush = brushes::round_arch(40, 140, 700, 10);
-        brush.translate(0, 0, -100);
+        brush.translate([0, 0, -100]);
         bsp.subtract(brush);
 
         let n_steps = 4;
@@ -202,7 +201,7 @@ fn main() {
                 step_size * 2,
                 10,
             );
-            step_brush.translate(-100 + (n_steps - 1 - step) * step_size, 0, -100);
+            step_brush.translate([-100 + (n_steps - 1 - step) * step_size, 0, -100]);
             bsp.subtract(step_brush.clone());
         }
 
@@ -222,40 +221,40 @@ fn main() {
     // test vault..
     {
         println!("===================== generate vault_mesh... ===================== ");
-        let mut bsp = brushes::aa_box(100, 100, 100);
+        let mut bsp = brushes::aa_box_centered(100, 100, 100);
 
         let mut brush = brushes::round_arch(20, 80, 700, 5);
 
-        brush.translate(0, 0, 0);
+        brush.translate([0, 0, 0]);
 
         bsp.subtract(brush.clone());
 
-        brush.translate(0, -50, 0);
+        brush.translate([0, -50, 0]);
         bsp.subtract(brush.clone());
 
-        brush.translate(0, -50, 0);
+        brush.translate([0, -50, 0]);
         bsp.subtract(brush.clone());
 
-        brush.translate(0, 50 * 3, 0);
+        brush.translate([0, 50 * 3, 0]);
         bsp.subtract(brush.clone());
 
-        brush.translate(0, 50, 0);
+        brush.translate([0, 50, 0]);
         bsp.subtract(brush.clone());
 
         // rotate
         brush.rotate_dim_a_onto_dim_b(0, 1);
         bsp.subtract(brush.clone());
 
-        brush.translate(-50, 0, 0);
+        brush.translate([-50, 0, 0]);
         bsp.subtract(brush.clone());
 
-        brush.translate(-50, 0, 0);
+        brush.translate([-50, 0, 0]);
         bsp.subtract(brush.clone());
 
-        brush.translate(-50, 0, 0);
+        brush.translate([-50, 0, 0]);
         bsp.subtract(brush.clone());
 
-        brush.translate(-50, 0, 0);
+        brush.translate([-50, 0, 0]);
         bsp.subtract(brush.clone());
 
         dbg!("generating polymesh");
@@ -302,5 +301,5 @@ fn main() {
         let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length, |ratio| {
             ratio.to_f64().unwrap()
         });
-    }*/
+    }
 }

@@ -38,7 +38,7 @@ where
                 inner: b.clone().wedge(a.clone()), // if the points are given counterclockwise; the normal of a ^ b is pointing in; therefore use b ^ a.
             };
 
-            if line.x() == &F::zero() && line.y() == &F::zero() {
+            if line.is_degenerate() {
                 // discard degenerate face
                 continue;
             }
