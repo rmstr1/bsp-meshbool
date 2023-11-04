@@ -62,8 +62,8 @@ pub fn pointed_arch(r: BigInt, width: BigInt, h: BigInt, n_circle_points: usize,
     let mut arch = round_arch(r, h, n_circle_points, r_bb);
     let mut right_arch = arch.clone();
 
-    arch.translate(-d.clone(), BigInt::from(0));
-    right_arch.translate(d, BigInt::from(0));
+    arch.translate([-d.clone(), BigInt::from(0)]);
+    right_arch.translate([d, BigInt::from(0)]);
 
     arch.intersect(right_arch);
 
@@ -163,8 +163,8 @@ pub fn four_centered_arch(
     let mut arch = three_centered_arch(r_small, arch_height, three_centered_width, h, n_circle_points, r_bb);
     let mut right_arch = arch.clone();
 
-    arch.translate(-d.clone(), BigInt::from(0));
-    right_arch.translate(d, BigInt::from(0));
+    arch.translate([-d.clone(), BigInt::from(0)]);
+    right_arch.translate([d, BigInt::from(0)]);
 
     arch.intersect(right_arch);
 
@@ -182,8 +182,8 @@ pub fn rounded_corner_arch(
 
     let mut arch_left = round_arch(r, h.clone(), n_circle_points, r_bb.clone());
     let mut arch_right = arch_left.clone();
-    arch_left.translate(-d_inner.clone(), BigInt::from(0));
-    arch_right.translate(d_inner.clone(), BigInt::from(0));
+    arch_left.translate([-d_inner.clone(), BigInt::from(0)]);
+    arch_right.translate([d_inner.clone(), BigInt::from(0)]);
 
     let mut base = square_arch(d_inner, h.clone(), r_bb);
 

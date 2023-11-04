@@ -115,10 +115,10 @@ pub fn round_arch(r: i128, h: i128, thickness: i128, n_quarter_turn_planes: usiz
         thickness as f64,
         n_quarter_turn_planes * 4,
     );
-    cylinder.translate(0, 0, h - r);
+    cylinder.translate([0, 0, h - r]);
 
     let mut doorway = aa_box_centered(thickness / 2, r, (h - r) / 2);
-    doorway.translate(0, 0, (h - r) / 2);
+    doorway.translate([0, 0, (h - r) / 2]);
 
     doorway.union(cylinder);
 

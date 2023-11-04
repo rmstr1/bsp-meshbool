@@ -21,15 +21,6 @@ where
         }
     }
 
-    pub fn translate(&mut self, x: F, y: F, z: F) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                BspNode::Internal(node) => node.splitter.translate([x.clone(), y.clone(), z.clone()]),
-                BspNode::Leaf(_) => (),
-            }
-        }
-    }
-
     pub fn from_facelist(bb_size: F, verts: &[ProjVec4<F>], faces: &[Vec<usize>]) -> Self
     where
         F: Integer,

@@ -20,15 +20,6 @@ where
         }
     }
 
-    pub fn translate(&mut self, x: F, y: F) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                BspNode::Internal(node) => node.splitter.translate([x.clone(), y.clone()]),
-                BspNode::Leaf(_) => (),
-            }
-        }
-    }
-
     pub fn from_vert_loop(bb_size: F, verts: &[ProjVec3<F>]) -> Self
     where
         F: Integer,

@@ -250,7 +250,7 @@ where
     //    Self { inner: new_plane_inner }
     //}
 
-    pub fn translate(&mut self, translate_by: [F; DIM])
+    pub fn translate(&mut self, translate_by: &[F; DIM])
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,

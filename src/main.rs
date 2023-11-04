@@ -55,11 +55,11 @@ fn main() {
         println!("===================== generate profile_bsp ===================== ");
 
         let mut profile_bsp2d = curves::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 8.0, 6, 10000);
-        profile_bsp2d.translate(-8, 0);
+        profile_bsp2d.translate([-8, 0]);
         //let mut b = profile_bsp2d.clone();
-        //b.translate(-8, 0);
+        //b.translate([-8, 0]);
         //let mut c = b.clone();
-        //c.translate(-8, 0);
+        //c.translate([-8, 0]);
         //profile_bsp2d.union(b);
         //profile_bsp2d.union(c);
 

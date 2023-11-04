@@ -390,5 +390,20 @@ where
         }
     }
 
-    // TODO: scale, shear, twist, screw, sweep, extrude, shrink etc
+    // === transformations ===
+
+    pub fn translate(&mut self, translate_by: [F; DIM])
+    where
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
+    {
+        for node in self.nodes.iter_mut() {
+            match node {
+                BspNode::Internal(node) => node.splitter.translate(&translate_by),
+                BspNode::Leaf(_) => (),
+            }
+        }
+    }
+
+    // TODO: scale, shear, twist, screw, sweep 3d, extrude, grow, shrink etc
 }
