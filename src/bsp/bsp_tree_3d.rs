@@ -176,14 +176,14 @@ where
                             points: BTreeSet::from_iter(face_polygon.points()),
                         });
                     } else {
+                        let sibling_id = sibling_mapping[&plane_id];
                         let other_plane_ids: Vec<_> = face_polygon
                             .hyperplane_ids()
                             .filter(|id| **id != plane_id)
                             .copied()
                             .collect();
 
-                        let sibling_id = sibling_mapping[&plane_id];
-
+                        // leaf shapes of the sibling bsp of the current plane that contain the plane
                         let (sibling_inner_leaf_shapes, sibling_outer_leaf_shapes): (Vec<_>, Vec<_>) = self
                             .iter_subtree_leafs(sibling_id)
                             .filter_map(|index| {
@@ -196,7 +196,7 @@ where
                             })
                             .partition(|(index, _shape)| self.nodes[*index].is_leaf_inside());
 
-                        // cut polygons against outer sibling shapes.
+                        // cut polygons against outer sibling leaf shapes (which contain the current plane) to extract boundary polygons
                         for (sibling_outer_leaf_id, sibling_outer_leaf_shape) in sibling_outer_leaf_shapes.iter() {
                             if let Some(cut_face) =
                                 face_polygon.intersect_shapes_on_hyperplane(&sibling_outer_leaf_shape, plane_id)
@@ -205,7 +205,7 @@ where
                                     let mut points = BTreeSet::from_iter(cut_face.points());
 
                                     // Test both point planes that are not the polygon normal plane against all other points;
-                                    // if one of the plane contains all other points, the face is degenerate.
+                                    // if one of the plane contains all other points, the face is degenerate (colinear).
                                     let colinear = point_planes
                                         .into_iter()
                                         .filter(|test_plane_id| *test_plane_id != plane_id)
@@ -214,10 +214,11 @@ where
                                             points.iter().all(|point| point.classify_by(test_plane) == F::zero())
                                         });
 
-                                    // ignore degenerate (colinear) faces
-                                    // cut against other leaf shape and append resulting points to remove t-shaped connections and generate a manifold mesh.
+                                    // ignore degenerate faces
                                     if !colinear {
+                                        // remove t-shaped connections for generating a manifold mesh (without holes).
                                         if remove_t_shaped_connections {
+                                            // add intersection points with other inner and outer outer sibling leaf shapes on the current plane
                                             for (_id, reprune_shape) in sibling_outer_leaf_shapes
                                                 .iter()
                                                 .filter(|(id, _)| id != sibling_outer_leaf_id)
@@ -230,6 +231,7 @@ where
                                                 }
                                             }
 
+                                            // add intersection points of shapes that do not contain the current plane, but may still intersect it at its border
                                             for (_id, other_plane_id, reprune_shape) in
                                                 other_plane_ids.iter().flat_map(|other_plane_id| {
                                                     let sibling_id = sibling_mapping[other_plane_id];
