@@ -72,6 +72,13 @@ where
         }
     }
 
+    pub fn from_n_and_r0(n: Vec3<F>, r0: Vec3<F>) -> Self {
+        let [nx, ny, nz] = n.coefs;
+        let [rx, ry, rz] = r0.coefs;
+        let w = -(rx * &nx + ry * &ny + rz * &nz); // w = -(n dot r0);
+        Self::from_projvec_coords(nx, ny, nz, w)
+    }
+
     pub fn from_coefs(coefs: [F; 4]) -> Self {
         let projvec4 = KVec::<F, 3, 3, 0, 1>::new(coefs);
         Self { inner: projvec4 }
@@ -90,13 +97,6 @@ where
     #[inline]
     pub fn z(&self) -> &F {
         &self.inner.coefs[Self::dual_coef_index_mapping(2)]
-    }
-
-    pub fn from_n_and_r0(n: Vec3<F>, r0: Vec3<F>) -> Self {
-        let [nx, ny, nz] = n.coefs;
-        let [rx, ry, rz] = r0.coefs;
-        let w = -(rx * &nx + ry * &ny + rz * &nz); // w = -(n dot r0);
-        Self::from_projvec_coords(nx, ny, nz, w)
     }
 
     pub fn mirror_x(&mut self) {

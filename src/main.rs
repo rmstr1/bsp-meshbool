@@ -6,6 +6,7 @@
 /// https://arxiv.org/abs/2103.02486
 /// https://www.graphics.rwth-aachen.de/media/papers/339/ember_exact_mesh_booleans_via_efficient_and_robust_local_arrangements.pdf
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
+/// https://sci-hub.st/10.1109/tvcg.2012.104
 mod brushes;
 mod bsp;
 mod curves;
@@ -50,6 +51,18 @@ fn main() {
         dbg!(curves::simply_connected_curve_from_bsp_tree_2d(&bsp).len());
     }
 
+    // test brick
+    {
+        println!("===================== generate test brick ===================== ");
+
+        let bsp = brushes::brick_beveled(120, 50, 40, 5);
+        let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        brick_mesh.simplify();
+        let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
+        println!("brick_mesh saved!~~~");
+    }
+
+    /*
     // test profile..
     {
         println!("===================== generate profile_bsp ===================== ");
@@ -188,14 +201,14 @@ fn main() {
         let mut bsp = brushes::aa_box_centered(100, 100, 100);
         let step_size = 6;
 
-        let mut brush = brushes::round_arch(40, 140, 700, 10);
+        let mut brush = brushes::round_arch_3d(40, 140, 700, 10);
         brush.translate([0, 0, -100]);
         bsp.subtract(brush);
 
         let n_steps = 4;
 
         for step in 0..n_steps {
-            let mut step_brush = brushes::round_arch(
+            let mut step_brush = brushes::round_arch_3d(
                 40 + step_size * (step + 1),
                 140 + step_size * (step + 1),
                 step_size * 2,
@@ -223,7 +236,7 @@ fn main() {
         println!("===================== generate vault_mesh... ===================== ");
         let mut bsp = brushes::aa_box_centered(100, 100, 100);
 
-        let mut brush = brushes::round_arch(20, 80, 700, 5);
+        let mut brush = brushes::round_arch_3d(20, 80, 700, 5);
 
         brush.translate([0, 0, 0]);
 
@@ -301,5 +314,5 @@ fn main() {
         let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length, |ratio| {
             ratio.to_f64().unwrap()
         });
-    }
+    }*/
 }

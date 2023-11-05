@@ -80,34 +80,8 @@ pub fn cylinder(axis: Vec3<f64>, start_vector: Vec3<f64>, r: f64, h: f64, n_plan
     brush_bsptree
 }
 
-pub fn aa_box_centered(rx: i128, ry: i128, rz: i128) -> BspTree3D<i128> {
-    let mut brush_bsptree = BspTree3D::<i128>::new(R_BB);
-
-    for (normal, r) in [(vec3(1, 0, 0), rx), (vec3(0, 1, 0), ry), (vec3(0, 0, 1), rz)] {
-        let split_plane = Plane3D::from_n_and_r0(normal, normal * r);
-        brush_bsptree.cut(split_plane);
-        let split_plane = Plane3D::from_n_and_r0(-normal, -normal * r);
-        brush_bsptree.cut(split_plane);
-    }
-
-    brush_bsptree
-}
-
-pub fn aa_box(width: i128, depth: i128, height: i128) -> BspTree3D<i128> {
-    let mut brush_bsptree = BspTree3D::<i128>::new(R_BB);
-
-    for (normal, d) in [(vec3(1, 0, 0), width), (vec3(0, 1, 0), depth), (vec3(0, 0, 1), height)] {
-        let split_plane = Plane3D::from_n_and_r0(-normal, vec3(0, 0, 0));
-        brush_bsptree.cut(split_plane);
-        let split_plane = Plane3D::from_n_and_r0(normal, normal * d);
-        brush_bsptree.cut(split_plane);
-    }
-
-    brush_bsptree
-}
-
 // round arch with center at bottom
-pub fn round_arch(r: i128, h: i128, thickness: i128, n_quarter_turn_planes: usize) -> BspTree3D<i128> {
+pub fn round_arch_3d(r: i128, h: i128, thickness: i128, n_quarter_turn_planes: usize) -> BspTree3D<i128> {
     let mut cylinder = cylinder(
         vec3(1.0, 0.0, 0.0),
         vec3(0.0, 0.0, 1.0),
@@ -117,10 +91,88 @@ pub fn round_arch(r: i128, h: i128, thickness: i128, n_quarter_turn_planes: usiz
     );
     cylinder.translate([0, 0, h - r]);
 
-    let mut doorway = aa_box_centered(thickness / 2, r, (h - r) / 2);
-    doorway.translate([0, 0, (h - r) / 2]);
+    let mut base = aa_box_centered(thickness / 2, r, (h - r) / 2);
+    base.translate([0, 0, (h - r) / 2]);
 
-    doorway.union(cylinder);
+    base.union(cylinder);
 
-    doorway
+    base
+}
+
+pub fn aa_box_centered(rx: i128, ry: i128, rz: i128) -> BspTree3D<i128> {
+    let mut base = BspTree3D::<i128>::new(R_BB);
+
+    for (normal, r) in [(vec3(1, 0, 0), rx), (vec3(0, 1, 0), ry), (vec3(0, 0, 1), rz)] {
+        let cut_plane = Plane3D::from_n_and_r0(normal, normal * r);
+        base.cut(cut_plane);
+        let cut_plane = Plane3D::from_n_and_r0(-normal, -normal * r);
+        base.cut(cut_plane);
+    }
+
+    base
+}
+
+pub fn aa_box(width: i128, depth: i128, height: i128) -> BspTree3D<i128> {
+    let mut base = BspTree3D::<i128>::new(R_BB);
+
+    for (normal, d) in [(vec3(1, 0, 0), width), (vec3(0, 1, 0), depth), (vec3(0, 0, 1), height)] {
+        let cut_plane = Plane3D::from_n_and_r0(-normal, vec3(0, 0, 0));
+        base.cut(cut_plane);
+        let cut_plane = Plane3D::from_n_and_r0(normal, normal * d);
+        base.cut(cut_plane);
+    }
+
+    base
+}
+
+/// bevel defines distance on face-plane of new edge from original edge
+pub fn brick_beveled(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<i128> {
+    let mut base = aa_box_centered(rx, ry, rz);
+
+    let edge_normals = [
+        vec3(1, 1, 0),
+        vec3(-1, 1, 0),
+        vec3(1, -1, 0),
+        vec3(-1, -1, 0),
+        vec3(1, 0, 1),
+        vec3(-1, 0, 1),
+        vec3(1, 0, -1),
+        vec3(-1, 0, -1),
+        vec3(0, 1, 1),
+        vec3(0, -1, 1),
+        vec3(0, 1, -1),
+        vec3(0, -1, -1),
+    ];
+
+    let corner_normals = [
+        vec3(1, 1, 1),
+        vec3(-1, 1, 1),
+        vec3(1, -1, 1),
+        vec3(1, 1, -1),
+        vec3(-1, -1, 1),
+        vec3(1, -1, -1),
+        vec3(-1, 1, -1),
+        vec3(-1, -1, -1),
+    ];
+
+    for edge_normal in edge_normals {
+        let mut r0 = edge_normal * vec3(rx, ry, rz);
+        if r0.x() != &0 {
+            r0 -= edge_normal * vec3(bevel, 0, 0);
+        } else {
+            r0 -= edge_normal * vec3(0, bevel, 0);
+        }
+        let cut_plane = Plane3D::from_n_and_r0(edge_normal, r0);
+        base.cut(cut_plane);
+    }
+
+    for corner_normal in corner_normals {
+        let mut r0 = corner_normal * vec3(rx, ry, rz);
+        r0 -= corner_normal * vec3(bevel, bevel, 0);
+
+        let cut_plane = Plane3D::from_n_and_r0(corner_normal, r0);
+        base.cut(cut_plane);
+    }
+
+    base
 }
