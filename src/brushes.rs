@@ -1,6 +1,6 @@
-use crate::bsp::BspTree3D;
 use crate::primitives_3d::Plane3D;
 use crate::trait_aliases::OrderedField;
+use crate::{bsp::BspTree3D, polymesh::PolyMesh};
 use gmath::vec3::{vec3, Vec3};
 use rand::thread_rng;
 
@@ -104,6 +104,26 @@ pub fn round_arch_3d(r: i128, h: i128, thickness: i128, n_quarter_turn_planes: u
     base
 }
 
+pub fn aa_box<F>(width: i128, depth: i128, height: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut base = BspTree3D::<F>::new(F::from(R_BB));
+
+    for (normal, d) in [
+        (vec3(F::one(), F::zero(), F::zero()), F::from(width)),
+        (vec3(F::zero(), F::one(), F::zero()), F::from(depth)),
+        (vec3(F::zero(), F::zero(), F::one()), F::from(height)),
+    ] {
+        let cut_plane = Plane3D::from_n_and_r0(-normal.clone(), vec3(F::zero(), F::zero(), F::zero()));
+        base.cut(cut_plane);
+        let cut_plane = Plane3D::from_n_and_r0(normal.clone(), normal * d);
+        base.cut(cut_plane);
+    }
+
+    base
+}
+
 pub fn aa_box_centered<F>(rx: i128, ry: i128, rz: i128) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
@@ -115,15 +135,41 @@ where
         (vec3(F::zero(), F::one(), F::zero()), F::from(ry)),
         (vec3(F::zero(), F::zero(), F::one()), F::from(rz)),
     ] {
-        let cut_plane = Plane3D::from_n_and_r0(normal.clone(), normal.clone() * r.clone());
+        let cut_plane = Plane3D::from_n_and_r0(-normal.clone(), -normal.clone() * r.clone());
         base.cut(cut_plane);
-        let cut_plane = Plane3D::from_n_and_r0(-normal.clone(), -normal * r);
+        let cut_plane = Plane3D::from_n_and_r0(normal.clone(), normal * r);
         base.cut(cut_plane);
     }
 
     base
 }
 
+pub fn aa_box_base_centered<F>(rx: i128, ry: i128, h: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut base = BspTree3D::<F>::new(F::from(R_BB));
+
+    for (normal, r) in [
+        (vec3(F::one(), F::zero(), F::zero()), F::from(rx)),
+        (vec3(F::zero(), F::one(), F::zero()), F::from(ry)),
+    ] {
+        let cut_plane = Plane3D::from_n_and_r0(-normal.clone(), -normal.clone() * r.clone());
+        base.cut(cut_plane);
+        let cut_plane = Plane3D::from_n_and_r0(normal.clone(), normal * r);
+        base.cut(cut_plane);
+    }
+
+    let z_normal = vec3(F::zero(), F::zero(), F::one());
+    let cut_plane = Plane3D::from_n_and_r0(-z_normal.clone(), vec3(F::zero(), F::zero(), F::zero()));
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_n_and_r0(z_normal, vec3(F::zero(), F::zero(), F::one()) * F::from(h));
+    base.cut(cut_plane);
+
+    base
+}
+
+#[derive(Copy, Clone, Debug)]
 pub struct NotchBuilder {
     pub penetration_depth: f64,
     pub penetration_depth_jitter: f64,
@@ -144,7 +190,7 @@ impl NotchBuilder {
         F: OrderedField + From<i128>,
     {
         let pen_depth = self.penetration_depth + self.penetration_depth_jitter * rng.gen_range(-1.0..=1.0);
-        let mut bsp = random_convex(pen_depth, 12, rng);
+        let mut bsp = random_convex(pen_depth, 20, rng);
         bsp.translate([
             pos.x().round() as i128,
             pos.y().round() as i128,
@@ -171,21 +217,29 @@ where
     })
 }
 
-pub fn aa_box<F>(width: i128, depth: i128, height: i128) -> BspTree3D<F>
+/// bevel defines distance on face-plane of new edge from original edge
+pub fn column_notched<F>(rx: i128, ry: i128, h: i128, n_notches: usize, rng: &mut impl rand::Rng) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
 {
-    let mut base = BspTree3D::<F>::new(F::from(R_BB));
+    let notch_builder = NotchBuilder {
+        penetration_depth: rx as f64 / 2.0,
+        penetration_depth_jitter: rx as f64 / 4.0,
+    };
 
-    for (normal, d) in [
-        (vec3(F::one(), F::zero(), F::zero()), F::from(width)),
-        (vec3(F::zero(), F::one(), F::zero()), F::from(depth)),
-        (vec3(F::zero(), F::zero(), F::one()), F::from(height)),
+    let mut base = aa_box_base_centered::<F>(rx, ry, h);
+
+    for corner in [
+        vec3(-1.0, -1.0, 1.0),
+        vec3(1.0, -1.0, 1.0),
+        vec3(1.0, 1.0, 1.0),
+        vec3(-1.0, 1.0, 1.0),
     ] {
-        let cut_plane = Plane3D::from_n_and_r0(-normal.clone(), vec3(F::zero(), F::zero(), F::zero()));
-        base.cut(cut_plane);
-        let cut_plane = Plane3D::from_n_and_r0(normal.clone(), normal * d);
-        base.cut(cut_plane);
+        let a = corner * vec3(rx as f64, ry as f64, 1.0);
+        let b = a + vec3(0.0, 0.0, h as f64);
+        for notch in notches_on_edge(a, b, n_notches, notch_builder, rng) {
+            base.subtract(notch);
+        }
     }
 
     base
