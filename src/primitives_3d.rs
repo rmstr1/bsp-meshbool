@@ -65,6 +65,12 @@ impl<F> Plane3D<F>
 where
     F: Clone + NumRef + NumAssignRef + Signed,
 {
+    pub fn from_positions(a: Vec3<F>, b: Vec3<F>, c: Vec3<F>) -> Self {
+        Self {
+            inner: a.with_w(F::one()).wedge(b.with_w(F::one())).wedge(c.with_w(F::one())),
+        }
+    }
+
     pub fn from_projvec_coords(x: F, y: F, z: F, w: F) -> Self {
         let projvec4 = ProjVec4::new([x, y, z, w]);
         Self {

@@ -150,10 +150,7 @@ where
     // ===== boundary extraction =====
 
     /// extract the boundary; cut polygons in a way that they form a manifoly mesh (no T-shaped connections that would introduce holes in halfedge mesh);
-    pub fn boundary_polygons(&self, remove_t_shaped_connections: bool) -> Vec<BoundaryPolytope<F, 3>>
-    where
-        F: std::marker::Sync + std::marker::Send,
-    {
+    pub fn boundary_polygons(&self, remove_t_shaped_connections: bool) -> Vec<BoundaryPolytope<F, 3>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
 
         let sibm: Vec<_> = self

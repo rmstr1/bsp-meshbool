@@ -55,7 +55,7 @@ fn main() {
     {
         println!("===================== generate test column ===================== ");
 
-        let bsp = brushes::column_notched::<i128>(80, 80, 800, 8, &mut rng);
+        let bsp = brushes::column_notched::<BigInt>(80, 80, 800, 8, &mut rng);
         let mut notched_column_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
         notched_column_mesh.simplify();
         let _ = notched_column_mesh.save_to_obj_y_up("./meshes", "notched_column_mesh", 1.0 / unit_length, |val| {
@@ -64,11 +64,12 @@ fn main() {
         println!("notched_column_mesh saved!~~~");
     }
 
+    /*
     // test brick
     {
         println!("===================== generate test brick ===================== ");
 
-        let bsp = brushes::brick_beveled::<i128>(120, 50, 40, 5);
+        let bsp = brushes::brick_beveled::<BigInt>(120, 50, 40, 5);
         let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
         brick_mesh.simplify();
         let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
@@ -99,7 +100,6 @@ fn main() {
         println!("brick_column_mesh saved!~~~");
     }
 
-    /*
     // test profile..
     {
         println!("===================== generate profile_bsp ===================== ");
