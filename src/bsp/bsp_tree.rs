@@ -390,14 +390,16 @@ where
 
     // === transformations ===
 
-    pub fn translate(&mut self, translate_by: [F; DIM])
+    pub fn translate<T>(&mut self, translate_by: [T; DIM])
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
+        F: From<T>,
     {
+        let translate_by_converted = translate_by.map(|v| F::from(v));
         for node in self.nodes.iter_mut() {
             match node {
-                BspNode::Internal(node) => node.splitter.translate(&translate_by),
+                BspNode::Internal(node) => node.splitter.translate(&translate_by_converted),
                 BspNode::Leaf(_) => (),
             }
         }

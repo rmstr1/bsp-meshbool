@@ -55,11 +55,35 @@ fn main() {
     {
         println!("===================== generate test brick ===================== ");
 
-        let bsp = brushes::brick_beveled(120, 50, 40, 5);
+        let bsp = brushes::brick_beveled::<i128>(120, 50, 40, 5);
         let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
         brick_mesh.simplify();
         let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
         println!("brick_mesh saved!~~~");
+
+        // =====
+
+        let mut bsp = brushes::brick_beveled::<i128>(25, 25, 25, 3);
+        let brick = bsp.clone();
+        for index in 1..6 {
+            let mut b = brick.clone();
+            b.translate([0, 0, 47 * index]);
+            bsp.union(b);
+        }
+
+        let col = bsp.clone();
+        for index in 1..6 {
+            let mut c = col.clone();
+            c.translate([47 * index, 0, 0]);
+            bsp.union(c);
+        }
+
+        let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        brick_mesh.simplify();
+        let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_column_mesh", 1.0 / unit_length, |val| {
+            val.to_f64().unwrap()
+        });
+        println!("brick_column_mesh saved!~~~");
     }
 
     /*
