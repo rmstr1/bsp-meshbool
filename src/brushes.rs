@@ -243,6 +243,40 @@ impl NotchBuilder {
     }
 }
 
+pub fn sample_points_on_curve(curve: &[Vec3<f64>], n_samples: usize, rng: &mut impl rand::Rng) -> Vec<Vec3<f64>> {
+    //let sc = samples.to_vec();
+    let segments: Vec<_> = curve
+        .windows(2)
+        .map(|window| {
+            let a = window[0];
+            let b = window[1];
+            let dist = (a - b).norm();
+            (a, b, dist)
+        })
+        .collect();
+
+    let curve_length = segments.iter().fold(0.0, |acc, (_, _, dist)| acc + dist);
+
+    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.gen::<f64>()).collect();
+    ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
+
+    ts.into_iter()
+        .scan((0, 0.0), |(current_segment_id, acc_length), t| {
+            let sample_dist = t * curve_length;
+
+            let mut segment = segments[*current_segment_id];
+            while *acc_length + segment.2 < sample_dist {
+                *acc_length += segment.2;
+                *current_segment_id += 1;
+                segment = segments[*current_segment_id];
+            }
+
+            let local_t = (sample_dist - *acc_length) / curve_length;
+            Some(segment.0.lerp(&segment.1, local_t))
+        })
+        .collect()
+}
+
 pub fn notches_on_edge<F>(
     start: Vec3<f64>,
     end: Vec3<f64>,
@@ -253,11 +287,13 @@ pub fn notches_on_edge<F>(
 where
     F: OrderedField + From<i128>,
 {
-    let min_distance = notch_builder.width;
-    let points: Vec<_> = (0..n_samples)
-        .scan(None, |prev_pos, _| {
-            let t = rng.gen::<f64>();
-            let pos = start.lerp(&end, t);
+    let min_distance = notch_builder.width / 3.0;
+
+    let points = sample_points_on_curve(&[start, end], n_samples, rng);
+
+    let points: Vec<_> = points
+        .into_iter()
+        .scan(None, |prev_pos, pos| {
             let res = (prev_pos.map(|pp: Vec3<f64>| (pos - pp).norm()), pos);
             *prev_pos = Some(pos);
             Some(res)
