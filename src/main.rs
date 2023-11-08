@@ -55,7 +55,7 @@ fn main() {
     {
         println!("===================== generate test column ===================== ");
 
-        let bsp = brushes::column_notched::<BigInt>(80, 80, 800, 8, &mut rng);
+        let bsp = brushes::column_notched::<BigInt>(80, 80, 800, 6, &mut rng);
         let mut notched_column_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
         notched_column_mesh.simplify();
         let _ = notched_column_mesh.save_to_obj_y_up("./meshes", "notched_column_mesh", 1.0 / unit_length, |val| {

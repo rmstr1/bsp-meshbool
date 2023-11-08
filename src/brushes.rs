@@ -144,7 +144,7 @@ where
     base
 }
 
-pub fn aa_octahedron_centered<F>(rx: i128, ry: i128, rz: i128) -> BspTree3D<F>
+pub fn aa_octahedron_z_skewed<F>(rx: i128, ry: i128, rz: i128, z_skew: i128) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
 {
@@ -152,25 +152,26 @@ where
     let x = vec3(F::one(), F::zero(), F::zero()) * F::from(rx);
     let y = vec3(F::zero(), F::one(), F::zero()) * F::from(ry);
     let z = vec3(F::zero(), F::zero(), F::one()) * F::from(rz);
+    let zs = vec3(F::zero(), F::zero(), F::one()) * F::from(z_skew);
 
-    let cut_plane = Plane3D::from_positions(x.clone(), y.clone(), z.clone());
+    let cut_plane = Plane3D::from_positions(x.clone(), y.clone(), z.clone() + zs.clone());
     base.cut(cut_plane);
-    let cut_plane = Plane3D::from_positions(y.clone(), -x.clone(), z.clone());
+    let cut_plane = Plane3D::from_positions(y.clone(), -x.clone(), z.clone() + zs.clone());
     base.cut(cut_plane);
-    let cut_plane = Plane3D::from_positions(-x.clone(), -y.clone(), z.clone());
+    let cut_plane = Plane3D::from_positions(-x.clone(), -y.clone(), z.clone() + zs.clone());
     base.cut(cut_plane);
-    let cut_plane = Plane3D::from_positions(-y.clone(), x.clone(), z.clone());
+    let cut_plane = Plane3D::from_positions(-y.clone(), x.clone(), z.clone() + zs.clone());
     base.cut(cut_plane);
 
     //---
 
-    let cut_plane = Plane3D::from_positions(y.clone(), x.clone(), -z.clone());
+    let cut_plane = Plane3D::from_positions(y.clone(), x.clone(), -z.clone() + zs.clone());
     base.cut(cut_plane);
-    let cut_plane = Plane3D::from_positions(x.clone(), -y.clone(), -z.clone());
+    let cut_plane = Plane3D::from_positions(x.clone(), -y.clone(), -z.clone() + zs.clone());
     base.cut(cut_plane);
-    let cut_plane = Plane3D::from_positions(-x.clone(), y.clone(), -z.clone());
+    let cut_plane = Plane3D::from_positions(-x.clone(), y.clone(), -z.clone() + zs.clone());
     base.cut(cut_plane);
-    let cut_plane = Plane3D::from_positions(-y.clone(), -x.clone(), -z.clone());
+    let cut_plane = Plane3D::from_positions(-y.clone(), -x.clone(), -z.clone() + zs.clone());
     base.cut(cut_plane);
 
     base
@@ -205,6 +206,9 @@ where
 pub struct NotchBuilder {
     pub penetration_depth: f64,
     pub penetration_depth_jitter: f64,
+    pub width: f64,
+    pub width_jitter: f64,
+    pub skew_jitter: f64,
 }
 
 impl Default for NotchBuilder {
@@ -212,6 +216,9 @@ impl Default for NotchBuilder {
         NotchBuilder {
             penetration_depth: 0.0,
             penetration_depth_jitter: 0.0,
+            width: 0.0,
+            width_jitter: 0.0,
+            skew_jitter: 0.0,
         }
     }
 }
@@ -221,12 +228,16 @@ impl NotchBuilder {
     where
         F: OrderedField + From<i128>,
     {
-        let pen_depth = self.penetration_depth + self.penetration_depth_jitter * rng.gen_range(-1.0..=1.0);
-        let mut bsp = random_convex(pen_depth, 20, rng);
+        let pen_depth =
+            (self.penetration_depth + self.penetration_depth_jitter * rng.gen_range(-1.0..=1.0)).round() as i128;
+        let width = (self.width + self.width_jitter * rng.gen_range(-1.0..=1.0)).round() as i128;
+        let skew = (self.skew_jitter * rng.gen_range(-1.0..=1.0)).round() as i128;
+
+        let mut bsp = aa_octahedron_z_skewed::<F>(pen_depth, pen_depth, width, skew);
         bsp.translate([
-            pos.x().round() as i128,
-            pos.y().round() as i128,
-            pos.z().round() as i128,
+            (pos.x() + pos.x().signum()).round() as i128,
+            (pos.y() + pos.y().signum()).round() as i128,
+            (pos.z() + pos.z().signum()).round() as i128,
         ]);
         bsp
     }
@@ -255,8 +266,11 @@ where
     F: OrderedField + From<i128>,
 {
     let notch_builder = NotchBuilder {
-        penetration_depth: rx as f64 / 2.0,
-        penetration_depth_jitter: rx as f64 / 4.0,
+        penetration_depth: rx as f64 / 4.0,
+        penetration_depth_jitter: rx as f64 / 8.0,
+        width: rx as f64 / 1.0,
+        width_jitter: rx as f64 / 2.0,
+        skew_jitter: rx as f64 / 4.0,
     };
 
     let mut base = aa_box_base_centered::<F>(rx, ry, h);
