@@ -253,10 +253,25 @@ pub fn notches_on_edge<F>(
 where
     F: OrderedField + From<i128>,
 {
-    (0..n_samples).map(move |_| {
-        let t = rng.gen::<f64>();
-        let pos = start.lerp(&end, t);
-        notch_builder.build(pos, rng)
+    let min_distance = notch_builder.width;
+    let points: Vec<_> = (0..n_samples)
+        .scan(None, |prev_pos, _| {
+            let t = rng.gen::<f64>();
+            let pos = start.lerp(&end, t);
+            let res = (prev_pos.map(|pp: Vec3<f64>| (pos - pp).norm()), pos);
+            *prev_pos = Some(pos);
+            Some(res)
+        })
+        .collect();
+
+    points.into_iter().filter_map(move |(distance_to_prev, pos)| {
+        if let Some(d) = distance_to_prev {
+            // reject points that are too close
+            if d < min_distance {
+                return None;
+            }
+        }
+        Some(notch_builder.build(pos, rng))
     })
 }
 

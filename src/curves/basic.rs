@@ -1,8 +1,6 @@
 use crate::bsp::BspTree2D;
 use crate::primitives_2d::Point2D;
 use crate::trait_aliases::OrderedField;
-use gmath::vec2::Vec2;
-use num_traits::{Float, FloatConst, NumAssignRef, NumRef, Signed};
 use std::collections::BTreeMap;
 
 /// Note: only works for simply-connected shape
@@ -58,18 +56,4 @@ where
             }
         })
         .collect()
-}
-
-// points on a circle, counterclockwise
-pub fn iter_circle_curve<F>(start_dir: Vec2<F>, r: F, n_corners: usize) -> impl Iterator<Item = Vec2<F>>
-where
-    F: NumRef + NumAssignRef + Signed + Float + FloatConst,
-{
-    let n_corners_f = F::from(n_corners).unwrap();
-    assert!(n_corners > 0);
-    (0..n_corners).map(move |index| {
-        let angle = F::TAU() * F::from(index).unwrap() / n_corners_f;
-        let r = start_dir.rotate(angle) * r;
-        r
-    })
 }
