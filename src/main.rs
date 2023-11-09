@@ -64,12 +64,11 @@ fn main() {
         println!("notched_column_mesh saved!~~~");
     }
 
-    /*
     // test brick
     {
         println!("===================== generate test brick ===================== ");
 
-        let bsp = brushes::brick_beveled::<BigInt>(120, 50, 40, 5);
+        let bsp = brushes::brick_beveled_bottom::<BigInt>(120, 50, 40, 5);
         let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
         brick_mesh.simplify();
         let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
@@ -92,15 +91,16 @@ fn main() {
             bsp.union(c);
         }
 
-        let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
-        brick_mesh.simplify();
-        let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_column_mesh", 1.0 / unit_length, |val| {
+        let mut brick_column_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        brick_column_mesh.simplify();
+        let _ = brick_column_mesh.save_to_obj_y_up("./meshes", "brick_column_mesh", 1.0 / unit_length, |val| {
             val.to_f64().unwrap()
         });
         println!("brick_column_mesh saved!~~~");
     }
 
-    // test profile..
+    /*
+    // test profile sweep..
     {
         println!("===================== generate profile_bsp ===================== ");
 
@@ -215,7 +215,7 @@ fn main() {
     // test boxes..
     {
         println!("===================== generate test mesh ===================== ");
-        let mut bsp = brushes::aa_box_centered(50, 50, 50);
+        let mut bsp = brushes::aa_box_centered::<i128>(50, 50, 50);
         let mut brush_1 = brushes::aa_box_centered(40, 40, 40);
         let mut brush_2 = brush_1.clone();
 

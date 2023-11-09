@@ -342,14 +342,8 @@ where
     base
 }
 
-/// bevel defines distance on face-plane of new edge from original edge
-pub fn brick_beveled<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
-where
-    F: OrderedField + From<i128>,
-{
-    let mut base = aa_box_centered::<F>(rx, ry, rz);
-
-    let edge_normals = [
+fn brick_edge_normals() -> Vec<[i128; 3]> {
+    vec![
         [1, 1, 0],
         [-1, 1, 0],
         [1, -1, 0],
@@ -362,9 +356,11 @@ where
         [0, -1, 1],
         [0, 1, -1],
         [0, -1, -1],
-    ];
+    ]
+}
 
-    let corner_normals = [
+fn brick_corner_normals() -> Vec<[i128; 3]> {
+    vec![
         [1, 1, 1],
         [-1, 1, 1],
         [1, -1, 1],
@@ -373,11 +369,69 @@ where
         [1, -1, -1],
         [-1, 1, -1],
         [-1, -1, -1],
-    ];
+    ]
+}
 
-    for [nx, ny, nz] in edge_normals {
+pub fn brick_beveled<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |_| true, |_| true)
+}
+
+pub fn brick_edge_beveled<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |_| true, |_| false)
+}
+
+pub fn brick_corner_beveled<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |_| false, |_| true)
+}
+
+pub fn brick_beveled_bottom<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |&[_, _, nz]| nz == -1, |_| false)
+}
+
+pub fn brick_beveled_top<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |&[_, _, nz]| nz == 1, |_| false)
+}
+
+pub fn brick_beveled_y<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |&[_, ny, _]| ny != 0, |_| false)
+}
+
+/// bevel defines distance on face-plane of new edge from original edge
+pub fn brick_beveled_filtered<F>(
+    rx: i128,
+    ry: i128,
+    rz: i128,
+    bevel: i128,
+    edge_bevel_filter: impl Fn(&[i128; 3]) -> bool,
+    corner_bevel_filter: impl Fn(&[i128; 3]) -> bool,
+) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut base = aa_box_centered::<F>(rx, ry, rz);
+    let r_vec = vec3(F::from(rx), F::from(ry), F::from(rz));
+
+    for [nx, ny, nz] in brick_edge_normals().into_iter().filter(&edge_bevel_filter) {
         let edge_normal = vec3(F::from(nx), F::from(ny), F::from(nz));
-        let mut r0 = edge_normal.clone() * vec3(F::from(rx), F::from(ry), F::from(rz));
+        let mut r0 = edge_normal.clone() * r_vec.clone();
         if r0.x() != &F::zero() {
             r0 -= edge_normal.clone() * vec3(F::from(bevel), F::zero(), F::zero());
         } else {
@@ -387,9 +441,9 @@ where
         base.cut(Plane3D::<F>::from(cut_plane));
     }
 
-    for [nx, ny, nz] in corner_normals {
+    for [nx, ny, nz] in brick_corner_normals().into_iter().filter(&corner_bevel_filter) {
         let corner_normal = vec3(F::from(nx), F::from(ny), F::from(nz));
-        let mut r0 = corner_normal.clone() * vec3(F::from(rx), F::from(ry), F::from(rz));
+        let mut r0 = corner_normal.clone() * r_vec.clone();
         r0 -= corner_normal.clone() * vec3(F::from(bevel), F::from(bevel), F::zero());
 
         let cut_plane = Plane3D::from_n_and_r0(corner_normal, r0);
