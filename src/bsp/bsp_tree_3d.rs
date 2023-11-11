@@ -27,8 +27,15 @@ where
     {
         let mut bsp = Self::new(bb_size);
 
-        // TODO: plane orientation is wrong if some verts have negative w... why?
-        // For now we can just make it positive
+        bsp.add_facelist(verts, faces);
+
+        bsp
+    }
+
+    pub fn add_facelist(&mut self, verts: &[ProjVec4<F>], faces: &[Vec<usize>])
+    where
+        F: Integer,
+    {
         let positive_w_verts: Vec<_> = verts.iter().map(|v| v.clone() * v.w().signum()).collect();
 
         for face in faces.into_iter() {
@@ -59,10 +66,8 @@ where
                 .map(|projvec| Point3D { inner: projvec })
                 .collect();
 
-            bsp.insert_polygon(&pts, plane);
+            self.insert_polygon(&pts, plane);
         }
-
-        bsp
     }
 
     /// used to construct bsp tree from polygonal faces.

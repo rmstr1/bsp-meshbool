@@ -1,15 +1,14 @@
 #![feature(generic_const_exprs)]
 #![allow(dead_code)]
 
+mod brushes;
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486
 /// https://www.graphics.rwth-aachen.de/media/papers/339/ember_exact_mesh_booleans_via_efficient_and_robust_local_arrangements.pdf
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
 /// https://sci-hub.st/10.1109/tvcg.2012.104
-mod brushes;
 mod bsp;
-mod curves;
 mod distributions;
 mod interpolation;
 mod polymesh;
@@ -17,7 +16,6 @@ mod primitives;
 mod primitives_2d;
 mod primitives_3d;
 mod sorted_tuple;
-mod sweep;
 mod trait_aliases;
 mod tree_traversal;
 mod util;
@@ -40,15 +38,15 @@ fn main() {
     // test 2d bsp tree..
     {
         println!("===================== generate 2d bsp ===================== ");
-        let mut bsp_circ = curves::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
+        let mut bsp_circ = brushes::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
         bsp_circ.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
         dbg!(bsp_circ.boundary_line_segments().len());
-        dbg!(curves::simply_connected_curve_from_bsp_tree_2d(&bsp_circ).len());
+        dbg!(brushes::simply_connected_curve_from_bsp_tree_2d(&bsp_circ).len());
 
         let mut bsp = BspTree2D::<i128>::new(100);
         bsp.cut(Line2D::from_n_and_r0(vec2(1, 1), vec2(5, 5)));
         dbg!(bsp.boundary_line_segments().len());
-        dbg!(curves::simply_connected_curve_from_bsp_tree_2d(&bsp).len());
+        dbg!(brushes::simply_connected_curve_from_bsp_tree_2d(&bsp).len());
     }
 
     // test columnd
@@ -104,7 +102,7 @@ fn main() {
     {
         println!("===================== generate profile_bsp ===================== ");
 
-        let mut profile_bsp2d = curves::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 8.0, 6, 10000);
+        let mut profile_bsp2d = brushes::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 8.0, 6, 10000);
         profile_bsp2d.translate([-8, 0]);
         //let mut b = profile_bsp2d.clone();
         //b.translate([-8, 0]);
@@ -113,17 +111,17 @@ fn main() {
         //profile_bsp2d.union(b);
         //profile_bsp2d.union(c);
 
-        let profile_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&profile_bsp2d)
+        let profile_loop: Vec<_> = brushes::simply_connected_curve_from_bsp_tree_2d(&profile_bsp2d)
             .into_iter()
             .map(|pt| gmath::kvec::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef as f64)))
             .collect();
 
         // ---
 
-        //let sweep_bsp2d = curves::circle(vec2(0.0, 60.0), vec2(0.0, 1.0).normalize(), 60.0, 12, 10000);
-        //let sweep_bsp2d = curves::aa_box_centered(vec2(0, 0), 100, 160, 10000);
-        //let sweep_bsp2d = curves::round_arch(BigInt::from(60), BigInt::from(160), 48, BigInt::from(10000));
-        //let sweep_bsp2d = curves::pointed_arch(
+        //let sweep_bsp2d = brushes::circle(vec2(0.0, 60.0), vec2(0.0, 1.0).normalize(), 60.0, 12, 10000);
+        //let sweep_bsp2d = brushes::aa_box_centered(vec2(0, 0), 100, 160, 10000);
+        //let sweep_bsp2d = brushes::round_arch(BigInt::from(60), BigInt::from(160), 48, BigInt::from(10000));
+        //let sweep_bsp2d = brushes::pointed_arch(
         //    BigInt::from(60),
         //    BigInt::from(80),
         //    BigInt::from(160),
@@ -131,7 +129,7 @@ fn main() {
         //    BigInt::from(10000),
         //);
 
-        //let sweep_bsp2d = curves::segmental_arch(
+        //let sweep_bsp2d = brushes::segmental_arch(
         //    BigInt::from(60),
         //    BigInt::from(80),
         //    BigInt::from(160),
@@ -139,7 +137,7 @@ fn main() {
         //    BigInt::from(10000),
         //);
 
-        //let sweep_bsp2d = curves::rounded_corner_arch(
+        //let sweep_bsp2d = brushes::rounded_corner_arch(
         //    BigInt::from(20),
         //    BigInt::from(100),
         //    BigInt::from(160),
@@ -147,7 +145,7 @@ fn main() {
         //    BigInt::from(10000),
         //);
 
-        let sweep_bsp2d = curves::three_centered_arch(
+        let sweep_bsp2d = brushes::three_centered_arch(
             BigInt::from(30),
             BigInt::from(40),
             BigInt::from(150),
@@ -156,7 +154,7 @@ fn main() {
             BigInt::from(10000),
         );
 
-        //let sweep_bsp2d = curves::four_centered_arch(
+        //let sweep_bsp2d = brushes::four_centered_arch(
         //    BigInt::from(30),
         //    BigInt::from(40),
         //    BigInt::from(150),
@@ -166,7 +164,7 @@ fn main() {
         //    BigInt::from(10000),
         //);
 
-        let sweep_loop: Vec<_> = curves::simply_connected_curve_from_bsp_tree_2d(&sweep_bsp2d)
+        let sweep_loop: Vec<_> = brushes::simply_connected_curve_from_bsp_tree_2d(&sweep_bsp2d)
             .into_iter()
             .map(|mut pt| {
                 pt.simplify_integer_coefs();
@@ -177,7 +175,7 @@ fn main() {
             .collect();
         // ---
 
-        let (sweep_bsp, verts, faces) = sweep::loop_sweep_profile(BigInt::from(10000), &profile_loop, &sweep_loop);
+        let (sweep_bsp, verts, faces) = brushes::loop_sweep_profile(BigInt::from(10000), &profile_loop, &sweep_loop);
         dbg!(sweep_bsp.size());
         println!("sweep_bsp generated!");
 

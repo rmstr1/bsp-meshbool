@@ -2,6 +2,7 @@ use crate::bsp::BspTree3D;
 use crate::primitives_3d::Plane3D;
 use crate::trait_aliases::OrderedField;
 use gmath::motor4::Motor4;
+use gmath::vec2::Vec2;
 use gmath::vec3::{ProjVec3, Vec3};
 use gmath::vec4::ProjVec4;
 use num_integer::Integer;
@@ -51,6 +52,55 @@ where
     }
 
     tris
+}
+
+// NOTE: triangles are facing out if ring indices are provided in counterclockwise order
+pub fn curve_connecting_triangles<F>(a_verts: &[Vec2<F>], b_verts: &[Vec2<F>], offset: usize) -> Vec<[usize; 3]>
+where
+    F: OrderedField + Float,
+{
+    let a_len = a_verts.len();
+    let b_len = b_verts.len();
+    assert!(a_len > 0);
+    assert!(b_len > 0);
+
+    let a_first = a_verts[0];
+    let (b_start_index, _) = b_verts
+        .iter()
+        .enumerate()
+        .min_by_key(|(_index, b)| (a_first - *b).norm_squared())
+        .unwrap();
+
+    let mut b_verts_rotated = b_verts.to_vec();
+    b_verts_rotated.rotate_left(b_start_index);
+
+    let mut res = Vec::with_capacity(a_len + b_len);
+
+    let mut a_id = 0;
+    let mut b_id = 0;
+    while a_id < a_len && b_id < b_len {
+        // TODO: contition? wraparound? special case a_id == a_len - 1 / b_id == b_len - 1
+        let a_1 = a_verts[a_id];
+        let a_2 = a_verts[(a_id + 1) % a_len];
+        let b_1 = b_verts_rotated[b_id];
+        let b_2 = b_verts_rotated[(b_id + 1) % b_len];
+
+        if !(b_id < b_len) || ((a_id < a_len) && (b_1 - a_2).norm_squared() < (a_1 - b_2).norm_squared()) {
+            res.push([offset + a_id, offset + (a_id + 1) % a_len, offset + a_len + b_id]);
+            a_id += 1;
+        } else {
+            res.push([
+                offset + a_id,
+                offset + a_len + (b_id + 1) % b_len,
+                offset + a_len + b_id,
+            ]);
+            b_id += 1;
+        }
+    }
+
+    res.push([offset + (a_len - 1), offset, offset + a_len + (b_len - 1)]);
+    res.push([offset + (a_len - 1), offset + a_len, offset + a_len + (b_len - 1)]);
+    res
 }
 
 pub fn curve_points_to_motors_and_planes(
@@ -171,4 +221,18 @@ where
     let mut sweep_curve_loop = sweep_curve.to_vec();
     sweep_curve_loop.push(sweep_curve_loop[0]);
     sweep_profile(bb_size, profile_curve, sweep_curve, end_direction, end_direction, true)
+}
+
+pub fn sweep_multi_profile<F>(
+    bb_size: F,
+    multicurve: &[(Vec<ProjVec3<f64>>, Vec3<f64>)],
+    start_direction: Vec3<f64>,
+    end_direction: Vec3<f64>,
+    sweep_loop: bool,
+) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
+where
+    F: OrderedField + Integer + From<i128>,
+{
+    assert!(multicurve.len() >= 3);
+    unimplemented!();
 }

@@ -1,0 +1,454 @@
+use crate::primitives_3d::Plane3D;
+use crate::trait_aliases::OrderedField;
+use crate::{bsp::BspTree3D, polymesh::PolyMesh};
+use gmath::vec3::{vec3, Vec3};
+use rand::thread_rng;
+
+const R_BB: i128 = 10000;
+
+fn plane_coords_from_n_and_r0(n: Vec3<f64>, r0: Vec3<f64>) -> [f64; 4] {
+    let w = -n.dot(r0);
+    [*n.x(), *n.y(), *n.z(), w]
+}
+
+/// generate random Vec3 uniformly distributed on teh surface of the unit sphere
+pub fn random_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
+    //let mut rng = rand::thread_rng();
+    let u = 2.0 * rng.gen::<f64>() - 1.0;
+    let phi = 2.0 * std::f64::consts::PI * rng.gen::<f64>();
+    let x = (1.0 - u * u).sqrt() * phi.cos();
+    let y = (1.0 - u * u).sqrt() * phi.sin();
+    let z = u;
+    Vec3::new([x, y, z])
+}
+
+pub fn random_convex<F>(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut brush_bsptree = BspTree3D::<F>::new(F::from(R_BB));
+    for _ in 0..n_planes {
+        let dir = random_direction(rng);
+
+        let [x, y, z, w] = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
+        let split_plane = Plane3D::from_projvec_coords(
+            F::from(x.round() as i128),
+            F::from(y.round() as i128),
+            F::from(z.round() as i128),
+            F::from(w.round() as i128),
+        );
+
+        brush_bsptree.cut(split_plane);
+    }
+    brush_bsptree
+}
+
+pub fn cylinder(axis: Vec3<f64>, start_vector: Vec3<f64>, r: f64, h: f64, n_planes: usize) -> BspTree3D<i128> {
+    let up_vector = axis.cross(start_vector);
+
+    let mut brush_bsptree = BspTree3D::<i128>::new(R_BB);
+
+    let [x, y, z, w] = plane_coords_from_n_and_r0(axis * 1000.0, axis * h / 2.0);
+    let [x_neg, y_neg, z_neg, w_neg] = plane_coords_from_n_and_r0(axis * -1000.0, axis * h / -2.0);
+
+    brush_bsptree.cut(Plane3D::from_projvec_coords(
+        x.round() as i128,
+        y.round() as i128,
+        z.round() as i128,
+        w.round() as i128,
+    ));
+    brush_bsptree.cut(Plane3D::from_projvec_coords(
+        x_neg.round() as i128,
+        y_neg.round() as i128,
+        z_neg.round() as i128,
+        w_neg.round() as i128,
+    ));
+
+    for index in 0..n_planes {
+        let phi = std::f64::consts::TAU * (index as f64 / n_planes as f64);
+        let x = phi.cos();
+        let y = phi.sin();
+
+        let dir = start_vector * x + up_vector * y;
+
+        let [x, y, z, w] = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
+        let split_plane = Plane3D::from_projvec_coords(
+            x.round() as i128,
+            y.round() as i128,
+            z.round() as i128,
+            w.round() as i128,
+        );
+
+        brush_bsptree.cut(split_plane);
+    }
+
+    brush_bsptree
+}
+
+// round arch with center at bottom
+pub fn round_arch_3d(r: i128, h: i128, thickness: i128, n_quarter_turn_planes: usize) -> BspTree3D<i128> {
+    let mut cylinder = cylinder(
+        vec3(1.0, 0.0, 0.0),
+        vec3(0.0, 0.0, 1.0),
+        r as f64,
+        thickness as f64,
+        n_quarter_turn_planes * 4,
+    );
+    cylinder.translate([0, 0, h - r]);
+
+    let mut base = aa_box_centered(thickness / 2, r, (h - r) / 2);
+    base.translate([0, 0, (h - r) / 2]);
+
+    base.union(cylinder);
+
+    base
+}
+
+pub fn aa_box<F>(width: i128, depth: i128, height: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut base = BspTree3D::<F>::new(F::from(R_BB));
+
+    for (normal, d) in [
+        (vec3(F::one(), F::zero(), F::zero()), F::from(width)),
+        (vec3(F::zero(), F::one(), F::zero()), F::from(depth)),
+        (vec3(F::zero(), F::zero(), F::one()), F::from(height)),
+    ] {
+        let cut_plane = Plane3D::from_n_and_r0(-normal.clone(), vec3(F::zero(), F::zero(), F::zero()));
+        base.cut(cut_plane);
+        let cut_plane = Plane3D::from_n_and_r0(normal.clone(), normal * d);
+        base.cut(cut_plane);
+    }
+
+    base
+}
+
+pub fn aa_box_centered<F>(rx: i128, ry: i128, rz: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut base = BspTree3D::<F>::new(F::from(R_BB));
+
+    for (normal, r) in [
+        (vec3(F::one(), F::zero(), F::zero()), F::from(rx)),
+        (vec3(F::zero(), F::one(), F::zero()), F::from(ry)),
+        (vec3(F::zero(), F::zero(), F::one()), F::from(rz)),
+    ] {
+        let cut_plane = Plane3D::from_n_and_r0(-normal.clone(), -normal.clone() * r.clone());
+        base.cut(cut_plane);
+        let cut_plane = Plane3D::from_n_and_r0(normal.clone(), normal * r);
+        base.cut(cut_plane);
+    }
+
+    base
+}
+
+pub fn aa_octahedron_z_skewed<F>(rx: i128, ry: i128, rz: i128, z_skew: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut base = BspTree3D::<F>::new(F::from(R_BB));
+    let x = vec3(F::one(), F::zero(), F::zero()) * F::from(rx);
+    let y = vec3(F::zero(), F::one(), F::zero()) * F::from(ry);
+    let z = vec3(F::zero(), F::zero(), F::one()) * F::from(rz);
+    let zs = vec3(F::zero(), F::zero(), F::one()) * F::from(z_skew);
+
+    let cut_plane = Plane3D::from_positions(x.clone(), y.clone(), z.clone() + zs.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(y.clone(), -x.clone(), z.clone() + zs.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(-x.clone(), -y.clone(), z.clone() + zs.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(-y.clone(), x.clone(), z.clone() + zs.clone());
+    base.cut(cut_plane);
+
+    //---
+
+    let cut_plane = Plane3D::from_positions(y.clone(), x.clone(), -z.clone() + zs.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(x.clone(), -y.clone(), -z.clone() + zs.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(-x.clone(), y.clone(), -z.clone() + zs.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(-y.clone(), -x.clone(), -z.clone() + zs.clone());
+    base.cut(cut_plane);
+
+    base
+}
+
+pub fn aa_box_base_centered<F>(rx: i128, ry: i128, h: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut base = BspTree3D::<F>::new(F::from(R_BB));
+
+    for (normal, r) in [
+        (vec3(F::one(), F::zero(), F::zero()), F::from(rx)),
+        (vec3(F::zero(), F::one(), F::zero()), F::from(ry)),
+    ] {
+        let cut_plane = Plane3D::from_n_and_r0(-normal.clone(), -normal.clone() * r.clone());
+        base.cut(cut_plane);
+        let cut_plane = Plane3D::from_n_and_r0(normal.clone(), normal * r);
+        base.cut(cut_plane);
+    }
+
+    let z_normal = vec3(F::zero(), F::zero(), F::one());
+    let cut_plane = Plane3D::from_n_and_r0(-z_normal.clone(), vec3(F::zero(), F::zero(), F::zero()));
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_n_and_r0(z_normal, vec3(F::zero(), F::zero(), F::one()) * F::from(h));
+    base.cut(cut_plane);
+
+    base
+}
+
+#[derive(Copy, Clone, Debug)]
+pub struct NotchBuilder {
+    pub penetration_depth: f64,
+    pub penetration_depth_jitter: f64,
+    pub width: f64,
+    pub width_jitter: f64,
+    pub skew_jitter: f64,
+}
+
+impl Default for NotchBuilder {
+    fn default() -> Self {
+        NotchBuilder {
+            penetration_depth: 0.0,
+            penetration_depth_jitter: 0.0,
+            width: 0.0,
+            width_jitter: 0.0,
+            skew_jitter: 0.0,
+        }
+    }
+}
+
+impl NotchBuilder {
+    pub fn build<F>(&self, pos: Vec3<f64>, rng: &mut impl rand::Rng) -> BspTree3D<F>
+    where
+        F: OrderedField + From<i128>,
+    {
+        let pen_depth =
+            (self.penetration_depth + self.penetration_depth_jitter * rng.gen_range(-1.0..=1.0)).round() as i128;
+        let width = (self.width + self.width_jitter * rng.gen_range(-1.0..=1.0)).round() as i128;
+        let skew = (self.skew_jitter * rng.gen_range(-1.0..=1.0)).round() as i128;
+
+        let mut bsp = aa_octahedron_z_skewed::<F>(pen_depth, pen_depth, width, skew);
+        bsp.translate([
+            (pos.x() + pos.x().signum()).round() as i128,
+            (pos.y() + pos.y().signum()).round() as i128,
+            (pos.z() + pos.z().signum()).round() as i128,
+        ]);
+        bsp
+    }
+}
+
+pub fn sample_points_on_curve(curve: &[Vec3<f64>], n_samples: usize, rng: &mut impl rand::Rng) -> Vec<Vec3<f64>> {
+    //let sc = samples.to_vec();
+    let segments: Vec<_> = curve
+        .windows(2)
+        .map(|window| {
+            let a = window[0];
+            let b = window[1];
+            let dist = (a - b).norm();
+            (a, b, dist)
+        })
+        .collect();
+
+    let curve_length = segments.iter().fold(0.0, |acc, (_, _, dist)| acc + dist);
+
+    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.gen::<f64>()).collect();
+    ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
+
+    ts.into_iter()
+        .scan((0, 0.0), |(current_segment_id, acc_length), t| {
+            let sample_dist = t * curve_length;
+
+            let mut segment = segments[*current_segment_id];
+            while *acc_length + segment.2 < sample_dist {
+                *acc_length += segment.2;
+                *current_segment_id += 1;
+                segment = segments[*current_segment_id];
+            }
+
+            let local_t = (sample_dist - *acc_length) / curve_length;
+            Some(segment.0.lerp(&segment.1, local_t))
+        })
+        .collect()
+}
+
+pub fn notches_on_edge<F>(
+    start: Vec3<f64>,
+    end: Vec3<f64>,
+    n_samples: usize,
+    notch_builder: NotchBuilder,
+    rng: &mut impl rand::Rng,
+) -> impl Iterator<Item = BspTree3D<F>> + '_
+where
+    F: OrderedField + From<i128>,
+{
+    let min_distance = notch_builder.width / 3.0;
+
+    let points = sample_points_on_curve(&[start, end], n_samples, rng);
+
+    let points: Vec<_> = points
+        .into_iter()
+        .scan(None, |prev_pos, pos| {
+            let res = (prev_pos.map(|pp: Vec3<f64>| (pos - pp).norm()), pos);
+            *prev_pos = Some(pos);
+            Some(res)
+        })
+        .collect();
+
+    points.into_iter().filter_map(move |(distance_to_prev, pos)| {
+        if let Some(d) = distance_to_prev {
+            // reject points that are too close
+            if d < min_distance {
+                return None;
+            }
+        }
+        Some(notch_builder.build(pos, rng))
+    })
+}
+
+/// bevel defines distance on face-plane of new edge from original edge
+pub fn column_notched<F>(rx: i128, ry: i128, h: i128, n_notches: usize, rng: &mut impl rand::Rng) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let notch_builder = NotchBuilder {
+        penetration_depth: rx as f64 / 4.0,
+        penetration_depth_jitter: rx as f64 / 8.0,
+        width: rx as f64 / 1.0,
+        width_jitter: rx as f64 / 2.0,
+        skew_jitter: rx as f64 / 4.0,
+    };
+
+    let mut base = aa_box_base_centered::<F>(rx, ry, h);
+
+    for corner in [
+        vec3(-1.0, -1.0, 1.0),
+        vec3(1.0, -1.0, 1.0),
+        vec3(1.0, 1.0, 1.0),
+        vec3(-1.0, 1.0, 1.0),
+    ] {
+        let a = corner * vec3(rx as f64, ry as f64, 1.0);
+        let b = a + vec3(0.0, 0.0, h as f64);
+        for notch in notches_on_edge(a, b, n_notches, notch_builder, rng) {
+            base.subtract(notch);
+        }
+    }
+
+    base
+}
+
+fn brick_edge_normals() -> Vec<[i128; 3]> {
+    vec![
+        [1, 1, 0],
+        [-1, 1, 0],
+        [1, -1, 0],
+        [-1, -1, 0],
+        [1, 0, 1],
+        [-1, 0, 1],
+        [1, 0, -1],
+        [-1, 0, -1],
+        [0, 1, 1],
+        [0, -1, 1],
+        [0, 1, -1],
+        [0, -1, -1],
+    ]
+}
+
+fn brick_corner_normals() -> Vec<[i128; 3]> {
+    vec![
+        [1, 1, 1],
+        [-1, 1, 1],
+        [1, -1, 1],
+        [1, 1, -1],
+        [-1, -1, 1],
+        [1, -1, -1],
+        [-1, 1, -1],
+        [-1, -1, -1],
+    ]
+}
+
+pub fn brick_beveled<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |_| true, |_| true)
+}
+
+pub fn brick_edge_beveled<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |_| true, |_| false)
+}
+
+pub fn brick_corner_beveled<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |_| false, |_| true)
+}
+
+pub fn brick_beveled_bottom<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |&[_, _, nz]| nz == -1, |_| false)
+}
+
+pub fn brick_beveled_top<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |&[_, _, nz]| nz == 1, |_| false)
+}
+
+pub fn brick_beveled_y<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |&[_, ny, _]| ny != 0, |_| false)
+}
+
+/// bevel defines distance on face-plane of new edge from original edge
+pub fn brick_beveled_filtered<F>(
+    rx: i128,
+    ry: i128,
+    rz: i128,
+    bevel: i128,
+    edge_bevel_filter: impl Fn(&[i128; 3]) -> bool,
+    corner_bevel_filter: impl Fn(&[i128; 3]) -> bool,
+) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut base = aa_box_centered::<F>(rx, ry, rz);
+    let r_vec = vec3(F::from(rx), F::from(ry), F::from(rz));
+
+    for [nx, ny, nz] in brick_edge_normals().into_iter().filter(&edge_bevel_filter) {
+        let edge_normal = vec3(F::from(nx), F::from(ny), F::from(nz));
+        let mut r0 = edge_normal.clone() * r_vec.clone();
+        if r0.x() != &F::zero() {
+            r0 -= edge_normal.clone() * vec3(F::from(bevel), F::zero(), F::zero());
+        } else {
+            r0 -= edge_normal.clone() * vec3(F::zero(), F::from(bevel), F::zero());
+        }
+        let cut_plane = Plane3D::from_n_and_r0(edge_normal, r0);
+        base.cut(Plane3D::<F>::from(cut_plane));
+    }
+
+    for [nx, ny, nz] in brick_corner_normals().into_iter().filter(&corner_bevel_filter) {
+        let corner_normal = vec3(F::from(nx), F::from(ny), F::from(nz));
+        let mut r0 = corner_normal.clone() * r_vec.clone();
+        r0 -= corner_normal.clone() * vec3(F::from(bevel), F::from(bevel), F::zero());
+
+        let cut_plane = Plane3D::from_n_and_r0(corner_normal, r0);
+        base.cut(cut_plane);
+    }
+
+    base
+}
