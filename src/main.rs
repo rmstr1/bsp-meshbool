@@ -97,7 +97,6 @@ fn main() {
         println!("brick_column_mesh saved!~~~");
     }
 
-    /*
     // test profile sweep..
     {
         println!("===================== generate profile_bsp ===================== ");
@@ -210,6 +209,7 @@ fn main() {
         println!("sweep_mesh saved!");
     }
 
+    /*
     // test boxes..
     {
         println!("===================== generate test mesh ===================== ");

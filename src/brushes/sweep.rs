@@ -6,7 +6,7 @@ use gmath::vec2::Vec2;
 use gmath::vec3::{ProjVec3, Vec3};
 use gmath::vec4::ProjVec4;
 use num_integer::Integer;
-use num_traits::Float;
+use num_traits::{Float, NumAssignRef, NumRef, Signed};
 use rand::prelude::*;
 
 // TODO: handle possible self-intersection?
@@ -55,20 +55,25 @@ where
 }
 
 // NOTE: triangles are facing out if ring indices are provided in counterclockwise order
-pub fn curve_connecting_triangles<F>(a_verts: &[Vec2<F>], b_verts: &[Vec2<F>], offset: usize) -> Vec<[usize; 3]>
+pub fn curve_connecting_triangle_indices<F>(a_verts: &[Vec2<F>], b_verts: &[Vec2<F>], offset: usize) -> Vec<[usize; 3]>
 where
-    F: OrderedField + Float,
+    F: Clone + NumRef + NumAssignRef + Signed + PartialOrd<F>,
 {
     let a_len = a_verts.len();
     let b_len = b_verts.len();
     assert!(a_len > 0);
     assert!(b_len > 0);
 
-    let a_first = a_verts[0];
+    let a_first = a_verts[0].clone();
     let (b_start_index, _) = b_verts
         .iter()
         .enumerate()
-        .min_by_key(|(_index, b)| (a_first - *b).norm_squared())
+        .min_by(|(_, a), (_, b)| {
+            (a_first.clone() - *a)
+                .norm_squared()
+                .partial_cmp(&(a_first.clone() - *b).norm_squared())
+                .unwrap()
+        })
         .unwrap();
 
     let mut b_verts_rotated = b_verts.to_vec();
@@ -80,10 +85,10 @@ where
     let mut b_id = 0;
     while a_id < a_len && b_id < b_len {
         // TODO: contition? wraparound? special case a_id == a_len - 1 / b_id == b_len - 1
-        let a_1 = a_verts[a_id];
-        let a_2 = a_verts[(a_id + 1) % a_len];
-        let b_1 = b_verts_rotated[b_id];
-        let b_2 = b_verts_rotated[(b_id + 1) % b_len];
+        let a_1 = a_verts[a_id].clone();
+        let a_2 = a_verts[(a_id + 1) % a_len].clone();
+        let b_1 = b_verts_rotated[b_id].clone();
+        let b_2 = b_verts_rotated[(b_id + 1) % b_len].clone();
 
         if !(b_id < b_len) || ((a_id < a_len) && (b_1 - a_2).norm_squared() < (a_1 - b_2).norm_squared()) {
             res.push([offset + a_id, offset + (a_id + 1) % a_len, offset + a_len + b_id]);
@@ -111,6 +116,7 @@ pub fn curve_points_to_motors_and_planes(
     assert!(curve.len() >= 2);
     let origin = Vec3::new([0.0, 0.0, 0.0]);
     let base_direction = Vec3::new([0.0, 0.0, 1.0]); // base direction is z-up
+    let base_line = origin.with_w(1.0).wedge(base_direction.with_w(1.0)).unitize(); // base direction is z-up
     let mut directions_padded = vec![start_prev_direction];
 
     directions_padded.extend(curve.windows(2).map(|window| {
@@ -119,7 +125,7 @@ pub fn curve_points_to_motors_and_planes(
         (next - v).normalize()
     }));
 
-    directions_padded.extend([end_direction]);
+    directions_padded.push(end_direction);
 
     curve
         .iter()
@@ -130,13 +136,14 @@ pub fn curve_points_to_motors_and_planes(
                 t
             } else if (-current_direction).is_close(base_direction, 1.0e-12) {
                 let normal = base_direction.cross(*center - origin);
-                let r = Motor4::from_angle_and_axis(std::f64::consts::TAU / 2.0, normal);
+                let r = Motor4::from_angle_and_axis(std::f64::consts::TAU / 2.0, normal).unitize();
                 t.antigprod(&r) // first rotate, then translate
             } else {
-                let r = Motor4::from_angle_and_axis(
-                    base_direction.dot(current_direction).acos(),
-                    base_direction.cross(current_direction).normalize(),
-                );
+                let mut r = Motor4::screw_motion_from_unitized_lines(
+                    base_line,
+                    origin.with_w(1.0).wedge(current_direction.with_w(1.0)),
+                )
+                .unitize(); // unitize for small angle precision
                 t.antigprod(&r) // first rotate, then translate
             };
 
@@ -223,9 +230,9 @@ where
     sweep_profile(bb_size, profile_curve, sweep_curve, end_direction, end_direction, true)
 }
 
-pub fn sweep_multi_profile<F>(
+pub fn sweep_multi_profile_curve<F>(
     bb_size: F,
-    multicurve: &[(Vec<ProjVec3<f64>>, Vec3<f64>)],
+    profiles: &[(Vec3<f64>, Vec<ProjVec3<f64>>)], // profile / location
     start_direction: Vec3<f64>,
     end_direction: Vec3<f64>,
     sweep_loop: bool,
@@ -233,6 +240,67 @@ pub fn sweep_multi_profile<F>(
 where
     F: OrderedField + Integer + From<i128>,
 {
-    assert!(multicurve.len() >= 3);
-    unimplemented!();
+    assert!(profiles.len() >= 3);
+
+    let (sweep_curve, profile_curves_3d): (Vec<_>, Vec<_>) = profiles
+        .iter()
+        .map(|(pos, curve)| {
+            (
+                pos,
+                curve
+                    .iter()
+                    .map(|point| {
+                        ProjVec4::new([point.x().clone(), point.y().clone(), 0.0, point.w().clone()]).wedge(
+                            ProjVec4::new([point.x().clone(), point.y().clone(), 1.0, point.w().clone()]),
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .unzip();
+
+    let mut verts = Vec::new();
+    let mut faces = Vec::new();
+    for (index, ((motor, plane), profile_3d)) in
+        curve_points_to_motors_and_planes(&sweep_curve, start_direction, end_direction)
+            .into_iter()
+            .zip(profile_curves_3d)
+            .enumerate()
+    {
+        // TODO: better handling of integers..
+        verts.extend(profile_3d.iter().map(|line| {
+            let line_transformed = motor.transform_kvec(line.clone());
+            let vert_f64 = plane.inner.antiwedge(line_transformed);
+            ProjVec4::new(vert_f64.coefs.map(|coef| F::from((coef * 1.0).round() as i128)))
+        }));
+
+        if index != sweep_curve.len() - 1 || sweep_loop {
+            let a_profile_vec2: Vec<_> = profiles[index].1.iter().map(|v| v.project_to_vec2()).collect();
+            let b_profile_vec2: Vec<_> = profiles[index + 1].1.iter().map(|v| v.project_to_vec2()).collect();
+            faces.extend(
+                curve_connecting_triangle_indices(&a_profile_vec2, &b_profile_vec2, faces.len())
+                    .iter()
+                    .map(|tri| tri.to_vec()),
+            );
+        }
+    }
+
+    let mut rng = thread_rng();
+    faces.shuffle(&mut rng);
+
+    let mut bsp = BspTree3D::new(bb_size);
+
+    if !sweep_loop {
+        let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 100.0).round() as i128)));
+
+        bsp.cut(Plane3D::from_n_and_r0(convert(start_direction), convert(profiles[0].0)));
+        bsp.cut(Plane3D::from_n_and_r0(
+            convert(end_direction),
+            convert(profiles[profiles.len() - 1].0),
+        ));
+    }
+
+    bsp.add_facelist(&verts, &faces);
+
+    (bsp, verts, faces)
 }
