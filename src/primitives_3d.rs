@@ -1,5 +1,9 @@
 use crate::primitives::{Hyperplane, Intersect, Point};
-use gmath::{kvec::KVec, vec3::Vec3, vec4::ProjVec4};
+use gmath::{
+    kvec::KVec,
+    vec3::{ProjVec3, Vec3},
+    vec4::ProjVec4,
+};
 use num_traits::{NumAssignRef, NumRef, Signed};
 use std::fmt::Debug;
 
@@ -79,6 +83,13 @@ where
     }
 
     pub fn from_n_and_r0(n: Vec3<F>, r0: Vec3<F>) -> Self {
+        let [nx, ny, nz] = n.coefs;
+        let [rx, ry, rz] = r0.coefs;
+        let w = -(rx * &nx + ry * &ny + rz * &nz); // w = -(n dot r0);
+        Self::from_projvec_coords(nx, ny, nz, w)
+    }
+
+    pub fn from_n_and_proj_r0(n: Vec3<F>, r0: ProjVec3<F>) -> Self {
         let [nx, ny, nz] = n.coefs;
         let [rx, ry, rz] = r0.coefs;
         let w = -(rx * &nx + ry * &ny + rz * &nz); // w = -(n dot r0);

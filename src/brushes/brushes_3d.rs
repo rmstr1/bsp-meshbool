@@ -1,8 +1,7 @@
+use crate::bsp::BspTree3D;
 use crate::primitives_3d::Plane3D;
 use crate::trait_aliases::OrderedField;
-use crate::{bsp::BspTree3D, polymesh::PolyMesh};
 use gmath::vec3::{vec3, Vec3};
-use rand::thread_rng;
 
 const R_BB: i128 = 10000;
 

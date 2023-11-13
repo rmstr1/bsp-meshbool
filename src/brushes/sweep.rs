@@ -117,7 +117,7 @@ pub fn curve_points_to_motors_and_planes(
     let origin = Vec3::new([0.0, 0.0, 0.0]);
     let base_direction = Vec3::new([0.0, 0.0, 1.0]); // base direction is z-up
     let base_line = origin.with_w(1.0).wedge(base_direction.with_w(1.0)).unitize(); // base direction is z-up
-    let mut directions_padded = vec![start_prev_direction];
+    let mut directions_padded = vec![start_prev_direction.normalize()];
 
     directions_padded.extend(curve.windows(2).map(|window| {
         let v = window[0];
@@ -125,7 +125,7 @@ pub fn curve_points_to_motors_and_planes(
         (next - v).normalize()
     }));
 
-    directions_padded.push(end_direction);
+    directions_padded.push(end_direction.normalize());
 
     curve
         .iter()
@@ -139,7 +139,7 @@ pub fn curve_points_to_motors_and_planes(
                 let r = Motor4::from_angle_and_axis(std::f64::consts::TAU / 2.0, normal).unitize();
                 t.antigprod(&r) // first rotate, then translate
             } else {
-                let mut r = Motor4::screw_motion_from_unitized_lines(
+                let r = Motor4::screw_motion_from_unitized_lines(
                     base_line,
                     origin.with_w(1.0).wedge(current_direction.with_w(1.0)),
                 )
@@ -224,7 +224,7 @@ where
     F: OrderedField + Integer + From<i128>,
 {
     assert!(sweep_curve.len() >= 2);
-    let end_direction = (sweep_curve[0] - sweep_curve[sweep_curve.len() - 1]).normalize();
+    let end_direction = sweep_curve[0] - sweep_curve[sweep_curve.len() - 1];
     let mut sweep_curve_loop = sweep_curve.to_vec();
     sweep_curve_loop.push(sweep_curve_loop[0]);
     sweep_profile(bb_size, profile_curve, sweep_curve, end_direction, end_direction, true)
@@ -293,7 +293,6 @@ where
     if !sweep_loop {
         let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 100.0).round() as i128)));
 
-        bsp.cut(Plane3D::from_n_and_r0(convert(start_direction), convert(profiles[0].0)));
         bsp.cut(Plane3D::from_n_and_r0(
             convert(end_direction),
             convert(profiles[profiles.len() - 1].0),
