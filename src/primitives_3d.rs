@@ -1,17 +1,17 @@
 use crate::primitives::{Hyperplane, Intersect, Point};
+use crate::trait_aliases::Field;
 use gmath::{
     kvec::KVec,
     vec3::{ProjVec3, Vec3},
     vec4::ProjVec4,
 };
-use num_traits::{NumAssignRef, NumRef, Signed};
 use std::fmt::Debug;
 
 pub type Point3D<F> = Point<F, 3>;
 
 impl<F> Point3D<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed,
+    F: Field,
 {
     #[inline]
     pub fn x(&self) -> &F {
@@ -42,7 +42,7 @@ pub struct Line3D<F> {
 
 impl<F> Line3D<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed,
+    F: Field,
 {
     pub fn meet_plane(&self, f: &Plane3D<F>) -> Point3D<F> {
         let new_point_inner = self.inner.antiwedge(f.inner.clone());
@@ -67,7 +67,7 @@ pub type Plane3D<F> = Hyperplane<F, 3>;
 
 impl<F> Plane3D<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed,
+    F: Field,
 {
     pub fn from_positions(a: Vec3<F>, b: Vec3<F>, c: Vec3<F>) -> Self {
         Self {
@@ -165,7 +165,7 @@ where
 
 impl<F> Intersect<3> for Plane3D<F>
 where
-    F: Clone + NumRef + NumAssignRef + Signed,
+    F: Field,
 {
     type IntersectionResult = Point3D<F>;
     fn intersect(inputs: [&Self; 3]) -> Self::IntersectionResult {

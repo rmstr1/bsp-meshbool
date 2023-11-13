@@ -1,6 +1,6 @@
 use crate::bsp::BspTree3D;
 use crate::primitives_3d::Plane3D;
-use crate::trait_aliases::OrderedField;
+use crate::trait_aliases::{Field, OrderedField};
 use gmath::vec3::{vec3, Vec3};
 
 const R_BB: i128 = 10000;
@@ -450,4 +450,11 @@ where
     }
 
     base
+}
+
+pub fn sweep_brick<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    brick_beveled_filtered(rx, ry, rz, bevel, |&[_, _, nz]| nz == -1, |_| false)
 }

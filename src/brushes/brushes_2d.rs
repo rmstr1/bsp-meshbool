@@ -20,6 +20,14 @@ pub fn circle_points(
     })
 }
 
+fn box_edge_normals() -> Vec<[i128; 2]> {
+    vec![[1, 0], [0, 1], [-1, 0], [0, -1]]
+}
+
+fn box_corner_normals() -> Vec<[i128; 2]> {
+    vec![[1, 1], [-1, 1], [1, -1], [-1, -1]]
+}
+
 fn aa_box_points<F>(center: Vec2<F>, rx: F, ry: F) -> impl Iterator<Item = Vec2<F>>
 where
     F: OrderedField,
@@ -51,6 +59,17 @@ where
 }
 
 pub fn aa_box<F>(center: Vec2<F>, rx: F, ry: F, r_bb: F) -> BspTree2D<F>
+where
+    F: OrderedField + Integer,
+{
+    let points: Vec<_> = aa_box_points(center, rx, ry)
+        .map(|point| ProjVec3::new([point.x().clone(), point.y().clone(), F::one()]))
+        .collect();
+
+    BspTree2D::from_vert_loop(r_bb, &points)
+}
+
+pub fn aa_box_beveled<F>(center: Vec2<F>, rx: F, ry: F, bevel: F, r_bb: F) -> BspTree2D<F>
 where
     F: OrderedField + Integer,
 {

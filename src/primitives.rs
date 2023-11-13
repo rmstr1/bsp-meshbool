@@ -1,6 +1,6 @@
+use crate::trait_aliases::Field;
 use gmath::{clif::Clif, combinatorics::binomial, kvec::KVec};
 use num_integer::Integer;
-use num_traits::{NumAssignRef, NumRef, Signed};
 use std::{cmp::Ordering, fmt::Debug};
 
 #[derive(Copy, Clone, Debug)]
@@ -13,7 +13,7 @@ where
 
 impl<F, const DIM: usize> PartialEq for Point<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Field,
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
@@ -28,7 +28,7 @@ where
 
 impl<F, const DIM: usize> Eq for Point<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Field,
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
@@ -37,7 +37,7 @@ where
 
 impl<F, const DIM: usize> PartialOrd for Point<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
+    F: Field + Ord + Eq,
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
@@ -50,7 +50,7 @@ where
 
 impl<F, const DIM: usize> Ord for Point<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef + Ord + Eq,
+    F: Field + Ord + Eq,
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
@@ -73,7 +73,7 @@ where
 
 impl<F, const DIM: usize> Point<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Field,
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
@@ -147,7 +147,7 @@ where
 
 impl<F, const DIM: usize> PartialEq for Hyperplane<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Field,
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
@@ -173,7 +173,7 @@ where
 
 impl<F, const DIM: usize> Eq for Hyperplane<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Field,
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,
@@ -182,7 +182,7 @@ where
 
 impl<F, const DIM: usize> Hyperplane<F, DIM>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Field,
     [(); binomial(DIM + 0 + 1, DIM)]:,
     [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
     [(); DIM + 0 + 1 + 1]:,

@@ -1,12 +1,12 @@
 use crate::primitives::{Hyperplane, Intersect, Point};
+use crate::trait_aliases::Field;
 use gmath::{vec2::Vec2, vec3::ProjVec3};
-use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Point2D<F> = Point<F, 2>;
 
 impl<F> Point2D<F>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Field,
 {
     #[inline]
     pub fn x(&self) -> &F {
@@ -29,7 +29,7 @@ pub type Line2D<F> = Hyperplane<F, 2>;
 
 impl<F> Line2D<F>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Field,
 {
     pub fn from_projvec_coords(x: F, y: F, w: F) -> Self {
         let projvec3 = ProjVec3::new([x, y, w]);
@@ -91,7 +91,7 @@ where
 
 impl<F> Intersect<2> for Line2D<F>
 where
-    F: Clone + Signed + NumRef + NumAssignRef,
+    F: Field,
 {
     type IntersectionResult = Point2D<F>;
     fn intersect(inputs: [&Self; 2]) -> Self::IntersectionResult {
