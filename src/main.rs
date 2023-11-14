@@ -66,7 +66,7 @@ fn main() {
     {
         println!("===================== generate test brick ===================== ");
 
-        let bsp = brushes::brick_beveled_bottom::<BigInt>(120, 50, 40, 5);
+        let bsp = brushes::brick_beveled_bottom::<BigInt>([120, 50, 40], [16, 16, 16]);
         let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
         brick_mesh.simplify();
         let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
