@@ -1,4 +1,4 @@
-use super::brushes_2d::{aa_box, circle};
+use super::brushes_2d::{aa_square, circle};
 use crate::bsp::BspTree2D;
 use crate::primitives_2d::Line2D;
 use gmath::vec2::vec2;
@@ -8,7 +8,7 @@ use num_traits::ToPrimitive;
 // TODO: three point arch;four point arch(== pointed 3 point arch == tudor arch); rounded corner arch, segmental arch,  trefoil arch, Shouldered flat arch, etc..
 
 pub fn square_arch(half_width: BigInt, h: BigInt, r_bb: BigInt) -> BspTree2D<BigInt> {
-    aa_box(
+    aa_square(
         vec2(BigInt::from(0), h.clone() / 2),
         half_width.clone(),
         h.clone() / 2,

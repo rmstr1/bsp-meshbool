@@ -83,19 +83,23 @@ where
 
     let mut a_id = 0;
     let mut b_id = 0;
-    while a_id < a_len && b_id < b_len {
+    while a_id < a_len || b_id < b_len {
         // TODO: contition? wraparound? special case a_id == a_len - 1 / b_id == b_len - 1
-        let a_1 = a_verts[a_id].clone();
+        let a_1 = a_verts[a_id % a_len].clone();
         let a_2 = a_verts[(a_id + 1) % a_len].clone();
-        let b_1 = b_verts_rotated[b_id].clone();
+        let b_1 = b_verts_rotated[b_id % b_len].clone();
         let b_2 = b_verts_rotated[(b_id + 1) % b_len].clone();
 
-        if !(b_id < b_len) || ((a_id < a_len) && (b_1 - a_2).norm_squared() < (a_1 - b_2).norm_squared()) {
-            res.push([offset + a_id, offset + (a_id + 1) % a_len, offset + a_len + b_id]);
+        if (b_id >= b_len) || ((a_id < a_len) && (b_1 - a_2).norm_squared() < (a_1 - b_2).norm_squared()) {
+            res.push([
+                offset + a_id,
+                offset + (a_id + 1) % a_len,
+                offset + a_len + b_id % b_len,
+            ]);
             a_id += 1;
         } else {
             res.push([
-                offset + a_id,
+                offset + a_id % a_len,
                 offset + a_len + (b_id + 1) % b_len,
                 offset + a_len + b_id,
             ]);
@@ -103,8 +107,10 @@ where
         }
     }
 
-    res.push([offset + (a_len - 1), offset, offset + a_len + (b_len - 1)]);
-    res.push([offset + (a_len - 1), offset + a_len, offset + a_len + (b_len - 1)]);
+    //res.push([offset + (a_len - 1), offset, offset + a_len + (b_len - 1)]);
+    //res.push([offset + (a_len - 1), offset + a_len, offset + a_len + (b_len - 1)]);
+    dbg!(a_id, b_id);
+    dbg!(a_len, b_len, &res);
     res
 }
 
@@ -165,7 +171,11 @@ where
     F: OrderedField + Integer + From<i128>,
 {
     assert!(profile_curve.len() >= 3);
-    assert!(sweep_curve.len() >= 2);
+    if sweep_loop {
+        assert!(sweep_curve.len() >= 3);
+    } else {
+        assert!(sweep_curve.len() >= 2);
+    }
 
     let profile_lines_3d: Vec<_> = profile_curve
         .iter()
@@ -240,11 +250,16 @@ pub fn sweep_multi_profile_curve<F>(
 where
     F: OrderedField + Integer + From<i128>,
 {
-    assert!(profiles.len() >= 3);
+    if sweep_loop {
+        assert!(profiles.len() >= 3);
+    } else {
+        assert!(profiles.len() >= 2);
+    }
 
     let (sweep_curve, profile_curves_3d): (Vec<_>, Vec<_>) = profiles
         .iter()
         .map(|(pos, curve)| {
+            assert!(!curve.is_empty());
             (
                 pos,
                 curve
@@ -268,6 +283,8 @@ where
             .enumerate()
     {
         // TODO: better handling of integers..
+        let offset = verts.len();
+
         verts.extend(profile_3d.iter().map(|line| {
             let line_transformed = motor.transform_kvec(line.clone());
             let vert_f64 = plane.inner.antiwedge(line_transformed);
@@ -278,7 +295,7 @@ where
             let a_profile_vec2: Vec<_> = profiles[index].1.iter().map(|v| v.project_to_vec2()).collect();
             let b_profile_vec2: Vec<_> = profiles[index + 1].1.iter().map(|v| v.project_to_vec2()).collect();
             faces.extend(
-                curve_connecting_triangle_indices(&a_profile_vec2, &b_profile_vec2, faces.len())
+                curve_connecting_triangle_indices(&a_profile_vec2, &b_profile_vec2, offset)
                     .iter()
                     .map(|tri| tri.to_vec()),
             );
@@ -291,7 +308,12 @@ where
     let mut bsp = BspTree3D::new(bb_size);
 
     if !sweep_loop {
-        let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 100.0).round() as i128)));
+        let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
+
+        bsp.cut(Plane3D::from_n_and_r0(
+            convert(-start_direction),
+            convert(profiles[0].0),
+        ));
 
         bsp.cut(Plane3D::from_n_and_r0(
             convert(end_direction),

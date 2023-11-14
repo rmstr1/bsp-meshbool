@@ -1,7 +1,10 @@
 use crate::bsp::BspTree3D;
 use crate::primitives_3d::Plane3D;
 use crate::trait_aliases::{Field, OrderedField};
+use gmath::vec2::vec2;
 use gmath::vec3::{vec3, Vec3};
+use gmath::vec4::ProjVec4;
+use num_integer::Integer;
 
 const R_BB: i128 = 10000;
 
@@ -452,9 +455,30 @@ where
     base
 }
 
-pub fn sweep_brick<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> BspTree3D<F>
+pub fn sweep_brick<F>(rx: i128, ry: i128, rz: i128, bevel: i128) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
 where
-    F: OrderedField + From<i128>,
+    F: OrderedField + Integer + From<i128>,
 {
-    brick_beveled_filtered(rx, ry, rz, bevel, |&[_, _, nz]| nz == -1, |_| false)
+    let square: Vec<_> = super::brushes_2d::aa_square_points(vec2(0.0, 0.0), (rx - bevel) as f64, (ry - bevel) as f64)
+        .map(|v| v.with_w(1.0))
+        .collect();
+
+    let square_beveled: Vec<_> =
+        super::brushes_2d::aa_square_beveled_points(vec2(0.0, 0.0), rx as f64, ry as f64, bevel as f64, bevel as f64)
+            .map(|v| v.with_w(1.0))
+            .collect();
+    let profiles = vec![
+        (vec3(0.0, 0.0, -rz as f64), square.clone()),
+        (vec3(0.0, 0.0, (-rz + bevel) as f64), square_beveled.clone()),
+        (vec3(0.0, 0.0, (rz - bevel) as f64), square_beveled),
+        (vec3(0.0, 0.0, rz as f64), square),
+    ];
+
+    super::sweep_multi_profile_curve(
+        F::from(R_BB),
+        &profiles,
+        vec3(0.0, 0.0, 1.0),
+        vec3(0.0, 0.0, 1.0),
+        false,
+    )
 }

@@ -47,8 +47,6 @@ fn main() {
         bsp.cut(Line2D::from_n_and_r0(vec2(1, 1), vec2(5, 5)));
         dbg!(bsp.boundary_line_segments().len());
         dbg!(brushes::simply_connected_curve_from_bsp_tree_2d(&bsp).len());
-
-        dbg!(brushes::aa_box_beveled_points::<f64>(vec2(0.0, 0.0), 2.0, 2.0, 1.0, 1.0).collect::<Vec<_>>());
     }
 
     // test columnd
@@ -76,27 +74,28 @@ fn main() {
 
         // =====
 
-        let mut bsp = brushes::brick_beveled::<i128>(25, 25, 25, 3);
-        let brick = bsp.clone();
-        for index in 1..6 {
-            let mut b = brick.clone();
-            b.translate([0, 0, 47 * index]);
-            bsp.union(b);
-        }
+        let (bsp, verts, faces) = brushes::sweep_brick::<BigInt>(120, 50, 40, 5);
 
-        let col = bsp.clone();
-        for index in 1..6 {
-            let mut c = col.clone();
-            c.translate([47 * index, 0, 0]);
-            bsp.union(c);
-        }
+        let test_verts: Vec<_> = verts
+            .iter()
+            .map(|v| {
+                gmath::vec3::Vec3::<f64>::new([
+                    v.x().to_f64().unwrap(),
+                    v.y().to_f64().unwrap(),
+                    v.z().to_f64().unwrap(),
+                ]) / v.w().to_f64().unwrap()
+            })
+            .collect();
 
-        let mut brick_column_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
-        brick_column_mesh.simplify();
-        let _ = brick_column_mesh.save_to_obj_y_up("./meshes", "brick_column_mesh", 1.0 / unit_length, |val| {
+        let _ = crate::util::save_facelist_to_obj_y_up("meshes", "testfacessweepbrick", &test_verts, &faces);
+        println!("testfacessweepbrick saved!");
+
+        let mut sweep_brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        sweep_brick_mesh.simplify();
+        let _ = sweep_brick_mesh.save_to_obj_y_up("./meshes", "sweep_brick_mesh", 1.0 / unit_length, |val| {
             val.to_f64().unwrap()
         });
-        println!("brick_column_mesh saved!~~~");
+        println!("sweep_brick_mesh saved!~~~");
     }
 
     // test profile sweep..

@@ -47,7 +47,7 @@ where
     ]
 }
 
-fn aa_box_points<F>(center: Vec2<F>, rx: F, ry: F) -> impl Iterator<Item = Vec2<F>>
+pub fn aa_square_points<F>(center: Vec2<F>, rx: F, ry: F) -> impl Iterator<Item = Vec2<F>>
 where
     F: Field,
 {
@@ -56,7 +56,13 @@ where
         .map(move |[nx, ny]| center.clone() + vec2(F::from(nx) * rx.clone(), F::from(ny) * ry.clone()))
 }
 
-pub fn aa_box_beveled_points<F>(center: Vec2<F>, rx: F, ry: F, bevel_x: F, bevel_y: F) -> impl Iterator<Item = Vec2<F>>
+pub fn aa_square_beveled_points<F>(
+    center: Vec2<F>,
+    rx: F,
+    ry: F,
+    bevel_x: F,
+    bevel_y: F,
+) -> impl Iterator<Item = Vec2<F>>
 where
     F: Field,
 {
@@ -88,11 +94,11 @@ where
     BspTree2D::from_vert_loop(r_bb, &points)
 }
 
-pub fn aa_box<F>(center: Vec2<F>, rx: F, ry: F, r_bb: F) -> BspTree2D<F>
+pub fn aa_square<F>(center: Vec2<F>, rx: F, ry: F, r_bb: F) -> BspTree2D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
-    let points: Vec<_> = aa_box_points(center, rx, ry)
+    let points: Vec<_> = aa_square_points(center, rx, ry)
         .map(|point| ProjVec3::new([point.x().clone(), point.y().clone(), F::one()]))
         .collect();
 
