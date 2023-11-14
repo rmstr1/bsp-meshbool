@@ -106,11 +106,6 @@ where
             b_id += 1;
         }
     }
-
-    //res.push([offset + (a_len - 1), offset, offset + a_len + (b_len - 1)]);
-    //res.push([offset + (a_len - 1), offset + a_len, offset + a_len + (b_len - 1)]);
-    dbg!(a_id, b_id);
-    dbg!(a_len, b_len, &res);
     res
 }
 
