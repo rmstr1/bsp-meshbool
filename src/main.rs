@@ -47,6 +47,8 @@ fn main() {
         bsp.cut(Line2D::from_n_and_r0(vec2(1, 1), vec2(5, 5)));
         dbg!(bsp.boundary_line_segments().len());
         dbg!(brushes::simply_connected_curve_from_bsp_tree_2d(&bsp).len());
+
+        dbg!(brushes::aa_box_beveled_points::<f64>(vec2(0.0, 0.0), 2.0, 2.0, 1.0, 1.0).collect::<Vec<_>>());
     }
 
     // test columnd
