@@ -74,21 +74,7 @@ fn main() {
 
         // =====
 
-        let (bsp, verts, faces) = brushes::sweep_brick::<BigInt>(120, 50, 40, 5);
-
-        let test_verts: Vec<_> = verts
-            .iter()
-            .map(|v| {
-                gmath::vec3::Vec3::<f64>::new([
-                    v.x().to_f64().unwrap(),
-                    v.y().to_f64().unwrap(),
-                    v.z().to_f64().unwrap(),
-                ]) / v.w().to_f64().unwrap()
-            })
-            .collect();
-
-        let _ = crate::util::save_facelist_to_obj_y_up("meshes", "testfacessweepbrick", &test_verts, &faces);
-        println!("testfacessweepbrick saved!");
+        let bsp = brushes::brick_beveled::<BigInt>([120, 50, 40], [15, 15, 15]);
 
         let mut sweep_brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
         sweep_brick_mesh.simplify();
