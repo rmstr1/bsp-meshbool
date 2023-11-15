@@ -77,6 +77,16 @@ where
     })
 }
 
+// 2d square cross polytope
+pub fn aa_diamond_points<F>(center: Vec2<F>, rx: F, ry: F) -> impl Iterator<Item = Vec2<F>>
+where
+    F: Field,
+{
+    box_edge_normals()
+        .into_iter()
+        .map(move |[nx, ny]| center.clone() + vec2(F::from(nx) * rx.clone(), F::from(ny) * ry.clone()))
+}
+
 pub fn circle<F>(center: Vec2<f64>, up_vector: Vec2<f64>, r: f64, n_points: usize, r_bb: F) -> BspTree2D<F>
 where
     F: OrderedField + Integer + From<i128>,

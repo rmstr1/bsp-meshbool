@@ -146,6 +146,7 @@ where
     base
 }
 
+// 3d box cross polytope
 pub fn aa_octahedron_z_skewed<F>(rx: i128, ry: i128, rz: i128, z_skew: i128) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
