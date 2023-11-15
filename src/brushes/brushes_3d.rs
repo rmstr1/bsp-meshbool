@@ -1,6 +1,7 @@
 use crate::bsp::BspTree3D;
 use crate::primitives_3d::Plane3D;
 use crate::trait_aliases::{Field, OrderedField};
+use gmath::kvec::KVec;
 use gmath::vec2::vec2;
 use gmath::vec3::{vec3, Vec3};
 use gmath::vec4::ProjVec4;
@@ -32,39 +33,36 @@ where
     for _ in 0..n_planes {
         let dir = random_direction(rng);
 
-        let [x, y, z, w] = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
-        let split_plane = Plane3D::from_projvec_coords(
-            F::from(x.round() as i128),
-            F::from(y.round() as i128),
-            F::from(z.round() as i128),
-            F::from(w.round() as i128),
-        );
+        let coords = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
+        let split_plane = Plane3D {
+            inner: KVec::new(coords.map(|coord| F::from(coord.round() as i128))),
+        };
 
         brush_bsptree.cut(split_plane);
     }
     brush_bsptree
 }
 
-pub fn cylinder(axis: Vec3<f64>, start_vector: Vec3<f64>, r: f64, h: f64, n_planes: usize) -> BspTree3D<i128> {
+pub fn cylinder<F>(axis: Vec3<f64>, start_vector: Vec3<f64>, r: f64, h: f64, n_planes: usize) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
     let up_vector = axis.cross(start_vector);
 
-    let mut brush_bsptree = BspTree3D::<i128>::new(R_BB);
+    let mut brush_bsptree = BspTree3D::<F>::new(F::from(R_BB));
 
-    let [x, y, z, w] = plane_coords_from_n_and_r0(axis * 1000.0, axis * h / 2.0);
-    let [x_neg, y_neg, z_neg, w_neg] = plane_coords_from_n_and_r0(axis * -1000.0, axis * h / -2.0);
+    let top_coords = plane_coords_from_n_and_r0(axis * 1000.0, axis * h / 2.0);
+    let top_plane = Plane3D {
+        inner: KVec::new(top_coords.map(|coord| F::from(coord.round() as i128))),
+    };
 
-    brush_bsptree.cut(Plane3D::from_projvec_coords(
-        x.round() as i128,
-        y.round() as i128,
-        z.round() as i128,
-        w.round() as i128,
-    ));
-    brush_bsptree.cut(Plane3D::from_projvec_coords(
-        x_neg.round() as i128,
-        y_neg.round() as i128,
-        z_neg.round() as i128,
-        w_neg.round() as i128,
-    ));
+    let bottom_coords = plane_coords_from_n_and_r0(axis * -1000.0, axis * h / -2.0);
+    let bottom_plane = Plane3D {
+        inner: KVec::new(bottom_coords.map(|coord| F::from(coord.round() as i128))),
+    };
+
+    brush_bsptree.cut(top_plane);
+    brush_bsptree.cut(bottom_plane);
 
     for index in 0..n_planes {
         let phi = std::f64::consts::TAU * (index as f64 / n_planes as f64);
@@ -73,13 +71,10 @@ pub fn cylinder(axis: Vec3<f64>, start_vector: Vec3<f64>, r: f64, h: f64, n_plan
 
         let dir = start_vector * x + up_vector * y;
 
-        let [x, y, z, w] = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
-        let split_plane = Plane3D::from_projvec_coords(
-            x.round() as i128,
-            y.round() as i128,
-            z.round() as i128,
-            w.round() as i128,
-        );
+        let coords = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
+        let split_plane = Plane3D {
+            inner: KVec::new(coords.map(|coord| F::from(coord.round() as i128))),
+        };
 
         brush_bsptree.cut(split_plane);
     }

@@ -209,15 +209,27 @@ where
         }
     }
 
+    let mut bsp = BspTree3D::new(bb_size);
+
     if !sweep_loop {
-        faces.push((0..profile_curve.len()).rev().collect());
-        faces.push(((verts.len() - profile_curve.len())..verts.len()).collect());
+        let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
+
+        bsp.cut(Plane3D::from_n_and_r0(
+            convert(-start_direction),
+            convert(sweep_curve[0]),
+        ));
+
+        bsp.cut(Plane3D::from_n_and_r0(
+            convert(end_direction),
+            convert(sweep_curve[sweep_curve.len() - 1]),
+        ));
     }
 
     let mut rng = thread_rng();
     faces.shuffle(&mut rng);
+    bsp.add_facelist(&verts, &faces);
 
-    (BspTree3D::from_facelist(bb_size, &verts, &faces), verts, faces)
+    (bsp, verts, faces)
 }
 
 pub fn loop_sweep_profile<F>(
@@ -297,9 +309,6 @@ where
         }
     }
 
-    let mut rng = thread_rng();
-    faces.shuffle(&mut rng);
-
     let mut bsp = BspTree3D::new(bb_size);
 
     if !sweep_loop {
@@ -316,6 +325,8 @@ where
         ));
     }
 
+    let mut rng = thread_rng();
+    faces.shuffle(&mut rng);
     bsp.add_facelist(&verts, &faces);
 
     (bsp, verts, faces)
