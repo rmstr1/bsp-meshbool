@@ -1,5 +1,6 @@
 #![feature(generic_const_exprs)]
 #![allow(dead_code)]
+mod architecture;
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486
@@ -53,13 +54,13 @@ fn main() {
     {
         println!("===================== generate test column ===================== ");
 
-        let bsp = brushes::column_notched::<BigInt>(80, 80, 800, 6, &mut rng);
-        let mut notched_column_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
-        notched_column_mesh.simplify();
-        let _ = notched_column_mesh.save_to_obj_y_up("./meshes", "notched_column_mesh", 1.0 / unit_length, |val| {
+        let bsp = architecture::blocky_column::<BigInt>(80, 200, 600, 120, &mut rng);
+        let mut blocky_column = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        blocky_column.simplify();
+        let _ = blocky_column.save_to_obj_y_up("./meshes", "blocky_column", 1.0 / unit_length, |val| {
             val.to_f64().unwrap()
         });
-        println!("notched_column_mesh saved!~~~");
+        println!("blocky_column saved!~~~");
     }
 
     // test brick
@@ -71,17 +72,6 @@ fn main() {
         brick_mesh.simplify();
         let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
         println!("brick_mesh saved!~~~");
-
-        // =====
-
-        let bsp = brushes::brick_beveled::<BigInt>([120, 50, 40], [15, 15, 15]);
-
-        let mut sweep_brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
-        sweep_brick_mesh.simplify();
-        let _ = sweep_brick_mesh.save_to_obj_y_up("./meshes", "sweep_brick_mesh", 1.0 / unit_length, |val| {
-            val.to_f64().unwrap()
-        });
-        println!("sweep_brick_mesh saved!~~~");
     }
 
     // test profile sweep..

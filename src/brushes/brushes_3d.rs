@@ -310,10 +310,19 @@ where
 }
 
 /// bevel defines distance on face-plane of new edge from original edge
-pub fn column_notched<F>(rx: i128, ry: i128, h: i128, n_notches: usize, rng: &mut impl rand::Rng) -> BspTree3D<F>
+pub fn column_notched<F>(
+    size_x: i128,
+    size_y: i128,
+    h: i128,
+    n_notches: usize,
+    rng: &mut impl rand::Rng,
+) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
 {
+    let rx = size_x / 2;
+    let ry = size_y / 2;
+
     let notch_builder = NotchBuilder {
         penetration_depth: rx as f64 / 4.0,
         penetration_depth_jitter: rx as f64 / 8.0,
@@ -370,43 +379,44 @@ fn brick_corner_normals() -> Vec<[i128; 3]> {
     ]
 }
 
-pub fn brick_beveled<F>(r: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
+pub fn brick_beveled<F>(size: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
-    brick_beveled_core(r, bevel, true, true, true)
+    brick_beveled_core(size, bevel, true, true, true)
 }
 
-pub fn brick_beveled_z<F>(r: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
+pub fn brick_beveled_z<F>(size: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
-    brick_beveled_core(r, bevel, false, true, true)
+    brick_beveled_core(size, bevel, false, true, true)
 }
 
-pub fn brick_beveled_bottom<F>(r: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
+pub fn brick_beveled_bottom<F>(size: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
-    brick_beveled_core(r, bevel, false, false, true)
+    brick_beveled_core(size, bevel, false, false, true)
 }
 
-pub fn brick_beveled_top<F>(r: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
+pub fn brick_beveled_top<F>(size: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
-    brick_beveled_core(r, bevel, false, true, false)
+    brick_beveled_core(size, bevel, false, true, false)
 }
 
-pub fn brick_beveled_sides<F>(r: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
+pub fn brick_beveled_sides<F>(size: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
-    brick_beveled_core(r, bevel, true, false, false)
+    brick_beveled_core(size, bevel, true, false, false)
 }
 
+/// brick centerd in x, y direction, bottom at z = 0
 pub fn brick_beveled_core<F>(
-    r: [i128; 3],
+    size: [i128; 3],
     bevel: [i128; 3],
     side_bevel: bool,
     top_bevel: bool,
@@ -415,38 +425,39 @@ pub fn brick_beveled_core<F>(
 where
     F: OrderedField + Integer + From<i128>,
 {
+    let rx = size[0] / 2;
+    let ry = size[1] / 2;
+    let h = size[2];
+
     let cap: Vec<_> =
-        super::brushes_2d::aa_square_points(vec2(0.0, 0.0), (r[0] - bevel[0]) as f64, (r[1] - bevel[1]) as f64)
+        super::brushes_2d::aa_square_points(vec2(0.0, 0.0), (rx - bevel[0]) as f64, (ry - bevel[1]) as f64)
             .map(|v| v.with_w(1.0))
             .collect();
 
     let body: Vec<_> = if side_bevel {
         super::brushes_2d::aa_square_beveled_points(
             vec2(0.0, 0.0),
-            r[0] as f64,
-            r[1] as f64,
+            rx as f64,
+            ry as f64,
             bevel[0] as f64,
             bevel[1] as f64,
         )
         .map(|v| v.with_w(1.0))
         .collect()
     } else {
-        super::brushes_2d::aa_square_points(vec2(0.0, 0.0), r[0] as f64, r[1] as f64)
+        super::brushes_2d::aa_square_points(vec2(0.0, 0.0), rx as f64, ry as f64)
             .map(|v| v.with_w(1.0))
             .collect()
     };
 
     let profiles = vec![
-        (vec3(0.0, 0.0, -r[2] as f64), cap.clone()),
+        (vec3(0.0, 0.0, 0.0), cap.clone()),
         (
-            vec3(0.0, 0.0, (-r[2] + if bottom_bevel { bevel[2] } else { 0 }) as f64),
+            vec3(0.0, 0.0, (if bottom_bevel { bevel[2] } else { 0 }) as f64),
             body.clone(),
         ),
-        (
-            vec3(0.0, 0.0, (r[2] - if top_bevel { bevel[2] } else { 0 }) as f64),
-            body,
-        ),
-        (vec3(0.0, 0.0, r[2] as f64), cap),
+        (vec3(0.0, 0.0, (h - if top_bevel { bevel[2] } else { 0 }) as f64), body),
+        (vec3(0.0, 0.0, h as f64), cap),
     ];
 
     super::sweep_multi_profile_curve(
@@ -461,6 +472,7 @@ where
 
 //
 
+/*
 pub fn brick_edge_beveled<F>(r: [i128; 3], bevel: i128) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
@@ -513,3 +525,4 @@ where
 
     base
 }
+*/
