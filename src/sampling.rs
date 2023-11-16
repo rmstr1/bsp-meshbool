@@ -1,4 +1,5 @@
 use gmath::vec2::{vec2, Vec2};
+use gmath::vec3::Vec3;
 
 //// sample from uniform distribution on unit circle
 pub fn random_direction(rng: &mut impl rand::Rng) -> Vec2<f64> {
@@ -114,4 +115,38 @@ pub fn poisson_disk_2d<const K: usize>(
     }
 
     grid.into_iter().flatten().flatten()
+}
+
+pub fn random_points_on_curve(curve: &[Vec3<f64>], n_samples: usize, rng: &mut impl rand::Rng) -> Vec<Vec3<f64>> {
+    //let sc = samples.to_vec();
+    let segments: Vec<_> = curve
+        .windows(2)
+        .map(|window| {
+            let a = window[0];
+            let b = window[1];
+            let dist = (a - b).norm();
+            (a, b, dist)
+        })
+        .collect();
+
+    let curve_length = segments.iter().fold(0.0, |acc, (_, _, dist)| acc + dist);
+
+    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.gen::<f64>()).collect();
+    ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
+
+    ts.into_iter()
+        .scan((0, 0.0), |(current_segment_id, acc_length), t| {
+            let sample_dist = t * curve_length;
+
+            let mut segment = segments[*current_segment_id];
+            while *acc_length + segment.2 < sample_dist {
+                *acc_length += segment.2;
+                *current_segment_id += 1;
+                segment = segments[*current_segment_id];
+            }
+
+            let local_t = (sample_dist - *acc_length) / curve_length;
+            Some(segment.0.lerp(&segment.1, local_t))
+        })
+        .collect()
 }

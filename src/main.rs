@@ -9,13 +9,13 @@ mod architecture;
 /// https://sci-hub.st/10.1109/tvcg.2012.104
 mod brushes;
 mod bsp;
-mod distributions;
 mod interpolation;
 mod layout;
 mod polymesh;
 mod primitives;
 mod primitives_2d;
 mod primitives_3d;
+mod sampling;
 mod sorted_tuple;
 mod trait_aliases;
 mod tree_traversal;

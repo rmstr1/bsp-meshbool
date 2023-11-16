@@ -1,5 +1,6 @@
 use crate::bsp::BspTree3D;
 use crate::primitives_3d::Plane3D;
+use crate::sampling::random_points_on_curve;
 use crate::trait_aliases::{Field, OrderedField};
 use gmath::kvec::KVec;
 use gmath::vec2::vec2;
@@ -241,40 +242,6 @@ impl NotchBuilder {
     }
 }
 
-pub fn sample_points_on_curve(curve: &[Vec3<f64>], n_samples: usize, rng: &mut impl rand::Rng) -> Vec<Vec3<f64>> {
-    //let sc = samples.to_vec();
-    let segments: Vec<_> = curve
-        .windows(2)
-        .map(|window| {
-            let a = window[0];
-            let b = window[1];
-            let dist = (a - b).norm();
-            (a, b, dist)
-        })
-        .collect();
-
-    let curve_length = segments.iter().fold(0.0, |acc, (_, _, dist)| acc + dist);
-
-    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.gen::<f64>()).collect();
-    ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
-
-    ts.into_iter()
-        .scan((0, 0.0), |(current_segment_id, acc_length), t| {
-            let sample_dist = t * curve_length;
-
-            let mut segment = segments[*current_segment_id];
-            while *acc_length + segment.2 < sample_dist {
-                *acc_length += segment.2;
-                *current_segment_id += 1;
-                segment = segments[*current_segment_id];
-            }
-
-            let local_t = (sample_dist - *acc_length) / curve_length;
-            Some(segment.0.lerp(&segment.1, local_t))
-        })
-        .collect()
-}
-
 pub fn notches_on_edge<F>(
     start: Vec3<f64>,
     end: Vec3<f64>,
@@ -287,7 +254,7 @@ where
 {
     let min_distance = notch_builder.width / 3.0;
 
-    let points = sample_points_on_curve(&[start, end], n_samples, rng);
+    let points = random_points_on_curve(&[start, end], n_samples, rng);
 
     let points: Vec<_> = points
         .into_iter()
