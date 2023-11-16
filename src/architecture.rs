@@ -13,8 +13,22 @@ where
 {
     let base = brushes_3d::brick_beveled_top::<F>([width + width / 4, width + width / 4, base_height], [width / 8; 3]);
 
-    let mut body = brushes_3d::column_notched::<F>(width, width, body_height, 5, rng);
+    let mut body = brushes_3d::column_notched::<F>(
+        [width - width / 3, width, body_height],
+        [width / 12, width * 4 / 12],
+        5,
+        rng,
+    );
     body.translate([0, 0, base_height]);
+
+    let mut body2 = brushes_3d::column_notched::<F>(
+        [width, width - width / 3, body_height],
+        [width / 12, width * 4 / 12],
+        5,
+        rng,
+    );
+    body2.translate([0, 0, base_height]);
+    body.union(body2);
 
     let mut capital =
         brushes_3d::brick_beveled_bottom::<F>([width * 2, width + width / 4, capital_height], [width / 8; 3]);

@@ -193,4 +193,4 @@ pub fn rounded_corner_arch(
     base
 }
 
-// TODO: shouldered arch, trefoil arch, multifoil arch: BUT: they contain concave parts; which might self-intersect during sweeping.
+// TODO: shouldered arch, trefoil arch, triangle, mansard roof-arches, multifoil arch: BUT: they contain concave parts; which might self-intersect during sweeping.

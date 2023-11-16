@@ -258,7 +258,7 @@ where
 
     let points: Vec<_> = points
         .into_iter()
-        .scan(None, |prev_pos, pos| {
+        .scan(None, |prev_pos, (_segment_id, pos)| {
             let res = (prev_pos.map(|pp: Vec3<f64>| (pos - pp).norm()), pos);
             *prev_pos = Some(pos);
             Some(res)
@@ -278,24 +278,26 @@ where
 
 /// bevel defines distance on face-plane of new edge from original edge
 pub fn column_notched<F>(
-    size_x: i128,
-    size_y: i128,
-    h: i128,
+    size: [i128; 3],
+    notch_size: [i128; 2],
     n_notches: usize,
     rng: &mut impl rand::Rng,
 ) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
 {
-    let rx = size_x / 2;
-    let ry = size_y / 2;
+    let rx = size[0] / 2;
+    let ry = size[1] / 2;
+    let h = size[2];
 
+    let penetration_depth = notch_size[0] as f64;
+    let width = notch_size[1] as f64;
     let notch_builder = NotchBuilder {
-        penetration_depth: rx as f64 / 4.0,
-        penetration_depth_jitter: rx as f64 / 8.0,
-        width: rx as f64 / 1.0,
-        width_jitter: rx as f64 / 2.0,
-        skew_jitter: rx as f64 / 4.0,
+        penetration_depth,
+        penetration_depth_jitter: penetration_depth / 2.0,
+        width,
+        width_jitter: width / 2.0,
+        skew_jitter: penetration_depth,
     };
 
     let mut base = aa_box_base_centered::<F>(rx, ry, h);

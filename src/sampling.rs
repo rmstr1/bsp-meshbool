@@ -117,7 +117,11 @@ pub fn poisson_disk_2d<const K: usize>(
     grid.into_iter().flatten().flatten()
 }
 
-pub fn random_points_on_curve(curve: &[Vec3<f64>], n_samples: usize, rng: &mut impl rand::Rng) -> Vec<Vec3<f64>> {
+pub fn random_points_on_curve(
+    curve: &[Vec3<f64>],
+    n_samples: usize,
+    rng: &mut impl rand::Rng,
+) -> Vec<(usize, Vec3<f64>)> {
     //let sc = samples.to_vec();
     let segments: Vec<_> = curve
         .windows(2)
@@ -146,7 +150,7 @@ pub fn random_points_on_curve(curve: &[Vec3<f64>], n_samples: usize, rng: &mut i
             }
 
             let local_t = (sample_dist - *acc_length) / curve_length;
-            Some(segment.0.lerp(&segment.1, local_t))
+            Some((*current_segment_id, segment.0.lerp(&segment.1, local_t)))
         })
         .collect()
 }
