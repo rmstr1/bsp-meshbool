@@ -117,11 +117,13 @@ pub fn poisson_disk_2d<const K: usize>(
     grid.into_iter().flatten().flatten()
 }
 
+/// sample random points on curve; remove points that are too close
 pub fn random_points_on_curve(
     curve: &[Vec3<f64>],
+    min_distance_on_curve: f64,
     n_samples: usize,
     rng: &mut impl rand::Rng,
-) -> Vec<(usize, Vec3<f64>)> {
+) -> impl Iterator<Item = (usize, Vec3<f64>)> {
     //let sc = samples.to_vec();
     let segments: Vec<_> = curve
         .windows(2)
@@ -134,12 +136,26 @@ pub fn random_points_on_curve(
         .collect();
 
     let curve_length = segments.iter().fold(0.0, |acc, (_, _, dist)| acc + dist);
+    let dt_min = min_distance_on_curve / curve_length;
 
     let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.gen::<f64>()).collect();
     ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
 
-    ts.into_iter()
-        .scan((0, 0.0), |(current_segment_id, acc_length), t| {
+    // filter out ts that are too close to the previous t
+    let mut ts_filtered = Vec::with_capacity(ts.len());
+    ts_filtered.push(ts[0]);
+
+    let mut last_t = ts[0];
+    for t in ts.into_iter().skip(1) {
+        if (t - last_t) > dt_min {
+            last_t = t;
+            ts_filtered.push(t);
+        }
+    }
+
+    ts_filtered
+        .into_iter()
+        .scan((0, 0.0), move |(current_segment_id, acc_length), t| {
             let sample_dist = t * curve_length;
 
             let mut segment = segments[*current_segment_id];
@@ -152,5 +168,4 @@ pub fn random_points_on_curve(
             let local_t = (sample_dist - *acc_length) / curve_length;
             Some((*current_segment_id, segment.0.lerp(&segment.1, local_t)))
         })
-        .collect()
 }

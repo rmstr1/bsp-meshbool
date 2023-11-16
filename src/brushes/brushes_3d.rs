@@ -254,26 +254,9 @@ where
 {
     let min_distance = notch_builder.width / 3.0;
 
-    let points = random_points_on_curve(&[start, end], n_samples, rng);
+    let points: Vec<_> = random_points_on_curve(&[start, end], min_distance, n_samples, rng).collect();
 
-    let points: Vec<_> = points
-        .into_iter()
-        .scan(None, |prev_pos, (_segment_id, pos)| {
-            let res = (prev_pos.map(|pp: Vec3<f64>| (pos - pp).norm()), pos);
-            *prev_pos = Some(pos);
-            Some(res)
-        })
-        .collect();
-
-    points.into_iter().filter_map(move |(distance_to_prev, pos)| {
-        if let Some(d) = distance_to_prev {
-            // reject points that are too close
-            if d < min_distance {
-                return None;
-            }
-        }
-        Some(notch_builder.build(pos, rng))
-    })
+    points.into_iter().map(move |(_, pos)| notch_builder.build(pos, rng))
 }
 
 /// bevel defines distance on face-plane of new edge from original edge
