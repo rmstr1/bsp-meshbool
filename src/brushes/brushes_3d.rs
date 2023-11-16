@@ -253,9 +253,7 @@ where
     F: OrderedField + From<i128>,
 {
     let min_distance = notch_builder.width / 3.0;
-
     let points: Vec<_> = random_points_on_curve(&[start, end], min_distance, n_samples, rng).collect();
-
     points.into_iter().map(move |(_, pos)| notch_builder.build(pos, rng))
 }
 
@@ -421,6 +419,22 @@ where
     )
     .0
 }
+
+/*
+pub countoured_slabs(
+    contour_x: &[Vec3<f64>],
+    contour_y: &[Vec3<f64>],
+    n_samples: usize,
+    rng: &mut impl rand::Rng,
+) -> impl Iterator<Item = BspTree3D<F>> + '_
+where
+    F: OrderedField + From<i128>,
+{
+    let min_distance = notch_builder.width / 3.0;
+    let points: Vec<_> = random_points_on_curve(&[start, end], min_distance, n_samples, rng).collect();
+    points.into_iter().map(move |(_, pos)| notch_builder.build(pos, rng))
+}
+*/
 
 //
 

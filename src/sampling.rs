@@ -1,5 +1,7 @@
+use crate::interpolation::lerp;
+use gmath::combinatorics::binomial;
+use gmath::kvec::KVec;
 use gmath::vec2::{vec2, Vec2};
-use gmath::vec3::Vec3;
 
 //// sample from uniform distribution on unit circle
 pub fn random_direction(rng: &mut impl rand::Rng) -> Vec2<f64> {
@@ -118,26 +120,7 @@ pub fn poisson_disk_2d<const K: usize>(
 }
 
 /// sample random points on curve; remove points that are too close
-pub fn random_points_on_curve(
-    curve: &[Vec3<f64>],
-    min_distance_on_curve: f64,
-    n_samples: usize,
-    rng: &mut impl rand::Rng,
-) -> impl Iterator<Item = (usize, Vec3<f64>)> {
-    //let sc = samples.to_vec();
-    let segments: Vec<_> = curve
-        .windows(2)
-        .map(|window| {
-            let a = window[0];
-            let b = window[1];
-            let dist = (a - b).norm();
-            (a, b, dist)
-        })
-        .collect();
-
-    let curve_length = segments.iter().fold(0.0, |acc, (_, _, dist)| acc + dist);
-    let dt_min = min_distance_on_curve / curve_length;
-
+pub fn random_samples_sorted_min_diff(n_samples: usize, dt_min: f64, rng: &mut impl rand::Rng) -> Vec<f64> {
     let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.gen::<f64>()).collect();
     ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
 
@@ -154,8 +137,45 @@ pub fn random_points_on_curve(
     }
 
     ts_filtered
-        .into_iter()
-        .scan((0, 0.0), move |(current_segment_id, acc_length), t| {
+}
+
+/// returns y value at x, where curve consists of points sorted by strictly increasing x values.
+pub fn value_at(curve: &[Vec2<f64>], x: f64) -> f64 {
+    let (index, a) = curve.iter().enumerate().find(|(_index, point)| point.x() < &x).unwrap();
+    let b = curve[index + 1];
+    let segment_length = b.x() - a.x();
+    let t = (x - a.x()) / segment_length;
+    lerp(*a.y(), *b.y(), t)
+}
+
+/// sample random points on curve; remove points that are too close
+pub fn random_points_on_curve<const DIM: usize>(
+    curve: &[KVec<f64, 1, DIM, 0, 0>],
+    min_distance_on_curve: f64,
+    n_samples: usize,
+    rng: &mut impl rand::Rng,
+) -> impl Iterator<Item = (usize, KVec<f64, 1, DIM, 0, 0>)>
+where
+    [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
+    [(); DIM + 0 + 0 + 1]:,
+    [(); binomial(DIM + 0 + 0, 1)]:,
+{
+    let segments: Vec<_> = curve
+        .windows(2)
+        .map(|window| {
+            let a = window[0];
+            let b = window[1];
+            let dist = (a - b).norm();
+            (a, b, dist)
+        })
+        .collect();
+
+    let curve_length = segments.iter().fold(0.0, |acc, (_, _, dist)| acc + dist);
+    let dt_min = min_distance_on_curve / curve_length;
+
+    random_samples_sorted_min_diff(n_samples, dt_min, rng).into_iter().scan(
+        (0, 0.0),
+        move |(current_segment_id, acc_length), t| {
             let sample_dist = t * curve_length;
 
             let mut segment = segments[*current_segment_id];
@@ -167,5 +187,6 @@ pub fn random_points_on_curve(
 
             let local_t = (sample_dist - *acc_length) / curve_length;
             Some((*current_segment_id, segment.0.lerp(&segment.1, local_t)))
-        })
+        },
+    )
 }
