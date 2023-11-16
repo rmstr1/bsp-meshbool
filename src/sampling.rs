@@ -141,8 +141,12 @@ pub fn random_samples_sorted_min_diff(n_samples: usize, dt_min: f64, rng: &mut i
 
 /// returns y value at x, where curve consists of points sorted by strictly increasing x values.
 pub fn value_at(curve: &[Vec2<f64>], x: f64) -> f64 {
-    let (index, a) = curve.iter().enumerate().find(|(_index, point)| point.x() < &x).unwrap();
-    let b = curve[index + 1];
+    let (index, a) = curve
+        .iter()
+        .enumerate()
+        .find(|(_index, point)| point.x() <= &x)
+        .unwrap();
+    let b = curve.get(index + 1).unwrap_or(a);
     let segment_length = b.x() - a.x();
     let t = (x - a.x()) / segment_length;
     lerp(*a.y(), *b.y(), t)

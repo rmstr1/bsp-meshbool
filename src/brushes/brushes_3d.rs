@@ -1,11 +1,11 @@
 use crate::bsp::BspTree3D;
+use crate::interpolation::lerp;
 use crate::primitives_3d::Plane3D;
-use crate::sampling::random_points_on_curve;
-use crate::trait_aliases::{Field, OrderedField};
+use crate::sampling;
+use crate::trait_aliases::OrderedField;
 use gmath::kvec::KVec;
-use gmath::vec2::vec2;
+use gmath::vec2::{vec2, Vec2};
 use gmath::vec3::{vec3, Vec3};
-use gmath::vec4::ProjVec4;
 use num_integer::Integer;
 
 const R_BB: i128 = 10000;
@@ -253,7 +253,7 @@ where
     F: OrderedField + From<i128>,
 {
     let min_distance = notch_builder.width / 3.0;
-    let points: Vec<_> = random_points_on_curve(&[start, end], min_distance, n_samples, rng).collect();
+    let points: Vec<_> = sampling::random_points_on_curve(&[start, end], min_distance, n_samples, rng).collect();
     points.into_iter().map(move |(_, pos)| notch_builder.build(pos, rng))
 }
 
@@ -327,6 +327,13 @@ fn brick_corner_normals() -> Vec<[i128; 3]> {
         [-1, 1, -1],
         [-1, -1, -1],
     ]
+}
+
+pub fn brick<F>(size: [i128; 3]) -> BspTree3D<F>
+where
+    F: OrderedField + Integer + From<i128>,
+{
+    brick_beveled_core(size, [0; 3], false, false, false)
 }
 
 pub fn brick_beveled<F>(size: [i128; 3], bevel: [i128; 3]) -> BspTree3D<F>
@@ -420,21 +427,45 @@ where
     .0
 }
 
-/*
-pub countoured_slabs(
-    contour_x: &[Vec3<f64>],
-    contour_y: &[Vec3<f64>],
+pub fn countoured_slabs<F>(
+    contour_x: &[Vec2<f64>],
+    contour_y: &[Vec2<f64>],
+    h: i128,
     n_samples: usize,
     rng: &mut impl rand::Rng,
-) -> impl Iterator<Item = BspTree3D<F>> + '_
+) -> BspTree3D<F>
 where
-    F: OrderedField + From<i128>,
+    F: OrderedField + Integer + From<i128>,
 {
-    let min_distance = notch_builder.width / 3.0;
-    let points: Vec<_> = random_points_on_curve(&[start, end], min_distance, n_samples, rng).collect();
-    points.into_iter().map(move |(_, pos)| notch_builder.build(pos, rng))
+    let dt_min = (1.0 / n_samples as f64) / 2.0;
+
+    let ts: Vec<_> = sampling::random_samples_sorted_min_diff(n_samples, dt_min, rng);
+
+    let mut zs = vec![0];
+    zs.extend(ts.into_iter().map(|t| lerp(dt_min, h as f64 - dt_min, t) as i128));
+    zs.push(h);
+
+    let mut bsps: Vec<_> = zs
+        .windows(2)
+        .map(|window| {
+            let z_0 = window[0];
+            let z_1 = window[1];
+            let rx = sampling::value_at(contour_x, z_0 as f64);
+            let ry = sampling::value_at(contour_y, z_0 as f64);
+            let mut bsp = brick([(rx * 2.0) as i128, (ry * 2.0) as i128, z_1 - z_0]);
+            bsp.translate([0, 0, z_0]);
+            bsp
+        })
+        .collect();
+
+    let mut bsp = bsps.pop().unwrap();
+
+    for other in bsps {
+        bsp.union(other);
+    }
+
+    bsp
 }
-*/
 
 //
 
