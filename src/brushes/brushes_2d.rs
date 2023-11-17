@@ -104,13 +104,13 @@ where
     BspTree2D::from_vert_loop(r_bb, &points)
 }
 
-pub fn aa_square<F>(center: Vec2<F>, rx: F, ry: F, r_bb: F) -> BspTree2D<F>
+pub fn aa_square<F>(center: Vec2<i128>, rx: i128, ry: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
     let points: Vec<_> = aa_square_points(center, rx, ry)
-        .map(|point| ProjVec3::new([point.x().clone(), point.y().clone(), F::one()]))
+        .map(|point| ProjVec3::new([F::from(point.x().clone()), F::from(point.y().clone()), F::one()]))
         .collect();
 
-    BspTree2D::from_vert_loop(r_bb, &points)
+    BspTree2D::from_vert_loop(F::from(r_bb), &points)
 }

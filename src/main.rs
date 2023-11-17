@@ -94,50 +94,41 @@ fn main() {
 
         // ---
 
-        //let sweep_bsp2d = brushes::circle(vec2(0.0, 60.0), vec2(0.0, 1.0).normalize(), 60.0, 12, 10000);
-        //let sweep_bsp2d = brushes::aa_box_centered(vec2(0, 0), 100, 160, 10000);
-        //let sweep_bsp2d = brushes::round_arch(BigInt::from(60), BigInt::from(160), 48, BigInt::from(10000));
-        //let sweep_bsp2d = brushes::pointed_arch(
-        //    BigInt::from(60),
-        //    BigInt::from(80),
-        //    BigInt::from(160),
+        //let sweep_bsp2d = brushes::round_arch::<BigInt>(60, 160, 48, 10000);
+        //let sweep_bsp2d = brushes::pointed_arch::<BigInt>(
+        //    60,
+        //    80,
+        //    160,
         //    24,
-        //    BigInt::from(10000),
+        //    10000,
         //);
 
-        //let sweep_bsp2d = brushes::segmental_arch(
-        //    BigInt::from(60),
-        //    BigInt::from(80),
-        //    BigInt::from(160),
+        //let sweep_bsp2d = brushes::segmental_arch::<BigInt>(
+        //    60,
+        //    80,
+        //    160,
         //    24,
-        //    BigInt::from(10000),
+        //    10000,
         //);
 
-        //let sweep_bsp2d = brushes::rounded_corner_arch(
-        //    BigInt::from(20),
-        //    BigInt::from(100),
-        //    BigInt::from(160),
+        //let sweep_bsp2d = brushes::rounded_corner_arch::<BigInt>(
+        //    20,
+        //    100,
+        //    160,
         //    24,
-        //    BigInt::from(10000),
+        //    10000,
         //);
 
-        let sweep_bsp2d = brushes::three_centered_arch(
-            BigInt::from(30),
-            BigInt::from(40),
-            BigInt::from(150),
-            BigInt::from(200),
-            48,
-            BigInt::from(10000),
-        );
+        let sweep_bsp2d = brushes::three_centered_arch::<BigInt>(30, 40, 150, 200, 48, 10000);
 
-        //let sweep_bsp2d = brushes::four_centered_arch(
-        //    BigInt::from(30),
-        //    BigInt::from(40),
-        //    BigInt::from(150),
-        //    BigInt::from(100),
-        //    BigInt::from(200),
+        //let sweep_bsp2d = brushes::four_centered_arch::<BigInt>(
+        //    30,
+        //    40,
+        //    150,
+        //    100,
+        //    200,
         //    48,
-        //    BigInt::from(10000),
+        //    10000,
         //);
 
         let sweep_loop: Vec<_> = brushes::simply_connected_curve_from_bsp_tree_2d(&sweep_bsp2d)
