@@ -6,17 +6,21 @@ use gmath::vec2::Vec2;
 use gmath::vec3::{ProjVec3, Vec3};
 use gmath::vec4::ProjVec4;
 use num_integer::Integer;
-use num_traits::{Float, NumAssignRef, NumRef, Signed};
+use num_traits::{NumAssignRef, NumRef, Signed};
 use rand::prelude::*;
 
-// TODO: handle possible self-intersection?
-// maybe return an error?
-
-// NOTE: triangles are facing out if ring indices are provided in counterclockwise order
-pub fn ring_triangle_indices(n_verts: usize, start_index: usize, max_index: usize) -> impl Iterator<Item = [usize; 3]> {
+/// NOTE: triangles are facing out if ring indices are provided in counterclockwise order
+pub fn connecting_triangles(
+    n_verts: usize,
+    start_index: usize,
+    max_index: usize,
+    closed: bool,
+) -> impl Iterator<Item = [usize; 3]> {
     assert!(n_verts > 2);
 
-    (0..n_verts).flat_map(move |index| {
+    let end = if closed { n_verts } else { n_verts - 12 };
+
+    (0..end).flat_map(move |index| {
         let a_left = start_index + index;
         let a_right = start_index + (index + 1) % n_verts;
         let b_left = (a_left + n_verts) % max_index;
@@ -27,35 +31,7 @@ pub fn ring_triangle_indices(n_verts: usize, start_index: usize, max_index: usiz
 }
 
 // NOTE: triangles are facing out if ring indices are provided in counterclockwise order
-pub fn ring_triangles<F>(a_verts: &[Vec3<F>], b_verts: &[Vec3<F>]) -> Vec<[Vec3<F>; 3]>
-where
-    F: Float,
-{
-    assert!(a_verts.len() == a_verts.len());
-    assert!(a_verts.len() > 3);
-
-    let mut tris = Vec::with_capacity(a_verts.len() * 2);
-
-    let mut a_cycle: Vec<_> = a_verts.iter().collect();
-    a_cycle.push(a_cycle[0]);
-    let mut b_cycle: Vec<_> = b_verts.iter().collect();
-    b_cycle.push(b_cycle[0]);
-
-    for (a_window, b_window) in a_cycle.windows(2).zip(b_cycle.windows(2)) {
-        let a_left = *a_window[0];
-        let a_right = *a_window[1];
-        let b_left = *b_window[0];
-        let b_right = *b_window[1];
-
-        tris.push([a_left, a_right, b_right]);
-        tris.push([b_right, b_left, a_left]);
-    }
-
-    tris
-}
-
-// NOTE: triangles are facing out if ring indices are provided in counterclockwise order
-pub fn curve_connecting_triangle_indices<F>(a_verts: &[Vec2<F>], b_verts: &[Vec2<F>], offset: usize) -> Vec<[usize; 3]>
+pub fn loop_connecting_triangles<F>(a_verts: &[Vec2<F>], b_verts: &[Vec2<F>], offset: usize) -> Vec<[usize; 3]>
 where
     F: Clone + NumRef + NumAssignRef + Signed + PartialOrd<F>,
 {
@@ -84,7 +60,6 @@ where
     let mut a_id = 0;
     let mut b_id = 0;
     while a_id < a_len || b_id < b_len {
-        // TODO: contition? wraparound? special case a_id == a_len - 1 / b_id == b_len - 1
         let a_1 = a_verts[a_id % a_len].clone();
         let a_2 = a_verts[(a_id + 1) % a_len].clone();
         let b_1 = b_verts_rotated[b_id % b_len].clone();
@@ -106,6 +81,7 @@ where
             b_id += 1;
         }
     }
+
     res
 }
 
@@ -161,6 +137,7 @@ pub fn sweep_profile<F>(
     start_direction: Vec3<f64>,
     end_direction: Vec3<f64>,
     sweep_loop: bool,
+    closed_loop_profile: bool,
 ) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
 where
     F: OrderedField + Integer + From<i128>,
@@ -199,10 +176,11 @@ where
 
         if index != sweep_curve.len() - 1 || sweep_loop {
             faces.extend(
-                ring_triangle_indices(
+                connecting_triangles(
                     profile_curve.len(),
                     index * profile_curve.len(),
                     sweep_curve.len() * profile_curve.len(),
+                    closed_loop_profile,
                 )
                 .map(|tri| tri.to_vec()),
             );
@@ -224,6 +202,7 @@ where
             convert(sweep_curve[sweep_curve.len() - 1]),
         ));
     }
+    // TODO: cap for open profiles
 
     let mut rng = thread_rng();
     faces.shuffle(&mut rng);
@@ -244,7 +223,15 @@ where
     let end_direction = sweep_curve[0] - sweep_curve[sweep_curve.len() - 1];
     let mut sweep_curve_loop = sweep_curve.to_vec();
     sweep_curve_loop.push(sweep_curve_loop[0]);
-    sweep_profile(bb_size, profile_curve, sweep_curve, end_direction, end_direction, true)
+    sweep_profile(
+        bb_size,
+        profile_curve,
+        sweep_curve,
+        end_direction,
+        end_direction,
+        true,
+        true,
+    )
 }
 
 pub fn sweep_multi_profile_curve<F>(
@@ -302,7 +289,7 @@ where
             let a_profile_vec2: Vec<_> = profiles[index].1.iter().map(|v| v.project_to_vec2()).collect();
             let b_profile_vec2: Vec<_> = profiles[index + 1].1.iter().map(|v| v.project_to_vec2()).collect();
             faces.extend(
-                curve_connecting_triangle_indices(&a_profile_vec2, &b_profile_vec2, offset)
+                loop_connecting_triangles(&a_profile_vec2, &b_profile_vec2, offset)
                     .iter()
                     .map(|tri| tri.to_vec()),
             );
