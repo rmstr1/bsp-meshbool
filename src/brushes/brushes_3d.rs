@@ -430,19 +430,18 @@ where
 pub fn countoured_slabs<F>(
     contour_x: &[Vec2<f64>],
     contour_y: &[Vec2<f64>],
+    ts: &[f64],
     h: i128,
-    n_samples: usize,
-    rng: &mut impl rand::Rng,
+    start_end_offset: i128,
 ) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
-    let dt_min = (1.0 / n_samples as f64) / 2.0;
-
-    let ts: Vec<_> = sampling::random_samples_sorted_min_diff(n_samples, dt_min, rng);
-
     let mut zs = vec![0];
-    zs.extend(ts.into_iter().map(|t| lerp(dt_min, h as f64 - dt_min, t) as i128));
+    zs.extend(
+        ts.into_iter()
+            .map(|t| lerp(start_end_offset as f64, (h - start_end_offset) as f64, *t) as i128),
+    );
     zs.push(h);
 
     let mut bsps: Vec<_> = zs

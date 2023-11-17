@@ -2,6 +2,7 @@ use super::brushes_2d::{aa_square, circle};
 use crate::bsp::BspTree2D;
 use crate::primitives_2d::Line2D;
 use gmath::vec2::vec2;
+use gmath::vec3::projvec3;
 use num_bigint::BigInt;
 use num_traits::ToPrimitive;
 
@@ -191,6 +192,20 @@ pub fn rounded_corner_arch(
     base.union(arch_right);
 
     base
+}
+
+pub fn triangle_arch(triangle_height: BigInt, width: BigInt, h: BigInt, r_bb: BigInt) -> BspTree2D<BigInt> {
+    let rx: BigInt = width / 2;
+
+    let points: Vec<_> = vec![
+        projvec3(rx.clone(), BigInt::from(0), BigInt::from(1)),
+        projvec3(rx.clone(), h.clone() - triangle_height.clone(), BigInt::from(1)),
+        projvec3(BigInt::from(0), h.clone(), BigInt::from(1)),
+        projvec3(-rx.clone(), h - triangle_height, BigInt::from(1)),
+        projvec3(-rx, BigInt::from(0), BigInt::from(1)),
+    ];
+
+    BspTree2D::from_vert_loop(r_bb, &points)
 }
 
 // TODO: shouldered arch, trefoil arch, triangle, mansard roof-arches, multifoil arch: BUT: they contain concave parts; which might self-intersect during sweeping.

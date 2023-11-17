@@ -54,7 +54,7 @@ fn main() {
     {
         println!("===================== generate test column ===================== ");
 
-        let bsp = architecture::blocky_column::<BigInt>(80, 200, 600, 120, &mut rng);
+        let bsp = architecture::blocky_column::<BigInt>(160, 400, 1200, 240, &mut rng);
         let mut blocky_column = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
         blocky_column.simplify();
         let _ = blocky_column.save_to_obj_y_up("./meshes", "blocky_column", 1.0 / unit_length, |val| {
