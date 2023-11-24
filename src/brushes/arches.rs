@@ -4,7 +4,6 @@ use crate::primitives_2d::Line2D;
 use crate::trait_aliases::Field;
 use gmath::vec2::vec2;
 use gmath::vec3::projvec3;
-use num_bigint::BigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 

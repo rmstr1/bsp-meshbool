@@ -155,7 +155,7 @@ where
             ProjVec4::new([point.x().clone(), point.y().clone(), 0.0, point.w().clone()]).wedge(ProjVec4::new([
                 point.x().clone(),
                 point.y().clone(),
-                10.0,
+                1.0,
                 point.w().clone(),
             ]))
         })
@@ -171,7 +171,7 @@ where
         verts.extend(profile_lines_3d.iter().map(|line| {
             let line_transformed = motor.transform_kvec(line.clone());
             let vert_f64 = plane.inner.antiwedge(line_transformed);
-            ProjVec4::new(vert_f64.coefs.map(|coef| F::from((coef * 100.0).round() as i128)))
+            ProjVec4::new(vert_f64.coefs.map(|coef| F::from((coef * 1.0).round() as i128)))
         }));
 
         if index != sweep_curve.len() - 1 || sweep_loop {

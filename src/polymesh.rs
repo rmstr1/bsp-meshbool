@@ -111,7 +111,16 @@ where
             if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face.clone(), &tri, he_mapping) {
                 //...
             } else {
-                println!("failed to add face. with verts {:?}", &tri);
+                // try reverse order
+                if let Ok(_face_id) =
+                    self.halfedge_mesh
+                        .add_face_unconnected(face.clone(), &[tri[2], tri[1], tri[0]], he_mapping)
+                {
+                    println!("inserted face {:?} in reverse order.", &tri);
+                    //...
+                } else {
+                    println!("failed to add face {:?}", &tri);
+                }
             }
         }
     }

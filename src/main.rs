@@ -57,6 +57,10 @@ fn main() {
         let bsp = architecture::blocky_column::<BigInt>(160, 400, 1200, 240, &mut rng);
         let mut blocky_column = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
         blocky_column.simplify();
+        let _ = blocky_column.save_to_obj_y_up("./meshes", "blocky_column_unsimplified", 1.0 / unit_length, |val| {
+            val.to_f64().unwrap()
+        });
+        blocky_column.simplify();
         let _ = blocky_column.save_to_obj_y_up("./meshes", "blocky_column", 1.0 / unit_length, |val| {
             val.to_f64().unwrap()
         });
