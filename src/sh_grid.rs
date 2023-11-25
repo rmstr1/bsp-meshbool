@@ -38,6 +38,22 @@ impl ShGrid {
         self.grid.get_mut(&index)
     }
 
+    pub fn check_collision(&mut self, point: Vec3<f64>, collision_fn: impl Fn(Vec3<f64>, Vec3<f64>) -> bool) -> bool {
+        let [x, y, z] = self.spatial_index(point);
+        for x in (x - 1)..=(x + 1) {
+            for y in (y - 1)..=(y + 1) {
+                for z in (z - 1)..=(z + 1) {
+                    if let Some(neighbours) = self.get([x, y, z]) {
+                        if neighbours.iter().any(|neighbour| collision_fn(*neighbour, point)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        false
+    }
+
     pub fn remove(&mut self, remove_point: Vec3<f64>) {
         let index = self.spatial_index(remove_point);
         if let Some(points) = self.get_mut(index) {
