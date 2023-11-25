@@ -56,6 +56,20 @@ impl ShGrid {
         false
     }
 
+    /// inserts point if it is not too close to another point; returns true if the point was inserted
+    pub fn insert_non_colliding(
+        &mut self,
+        point: Vec3<f64>,
+        collision_fn: impl Fn(Vec3<f64>, Vec3<f64>) -> bool,
+    ) -> bool {
+        if !self.check_collision(point, collision_fn) {
+            self.insert(point);
+            true
+        } else {
+            false
+        }
+    }
+
     pub fn remove(&mut self, remove_point: Vec3<f64>) {
         let index = self.spatial_index(remove_point);
         if let Some(points) = self.get_mut(index) {
