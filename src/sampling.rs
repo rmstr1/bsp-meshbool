@@ -41,9 +41,9 @@ where
     let s = rng.gen::<f64>();
     let t = rng.gen::<f64>();
     if s + t <= 1.0 {
-        ab * s + ac * t
+        tri[0] + ab * s + ac * t
     } else {
-        ab * (1.0 - s) + ac * (1.0 - t)
+        tri[0] + ab * (1.0 - s) + ac * (1.0 - t)
     }
 }
 
