@@ -5,7 +5,6 @@ use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
-use num_rational::Ratio;
 use num_traits::ToPrimitive;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Result;
