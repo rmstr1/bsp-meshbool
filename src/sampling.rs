@@ -28,7 +28,7 @@ pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl rand::Rn
 
 /// sample from uniform distribution on triangle
 pub fn random_uniform_on_triangle<const DIM: usize>(
-    tri: &[KVec<f64, 1, DIM, 0, 0>; 3],
+    [a, b, c]: &[KVec<f64, 1, DIM, 0, 0>; 3],
     rng: &mut impl rand::Rng,
 ) -> KVec<f64, 1, DIM, 0, 0>
 where
@@ -36,14 +36,14 @@ where
     [(); DIM + 0 + 0 + 1]:,
     [(); binomial(DIM + 0 + 0, 1)]:,
 {
-    let ab = tri[1] - tri[0];
-    let ac = tri[2] - tri[0];
+    let ab = *b - a;
+    let ac = *c - a;
     let s = rng.gen::<f64>();
     let t = rng.gen::<f64>();
     if s + t <= 1.0 {
-        tri[0] + ab * s + ac * t
+        *a + ab * s + ac * t
     } else {
-        tri[0] + ab * (1.0 - s) + ac * (1.0 - t)
+        *a + ab * (1.0 - s) + ac * (1.0 - t)
     }
 }
 
