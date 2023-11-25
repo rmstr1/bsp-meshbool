@@ -16,6 +16,7 @@ mod primitives;
 mod primitives_2d;
 mod primitives_3d;
 mod sampling;
+mod sh_grid;
 mod sorted_tuple;
 mod trait_aliases;
 mod tree_traversal;

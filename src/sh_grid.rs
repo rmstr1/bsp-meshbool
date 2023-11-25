@@ -1,0 +1,47 @@
+use gmath::vec3::Vec3;
+use std::collections::HashMap;
+
+const INITIAL_CELL_CAPACITY: usize = 8;
+
+#[derive(Clone, Debug)]
+pub struct ShGrid {
+    grid: HashMap<[i64; 3], Vec<Vec3<f64>>>,
+    scale: f64,
+}
+
+impl ShGrid {
+    pub fn spatial_index(&self, pos: Vec3<f64>) -> [i64; 3] {
+        pos.coefs.map(|coef| (coef * self.scale).floor() as i64)
+    }
+
+    pub fn new(cell_size: f64) -> ShGrid {
+        ShGrid {
+            grid: HashMap::new(),
+            scale: 1.0 / cell_size,
+        }
+    }
+
+    pub fn insert(&mut self, point: Vec3<f64>) {
+        let index = self.spatial_index(point);
+        self.grid.entry(index).and_modify(|vals| vals.push(point)).or_insert({
+            let mut val = Vec::with_capacity(INITIAL_CELL_CAPACITY);
+            val.push(point);
+            val
+        });
+    }
+
+    pub fn get(&mut self, index: [i64; 3]) -> Option<&Vec<Vec3<f64>>> {
+        self.grid.get(&index)
+    }
+
+    pub fn get_mut(&mut self, index: [i64; 3]) -> Option<&mut Vec<Vec3<f64>>> {
+        self.grid.get_mut(&index)
+    }
+
+    pub fn remove(&mut self, remove_point: Vec3<f64>) {
+        let index = self.spatial_index(remove_point);
+        if let Some(points) = self.get_mut(index) {
+            points.retain(|&point| point != remove_point);
+        }
+    }
+}
