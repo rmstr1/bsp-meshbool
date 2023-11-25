@@ -16,7 +16,7 @@ pub fn random_uniform_on_disk(rng: &mut impl rand::Rng) -> Vec2<f64> {
     Vec2::new([r * phi.cos(), r * phi.sin()])
 }
 
-/// sample from uniform distribution on annulus (ring brtween r1 and r2).
+/// sample from uniform distribution on annulus (ring brtween r1 and r2)
 /// NOTE: assumes r_min < r_max
 pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl rand::Rng) -> Vec2<f64> {
     let theta = std::f64::consts::TAU * rng.gen::<f64>();
@@ -26,9 +26,31 @@ pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl rand::Rn
     vec2(theta.cos(), theta.sin()) * r
 }
 
+/// sample from uniform distribution on triangle
+pub fn random_uniform_on_triangle<const DIM: usize>(
+    tri: &[KVec<f64, 1, DIM, 0, 0>; 3],
+    rng: &mut impl rand::Rng,
+) -> KVec<f64, 1, DIM, 0, 0>
+where
+    [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
+    [(); DIM + 0 + 0 + 1]:,
+    [(); binomial(DIM + 0 + 0, 1)]:,
+{
+    let ab = tri[1] - tri[0];
+    let ac = tri[2] - tri[0];
+    let s = rng.gen::<f64>();
+    let t = rng.gen::<f64>();
+    if s + t <= 1.0 {
+        ab * s + ac * t
+    } else {
+        ab * (1.0 - s) + ac * (1.0 - t)
+    }
+}
+
 /// 2D Bridsons algorithm for generatind 2d posson noise in range (0..width, 0..height)
 /// https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph07-poissondisk.pdf
 /// typical K: 30
+/// TODO: 3D
 pub fn poisson_disk_2d<const K: usize>(
     width: f64,
     height: f64,
@@ -153,6 +175,7 @@ pub fn value_at(curve: &[Vec2<f64>], x: f64) -> f64 {
 }
 
 /// sample random points on curve; remove points that are too close
+/// returns: (curve segment index, point)
 pub fn random_points_on_curve<const DIM: usize>(
     curve: &[KVec<f64, 1, DIM, 0, 0>],
     min_distance_on_curve: f64,
@@ -169,12 +192,12 @@ where
         .map(|window| {
             let a = window[0];
             let b = window[1];
-            let dist = (a - b).norm();
-            (a, b, dist)
+            let length = (a - b).norm();
+            (a, b, length)
         })
         .collect();
 
-    let curve_length = segments.iter().fold(0.0, |acc, (_, _, dist)| acc + dist);
+    let curve_length = segments.iter().fold(0.0, |acc, (_, _, length)| acc + length);
     let dt_min = min_distance_on_curve / curve_length;
 
     random_samples_sorted_min_diff(n_samples, dt_min, rng).into_iter().scan(
@@ -193,4 +216,47 @@ where
             Some((*current_segment_id, segment.0.lerp(&segment.1, local_t)))
         },
     )
+}
+
+/// uniformly distributted random points on segments
+/// returns: (segment index, point)
+pub fn random_points_on_segments<const DIM: usize>(
+    segments: &[(KVec<f64, 1, DIM, 0, 0>, KVec<f64, 1, DIM, 0, 0>)],
+    n_samples: usize,
+    rng: &mut impl rand::Rng,
+) -> impl Iterator<Item = (usize, KVec<f64, 1, DIM, 0, 0>)>
+where
+    [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
+    [(); DIM + 0 + 0 + 1]:,
+    [(); binomial(DIM + 0 + 0, 1)]:,
+{
+    let segments_with_length: Vec<_> = segments
+        .iter()
+        .map(|(a, b)| {
+            let length = (*a - b).norm();
+            (*a, *b, length)
+        })
+        .collect();
+
+    let curve_length = segments_with_length
+        .iter()
+        .fold(0.0, |acc, (_, _, length)| acc + length);
+
+    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.gen::<f64>()).collect();
+    ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
+
+    ts.into_iter()
+        .scan((0, 0.0), move |(current_segment_id, acc_length), t| {
+            let sample_dist = t * curve_length;
+
+            let mut segment = segments_with_length[*current_segment_id];
+            while *acc_length + segment.2 < sample_dist {
+                *acc_length += segment.2;
+                *current_segment_id += 1;
+                segment = segments_with_length[*current_segment_id];
+            }
+
+            let local_t = (sample_dist - *acc_length) / curve_length;
+            Some((*current_segment_id, segment.0.lerp(&segment.1, local_t)))
+        })
 }
