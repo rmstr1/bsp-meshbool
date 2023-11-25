@@ -1,7 +1,9 @@
 use crate::interpolation::lerp;
+use crate::sh_grid::ShGrid;
 use gmath::combinatorics::binomial;
 use gmath::kvec::KVec;
 use gmath::vec2::{vec2, Vec2};
+use gmath::vec3::Vec3;
 
 //// sample from uniform distribution on unit circle
 pub fn random_direction(rng: &mut impl rand::Rng) -> Vec2<f64> {
@@ -175,13 +177,13 @@ pub fn value_at(curve: &[Vec2<f64>], x: f64) -> f64 {
 }
 
 /// sample random points on curve; remove points that are too close
-/// returns: (curve segment index, point)
+/// returns: (point, curve segment index)
 pub fn random_points_on_curve<const DIM: usize>(
     curve: &[KVec<f64, 1, DIM, 0, 0>],
     min_distance_on_curve: f64,
     n_samples: usize,
     rng: &mut impl rand::Rng,
-) -> impl Iterator<Item = (usize, KVec<f64, 1, DIM, 0, 0>)>
+) -> impl Iterator<Item = (KVec<f64, 1, DIM, 0, 0>, usize)>
 where
     [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
     [(); DIM + 0 + 0 + 1]:,
@@ -213,18 +215,18 @@ where
             }
 
             let local_t = (sample_dist - *acc_length) / curve_length;
-            Some((*current_segment_id, segment.0.lerp(&segment.1, local_t)))
+            Some((segment.0.lerp(&segment.1, local_t), *current_segment_id))
         },
     )
 }
 
 /// uniformly distributted random points on segments
-/// returns: (segment index, point)
+/// returns: (point, segment index)
 pub fn random_points_on_segments<const DIM: usize>(
     segments: &[(KVec<f64, 1, DIM, 0, 0>, KVec<f64, 1, DIM, 0, 0>)],
     n_samples: usize,
     rng: &mut impl rand::Rng,
-) -> impl Iterator<Item = (usize, KVec<f64, 1, DIM, 0, 0>)>
+) -> impl Iterator<Item = (KVec<f64, 1, DIM, 0, 0>, usize)>
 where
     [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
     [(); DIM + 0 + 0 + 1]:,
@@ -257,6 +259,21 @@ where
             }
 
             let local_t = (sample_dist - *acc_length) / curve_length;
-            Some((*current_segment_id, segment.0.lerp(&segment.1, local_t)))
+            Some((segment.0.lerp(&segment.1, local_t), *current_segment_id))
         })
+}
+
+/// uniformly distributted random points on segments; reject samples within min_distance of existing sample in 3d space
+/// returns: (point, segment index)
+pub fn random_points_on_segments_with_min_distance(
+    segments: &[(Vec3<f64>, Vec3<f64>)],
+    min_distance: f64,
+    n_samples: usize,
+    rng: &mut impl rand::Rng,
+) -> Vec<(Vec3<f64>, usize)> {
+    let mut sh_grid = ShGrid::<usize>::new(min_distance);
+    for point in random_points_on_segments(segments, n_samples, rng) {
+        sh_grid.insert_non_colliding(point, |a, b| (a - b).norm() < min_distance);
+    }
+    sh_grid.values().copied().collect()
 }

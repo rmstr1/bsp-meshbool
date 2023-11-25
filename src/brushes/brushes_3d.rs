@@ -254,7 +254,7 @@ where
 {
     let min_distance = notch_builder.width / 3.0;
     let points: Vec<_> = sampling::random_points_on_curve(&[start, end], min_distance, n_samples, rng).collect();
-    points.into_iter().map(move |(_, pos)| notch_builder.build(pos, rng))
+    points.into_iter().map(move |(pos, _)| notch_builder.build(pos, rng))
 }
 
 /// bevel defines distance on face-plane of new edge from original edge
