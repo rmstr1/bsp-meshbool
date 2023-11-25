@@ -62,4 +62,8 @@ impl ShGrid {
             points.retain(|&point| point != remove_point);
         }
     }
+
+    pub fn values(&self) -> impl Iterator<Item = &Vec3<f64>> {
+        self.grid.values().flatten()
+    }
 }
