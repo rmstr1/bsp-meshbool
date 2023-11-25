@@ -3,6 +3,10 @@ use crate::primitives_3d::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
+use num_bigint::ToBigInt;
+use num_integer::Integer;
+use num_rational::Ratio;
+use num_traits::ToPrimitive;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Result;
 
@@ -321,19 +325,17 @@ where
         }
     }
 
-    pub fn save_to_obj_y_up(
-        &self,
-        save_dir: &str,
-        filename: &str,
-        unit_length: f64,
-        f64_converter_fn: impl Fn(&F) -> f64,
-    ) -> Result<()> {
+    pub fn save_to_obj_y_up(&self, save_dir: &str, filename: &str, scale: f64) -> Result<()>
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
         let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
+            let pt_f64 = pt.to_vec3_f64();
             format!(
                 "v {:.15} {:.15} {:.15}",
-                (f64_converter_fn(pt.x()) / f64_converter_fn(pt.w())) * unit_length,
-                (f64_converter_fn(pt.z()) / f64_converter_fn(pt.w())) * unit_length,
-                -(f64_converter_fn(pt.y()) / f64_converter_fn(pt.w())) * unit_length,
+                pt_f64.x() * scale,
+                pt_f64.z() * scale,
+                -pt_f64.y() * scale
             )
         });
         res

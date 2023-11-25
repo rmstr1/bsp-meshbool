@@ -5,6 +5,10 @@ use gmath::{
     vec3::{ProjVec3, Vec3},
     vec4::ProjVec4,
 };
+use num_bigint::ToBigInt;
+use num_integer::Integer;
+use num_rational::Ratio;
+use num_traits::ToPrimitive;
 use std::fmt::Debug;
 
 pub type Point3D<F> = Point<F, 3>;
@@ -32,6 +36,14 @@ where
         Line3D {
             inner: self.inner.wedge(other.inner.clone()),
         }
+    }
+
+    pub fn to_vec3_f64(&self) -> Vec3<f64>
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        let coefs: [F; 3] = core::array::from_fn(|index| self.inner.coefs[index].clone());
+        Vec3::new(coefs.map(|coef| Ratio::new_raw(coef, self.w().clone()).to_f64().unwrap()))
     }
 }
 

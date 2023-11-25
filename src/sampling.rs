@@ -178,7 +178,7 @@ pub fn value_at(curve: &[Vec2<f64>], x: f64) -> f64 {
 
 /// sample random points on curve; remove points that are too close
 /// returns: (point, curve segment index)
-pub fn random_points_on_curve<const DIM: usize>(
+pub fn random_points_on_curve_with_min_distance<const DIM: usize>(
     curve: &[KVec<f64, 1, DIM, 0, 0>],
     min_distance_on_curve: f64,
     n_samples: usize,

@@ -253,7 +253,8 @@ where
     F: OrderedField + From<i128>,
 {
     let min_distance = notch_builder.width / 3.0;
-    let points: Vec<_> = sampling::random_points_on_curve(&[start, end], min_distance, n_samples, rng).collect();
+    let points: Vec<_> =
+        sampling::random_points_on_curve_with_min_distance(&[start, end], min_distance, n_samples, rng).collect();
     points.into_iter().map(move |(pos, _)| notch_builder.build(pos, rng))
 }
 
