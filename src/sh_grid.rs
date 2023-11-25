@@ -3,6 +3,7 @@ use std::collections::HashMap;
 
 const INITIAL_CELL_CAPACITY: usize = 8;
 
+/// Used for nearest neighbour search where only neighbours within the distance of the cell size are of interest.
 #[derive(Clone, Debug)]
 pub struct ShGrid {
     grid: HashMap<[i64; 3], Vec<Vec3<f64>>>,
@@ -38,6 +39,7 @@ impl ShGrid {
         self.grid.get_mut(&index)
     }
 
+    /// returns true if any point in this or the the neighbouring cells of point satisfies collision_fn
     pub fn check_collision(&mut self, point: Vec3<f64>, collision_fn: impl Fn(Vec3<f64>, Vec3<f64>) -> bool) -> bool {
         let [x, y, z] = self.spatial_index(point);
         for x in (x - 1)..=(x + 1) {
