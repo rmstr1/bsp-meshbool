@@ -81,7 +81,7 @@ dependencies = [
 [[package]]
 name = "gmath"
 version = "0.4.0"
-source = "git+https://github.com/rmstr1/gmath#654db38d5332101ea9baad178dfc2d16cb41390f"
+source = "git+https://github.com/rmstr1/gmath#41822b56c6fdb91709a8249d0546950e66908626"
 dependencies = [
  "num-traits",
 ]
@@ -89,7 +89,7 @@ dependencies = [
 [[package]]
 name = "halfedge"
 version = "0.2.0"
-source = "git+https://github.com/rmstr1/halfedge#3d8373667a72951167ece6b3f1763b22f93508ac"
+source = "git+https://github.com/rmstr1/halfedge#835af6d753615c8d3c75f1bc35fb124f2a0f6bf5"
 dependencies = [
  "slab",
 ]
