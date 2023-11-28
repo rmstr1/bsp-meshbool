@@ -2,7 +2,7 @@ use crate::bsp::BspTree;
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec3::Vec3;
-use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
+use halfedge::halfedge_mesh::{Face, HalfedgeMesh, Vertex};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
@@ -338,5 +338,11 @@ where
             )
         });
         res
+    }
+
+    // from halfedge_mesh
+
+    pub fn interior_edges(&self) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])> {
+        self.halfedge_mesh.interior_edges()
     }
 }

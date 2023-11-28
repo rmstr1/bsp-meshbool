@@ -1,6 +1,7 @@
 use crate::bsp::BspTree3D;
 use crate::interpolation::lerp;
-use crate::primitives_3d::Plane3D;
+use crate::polymesh::PolyMesh;
+use crate::primitives_3d::{Plane3D, Point3D};
 use crate::sampling;
 use crate::trait_aliases::OrderedField;
 use gmath::kvec::KVec;
@@ -465,6 +466,20 @@ where
     }
 
     bsp
+}
+
+pub fn bsp_tree_to_edges<F>(
+    bsp: &BspTree3D<F>,
+    f64_converter_fn: impl Fn(&F) -> f64,
+) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
+where
+    F: OrderedField + Integer + From<i128>,
+{
+    let mut polymesh = PolyMesh::from_bsp_tree(&bsp, f64_converter_fn);
+    polymesh.simplify();
+
+    let mut edges = polymesh.interior_edges();
+    edges
 }
 
 //
