@@ -7,6 +7,7 @@ use crate::trait_aliases::OrderedField;
 use gmath::kvec::KVec;
 use gmath::vec2::{vec2, Vec2};
 use gmath::vec3::{vec3, Vec3};
+use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 
@@ -469,7 +470,7 @@ where
     bsp
 }
 
-pub fn bsp_tree_to_edges<F>(bsp: &BspTree3D<F>) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
+pub fn bsp_tree_edges<F>(bsp: &BspTree3D<F>) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive,
 {
@@ -479,6 +480,42 @@ where
 }
 
 //
+pub fn bsp_tree_edges_f64_filtered<F>(
+    bsp: &BspTree3D<F>,
+    min_edge_length: f64,
+    min_edge_angle: f64,
+) -> Vec<([Vec3<f64>; 2], [Vec3<f64>; 2])>
+where
+    F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
+{
+    bsp_tree_edges(bsp)
+        .into_iter()
+        .filter_map(|([a, b], [face_a, face_b])| {
+            if face_a == face_b {
+                return None;
+            }
+
+            let a_f64 = a.to_vec3_f64();
+            let b_f64 = b.to_vec3_f64();
+
+            if (a_f64 - b_f64).norm() >= min_edge_length {
+                return None;
+            }
+
+            let n_a = face_a.normal_vector_f64();
+            let n_b = face_b.normal_vector_f64();
+
+            let angle_plane_normal = (a_f64 - b_f64).normalize();
+            let angle = n_a.cross(n_b).dot(angle_plane_normal).atan2(n_a.dot(n_b)); // exterior angle between edge planes
+
+            if angle >= min_edge_angle {
+                return Some(([a_f64, b_f64], [n_a, n_b]));
+            } else {
+                return None;
+            }
+        })
+        .collect()
+}
 
 /*
 pub fn brick_edge_beveled<F>(r: [i128; 3], bevel: i128) -> BspTree3D<F>

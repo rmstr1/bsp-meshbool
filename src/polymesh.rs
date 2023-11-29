@@ -69,13 +69,7 @@ where
             / verts.len() as f64;
         let v_zero = (verts[0].1 - face_center).normalize();
 
-        let face_normal = face.normal_direction();
-        let face_normal_f64 = Vec3::<f64>::new([
-            face_normal.x().to_f64().unwrap(),
-            face_normal.y().to_f64().unwrap(),
-            face_normal.z().to_f64().unwrap(),
-        ])
-        .normalize();
+        let face_normal_f64 = face.normal_vector_f64();
         let angle_fn = move |v| v_zero.cross(v).dot(face_normal_f64).atan2(v_zero.dot(v));
 
         let mut verts_and_angles: Vec<_> = verts

@@ -158,6 +158,15 @@ where
         Vec3::new(non_proj_coefs)
     }
 
+    pub fn normal_vector_f64(&self) -> Vec3<f64>
+    where
+        F: ToPrimitive,
+    {
+        let mut res = Vec3::new(self.normal_direction().coefs.map(|coef| coef.to_f64().unwrap()));
+        res.normalize();
+        res
+    }
+
     /// TODO: orientation???
     pub fn perpendicular_plane_containing_points(&self, x: &Point3D<F>, y: &Point3D<F>) -> Self {
         let mut self_lc_weight = self.inner.clone().left_complement();
