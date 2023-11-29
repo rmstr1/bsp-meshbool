@@ -56,7 +56,7 @@ fn main() {
         println!("===================== generate test column ===================== ");
 
         let bsp = architecture::blocky_column::<BigInt>(160, 400, 1200, 240, &mut rng);
-        let mut blocky_column = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        let mut blocky_column = PolyMesh::from_bsp_tree(&bsp);
         let _ = blocky_column.save_to_obj_y_up("./meshes", "blocky_column_unsimplified", 1.0 / unit_length);
         blocky_column.simplify();
         let _ = blocky_column.save_to_obj_y_up("./meshes", "blocky_column", 1.0 / unit_length);
@@ -68,7 +68,7 @@ fn main() {
         println!("===================== generate test brick ===================== ");
 
         let bsp = brushes::brick_beveled_bottom::<BigInt>([120, 50, 40], [16, 16, 16]);
-        let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp);
         brick_mesh.simplify();
         let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_mesh", 1.0 / unit_length);
         println!("brick_mesh saved!~~~");
@@ -162,7 +162,7 @@ fn main() {
         println!("test_faces_from_sweep saved!");
         //----
 
-        let mut sweep_mesh = PolyMesh::from_bsp_tree(&sweep_bsp, |val| val.to_f64().unwrap());
+        let mut sweep_mesh = PolyMesh::from_bsp_tree(&sweep_bsp);
         println!("sweep_mesh generated!");
 
         let _ = sweep_mesh.save_to_obj_y_up("./meshes", "sweep_mesh_unsimplified", 1.0 / unit_length);
@@ -189,10 +189,10 @@ fn main() {
         bsp.union(brush_2);
         bsp.subtract(brush_1);
 
-        let mut a_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        let mut a_mesh = PolyMesh::from_bsp_tree(&bsp);
         let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh_unsimplified", 1.0 / unit_length);
         a_mesh.simplify();
-        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
+        let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / unit_length);
     }
 
     {
@@ -218,7 +218,7 @@ fn main() {
         }
 
         dbg!("generating polymesh");
-        let mut portal_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        let mut portal_mesh = PolyMesh::from_bsp_tree(&bsp);
         let _ = portal_mesh.save_to_obj_y_up("./meshes", "portal_mesh_unsimplified", 1.0 / unit_length);
         dbg!("simplifying");
         portal_mesh.simplify();
@@ -266,11 +266,11 @@ fn main() {
         bsp.subtract(brush.clone());
 
         dbg!("generating polymesh");
-        let mut vault_mesh = PolyMesh::from_bsp_tree(&bsp, |val| val.to_f64().unwrap());
+        let mut vault_mesh = PolyMesh::from_bsp_tree(&bsp);
         let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh_unsimplified", 1.0 / unit_length);
         dbg!("simplifying");
         vault_mesh.simplify();
-        let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh", 1.0 / unit_length, |val| val.to_f64().unwrap());
+        let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh", 1.0 / unit_length);
         println!("vault_mesh saved!~~~");
     }
 

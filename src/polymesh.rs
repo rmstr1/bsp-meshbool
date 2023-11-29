@@ -2,7 +2,7 @@ use crate::bsp::BspTree;
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec3::Vec3;
-use halfedge::halfedge_mesh::{Face, HalfedgeMesh, Vertex};
+use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
@@ -30,8 +30,9 @@ where
         face: Plane3D<F>,
         points: BTreeSet<Point3D<F>>,
         he_mapping: &mut HashMap<(usize, usize), usize>,
-        f64_converter_fn: impl Fn(&F) -> f64,
-    ) {
+    ) where
+        F: ToPrimitive,
+    {
         // abort if face is degenerate
         let n_points = points.len();
         if n_points < 3 {
@@ -54,10 +55,10 @@ where
             .into_iter()
             .map(|pt| {
                 let vec_64 = Vec3::<f64>::new([
-                    f64_converter_fn(pt.x()),
-                    f64_converter_fn(pt.y()),
-                    f64_converter_fn(pt.z()),
-                ]) / f64_converter_fn(pt.w());
+                    pt.x().to_f64().unwrap(),
+                    pt.y().to_f64().unwrap(),
+                    pt.z().to_f64().unwrap(),
+                ]) / pt.w().to_f64().unwrap();
                 (pt, vec_64)
             })
             .collect();
@@ -70,9 +71,9 @@ where
 
         let face_normal = face.normal_direction();
         let face_normal_f64 = Vec3::<f64>::new([
-            f64_converter_fn(face_normal.x()),
-            f64_converter_fn(face_normal.y()),
-            f64_converter_fn(face_normal.z()),
+            face_normal.x().to_f64().unwrap(),
+            face_normal.y().to_f64().unwrap(),
+            face_normal.z().to_f64().unwrap(),
         ])
         .normalize();
         let angle_fn = move |v| v_zero.cross(v).dot(face_normal_f64).atan2(v_zero.dot(v));
@@ -128,12 +129,15 @@ where
         }
     }
 
-    pub fn from_bsp_tree(tree: &BspTree<F, 3>, f64_converter_fn: impl Fn(&F) -> f64) -> Self {
+    pub fn from_bsp_tree(tree: &BspTree<F, 3>) -> Self
+    where
+        F: ToPrimitive,
+    {
         let mut polymesh = Self::new();
         let mut he_mapping = HashMap::new();
 
         for face in tree.boundary_polygons(true) {
-            polymesh.add_face(face.hyperplane, face.points, &mut he_mapping, &f64_converter_fn);
+            polymesh.add_face(face.hyperplane, face.points, &mut he_mapping);
         }
 
         polymesh.halfedge_mesh.connect_boundaries(&he_mapping);

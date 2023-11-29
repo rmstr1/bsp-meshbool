@@ -8,6 +8,7 @@ use gmath::kvec::KVec;
 use gmath::vec2::{vec2, Vec2};
 use gmath::vec3::{vec3, Vec3};
 use num_integer::Integer;
+use num_traits::ToPrimitive;
 
 const R_BB: i128 = 10000;
 
@@ -468,18 +469,13 @@ where
     bsp
 }
 
-pub fn bsp_tree_to_edges<F>(
-    bsp: &BspTree3D<F>,
-    f64_converter_fn: impl Fn(&F) -> f64,
-) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
+pub fn bsp_tree_to_edges<F>(bsp: &BspTree3D<F>) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
 where
-    F: OrderedField + Integer + From<i128>,
+    F: OrderedField + Integer + From<i128> + ToPrimitive,
 {
-    let mut polymesh = PolyMesh::from_bsp_tree(&bsp, f64_converter_fn);
+    let mut polymesh = PolyMesh::from_bsp_tree(&bsp);
     polymesh.simplify();
-
-    let mut edges = polymesh.interior_edges();
-    edges
+    polymesh.interior_edges()
 }
 
 //
