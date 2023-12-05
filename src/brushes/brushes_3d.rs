@@ -10,6 +10,7 @@ use gmath::vec3::{vec3, Vec3};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
+use rayon::collections::btree_map;
 
 const R_BB: i128 = 10000;
 
@@ -179,6 +180,22 @@ where
     base
 }
 
+pub fn notch<F>(
+    rx: f64,
+    ry: f64,
+    rz: f64,
+    z_skew: f64,
+    direction: Vec3<f64>,
+    left_plane_normal: Vec3<f64>,
+    right_plane_normal: Vec3<f64>,
+) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    aa_octahedron_z_skewed(rx as i128, ry as i128, rz as i128, z_skew as i128)
+    // TODO: extruded 2d profile along z-axis, with edge normal as y
+}
+
 pub fn aa_box_base_centered<F>(rx: i128, ry: i128, h: i128) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
@@ -226,16 +243,32 @@ impl Default for NotchBuilder {
 }
 
 impl NotchBuilder {
-    pub fn build<F>(&self, pos: Vec3<f64>, rng: &mut impl rand::Rng) -> BspTree3D<F>
+    pub fn build<F>(
+        &self,
+        pos: Vec3<f64>,
+        direction: Vec3<f64>,
+        left_plane_normal: Vec3<f64>,
+        right_plane_normal: Vec3<f64>,
+        rng: &mut impl rand::Rng,
+    ) -> BspTree3D<F>
     where
         F: OrderedField + From<i128>,
     {
+        // TODO: use direction, up_vector; + flat part;
         let pen_depth =
-            (self.penetration_depth + self.penetration_depth_jitter * rng.gen_range(-1.0..=1.0)).round() as i128;
-        let width = (self.width + self.width_jitter * rng.gen_range(-1.0..=1.0)).round() as i128;
-        let skew = (self.skew_jitter * rng.gen_range(-1.0..=1.0)).round() as i128;
+            (self.penetration_depth + self.penetration_depth_jitter * rng.gen_range(-1.0..=1.0)).round() as f64;
+        let width = (self.width + self.width_jitter * rng.gen_range(-1.0..=1.0)).round() as f64;
+        let skew = (self.skew_jitter * rng.gen_range(-1.0..=1.0)).round() as f64;
 
-        let mut bsp = aa_octahedron_z_skewed::<F>(pen_depth, pen_depth, width, skew);
+        let mut bsp = notch::<F>(
+            pen_depth,
+            pen_depth,
+            width,
+            skew,
+            direction,
+            left_plane_normal,
+            right_plane_normal,
+        );
         bsp.translate([
             (pos.x() + pos.x().signum()).round() as i128,
             (pos.y() + pos.y().signum()).round() as i128,
@@ -245,9 +278,10 @@ impl NotchBuilder {
     }
 }
 
-pub fn notches_on_edge<F>(
+pub fn notches_on_z_edge<F>(
     start: Vec3<f64>,
     end: Vec3<f64>,
+    edge_normal: Vec3<f64>,
     n_samples: usize,
     notch_builder: NotchBuilder,
     rng: &mut impl rand::Rng,
@@ -255,10 +289,13 @@ pub fn notches_on_edge<F>(
 where
     F: OrderedField + From<i128>,
 {
+    let direction = vec3(0.0, 0.0, 1.0);
     let min_distance = notch_builder.width / 3.0;
     let points: Vec<_> =
         sampling::random_points_on_curve_with_min_distance(&[start, end], min_distance, n_samples, rng).collect();
-    points.into_iter().map(move |(pos, _)| notch_builder.build(pos, rng))
+    points
+        .into_iter()
+        .map(move |(pos, _)| notch_builder.build(pos, direction, edge_normal, edge_normal, rng))
 }
 
 /// bevel defines distance on face-plane of new edge from original edge
@@ -295,7 +332,8 @@ where
     ] {
         let a = corner * vec3(rx as f64, ry as f64, 1.0);
         let b = a + vec3(0.0, 0.0, h as f64);
-        for notch in notches_on_edge(a, b, n_notches, notch_builder, rng) {
+        let edge_normal = vec3(*corner.x(), *corner.y(), 0.0).normalize();
+        for notch in notches_on_z_edge(a, b, edge_normal, n_notches, notch_builder, rng) {
             base.subtract(notch);
         }
     }
@@ -480,11 +518,11 @@ where
 }
 
 //
-pub fn bsp_tree_edges_f64_filtered<F>(
+pub fn bsp_tree_edges_filtered<F>(
     bsp: &BspTree3D<F>,
     min_edge_length: f64,
     min_edge_angle: f64,
-) -> Vec<([Vec3<f64>; 2], [Vec3<f64>; 2])>
+) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
 {
@@ -509,12 +547,44 @@ where
             let angle = n_a.cross(n_b).dot(angle_plane_normal).atan2(n_a.dot(n_b)); // exterior angle between edge planes
 
             if angle >= min_edge_angle {
-                return Some(([a_f64, b_f64], [n_a, n_b]));
+                return Some(([a, b], [face_a, face_b]));
             } else {
                 return None;
             }
         })
         .collect()
+}
+
+pub fn brick_notched<F>(
+    size: [i128; 3],
+    min_edge_length: f64,
+    min_edge_angle: f64,
+    notch_min_distance: f64,
+    n_samples: usize,
+    rng: &mut impl rand::Rng,
+) -> BspTree3D<F>
+where
+    F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
+{
+    let bsp = brick(size);
+    let edges = bsp_tree_edges_filtered(&bsp, min_edge_length, min_edge_angle);
+    let edges_f64: Vec<_> = edges
+        .iter()
+        .map(|([a, b], _)| [a.to_vec3_f64(), b.to_vec3_f64()])
+        .collect();
+
+    let notch_samples =
+        sampling::random_points_on_segments_with_min_distance(&edges_f64, notch_min_distance, n_samples, rng);
+
+    for (pos, edge_id) in notch_samples {
+        let [face_a, face_b] = &edges[edge_id].1;
+        let n_a = face_a.normal_vector_f64();
+        let n_b = face_b.normal_vector_f64();
+        let avg_normal = (n_a + n_b).normalize();
+        // TODO: add notch
+    }
+
+    bsp
 }
 
 /*

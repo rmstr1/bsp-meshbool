@@ -18,7 +18,7 @@ pub fn connecting_triangles(
 ) -> impl Iterator<Item = [usize; 3]> {
     assert!(n_verts > 2);
 
-    let end = if closed { n_verts } else { n_verts - 12 };
+    let end = if closed { n_verts } else { n_verts - 1 };
 
     (0..end).flat_map(move |index| {
         let a_left = start_index + index;
@@ -130,15 +130,14 @@ pub fn curve_points_to_motors_and_planes(
         .collect()
 }
 
-pub fn sweep_profile<F>(
-    bb_size: F,
+pub fn sweep_profile_facelist<F>(
     profile_curve: &[ProjVec3<f64>],
     sweep_curve: &[Vec3<f64>],
     start_direction: Vec3<f64>,
     end_direction: Vec3<f64>,
     sweep_loop: bool,
     closed_loop_profile: bool,
-) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
+) -> (Vec<ProjVec4<F>>, Vec<Vec<usize>>)
 where
     F: OrderedField + Integer + From<i128>,
 {
@@ -186,6 +185,30 @@ where
             );
         }
     }
+
+    (verts, faces)
+}
+
+pub fn sweep_profile<F>(
+    bb_size: F,
+    profile_curve: &[ProjVec3<f64>],
+    sweep_curve: &[Vec3<f64>],
+    start_direction: Vec3<f64>,
+    end_direction: Vec3<f64>,
+    sweep_loop: bool,
+    closed_loop_profile: bool,
+) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
+where
+    F: OrderedField + Integer + From<i128>,
+{
+    let (verts, mut faces) = sweep_profile_facelist(
+        profile_curve,
+        sweep_curve,
+        start_direction,
+        end_direction,
+        sweep_loop,
+        closed_loop_profile,
+    );
 
     let mut bsp = BspTree3D::new(bb_size);
 
@@ -318,3 +341,6 @@ where
 
     (bsp, verts, faces)
 }
+
+// TODO: capped loop sweep
+// open profile, sweep curve is 2d, add plansey as ymin, ymax of 2d profile e.g. pallisades

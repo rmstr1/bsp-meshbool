@@ -223,7 +223,7 @@ where
 /// uniformly distributted random points on segments
 /// returns: (point, segment index)
 pub fn random_points_on_segments<const DIM: usize>(
-    segments: &[(KVec<f64, 1, DIM, 0, 0>, KVec<f64, 1, DIM, 0, 0>)],
+    segments: &[[KVec<f64, 1, DIM, 0, 0>; 2]],
     n_samples: usize,
     rng: &mut impl rand::Rng,
 ) -> impl Iterator<Item = (KVec<f64, 1, DIM, 0, 0>, usize)>
@@ -234,7 +234,7 @@ where
 {
     let segments_with_length: Vec<_> = segments
         .iter()
-        .map(|(a, b)| {
+        .map(|[a, b]| {
             let length = (*a - b).norm();
             (*a, *b, length)
         })
@@ -266,7 +266,7 @@ where
 /// uniformly distributted random points on segments; reject samples within min_distance of existing sample in 3d space
 /// returns: (point, segment index)
 pub fn random_points_on_segments_with_min_distance(
-    segments: &[(Vec3<f64>, Vec3<f64>)],
+    segments: &[[Vec3<f64>; 2]],
     min_distance: f64,
     n_samples: usize,
     rng: &mut impl rand::Rng,
