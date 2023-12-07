@@ -544,10 +544,10 @@ where
             let n_b = face_b.normal_vector_f64();
 
             let edge_direction = (a_f64 - b_f64).normalize();
-            let plane_normal_angle = n_a.cross(n_b).dot(edge_direction).atan2(n_a.dot(n_b)); // signed angle between plane normals; TODO: check if this is correct...
-            let edge_outer_angle = plane_normal_angle + std::f64::consts::PI; // exterior angle between edge planes
+            let face_normal_angle = n_a.cross(n_b).dot(edge_direction).atan2(n_a.dot(n_b)); // signed angle between plane normals; TODO: check if this is correct...
+            let edge_exterior_angle = face_normal_angle + std::f64::consts::PI; // exterior angle between edge faces
 
-            if edge_outer_angle >= min_edge_outer_angle {
+            if edge_exterior_angle >= min_edge_outer_angle {
                 return Some(([a, b], [face_a, face_b]));
             } else {
                 return None;
