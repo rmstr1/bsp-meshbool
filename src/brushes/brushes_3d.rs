@@ -521,7 +521,7 @@ where
 pub fn bsp_tree_edges_filtered<F>(
     bsp: &BspTree3D<F>,
     min_edge_length: f64,
-    min_edge_angle: f64,
+    min_edge_outer_angle: f64,
 ) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
@@ -543,10 +543,11 @@ where
             let n_a = face_a.normal_vector_f64();
             let n_b = face_b.normal_vector_f64();
 
-            let angle_plane_normal = (a_f64 - b_f64).normalize();
-            let angle = n_a.cross(n_b).dot(angle_plane_normal).atan2(n_a.dot(n_b)); // exterior angle between edge planes
+            let edge_direction = (a_f64 - b_f64).normalize();
+            let plane_normal_angle = n_a.cross(n_b).dot(edge_direction).atan2(n_a.dot(n_b)); // signed angle between plane normals; TODO: check if this is correct...
+            let edge_outer_angle = plane_normal_angle + std::f64::consts::PI; // exterior angle between edge planes
 
-            if angle >= min_edge_angle {
+            if edge_outer_angle >= min_edge_outer_angle {
                 return Some(([a, b], [face_a, face_b]));
             } else {
                 return None;
