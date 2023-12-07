@@ -42,7 +42,7 @@ where
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
-        let coefs: [F; 3] = core::array::from_fn(|index| self.inner.coefs[index].clone());
+        let coefs = core::array::from_fn(|index| self.inner.coefs[index].clone());
         Vec3::new(coefs.map(|coef| Ratio::new_raw(coef, self.w().clone()).to_f64().unwrap()))
     }
 }
@@ -162,9 +162,8 @@ where
     where
         F: ToPrimitive,
     {
-        let mut res = Vec3::new(self.normal_direction().coefs.map(|coef| coef.to_f64().unwrap()));
-        res.normalize();
-        res
+        let res = Vec3::new(self.normal_direction().coefs.map(|coef| coef.to_f64().unwrap()));
+        res.normalize()
     }
 
     /// TODO: orientation???

@@ -3,8 +3,12 @@ use super::bsp_tree::{BoundaryPolytope, BspTree};
 use super::convex_shape_2d::ConvexShape2D;
 use crate::primitives_2d::{Line2D, Point2D};
 use crate::trait_aliases::OrderedField;
+use gmath::vec2::Vec2;
 use gmath::vec3::ProjVec3;
+use num_bigint::ToBigInt;
 use num_integer::Integer;
+use num_traits::ToPrimitive;
+use std::collections::BTreeMap;
 use std::collections::{BTreeSet, HashMap};
 
 pub type BspTree2D<F> = BspTree<F, 2>;
@@ -208,5 +212,69 @@ where
         }
 
         boundary
+    }
+
+    // to curve
+    /// Note: only works for simply-connected shape
+    pub fn to_simply_connected_curve(&self) -> Vec<Point2D<F>> {
+        let mut edges = BTreeMap::new();
+        for boundary_line_segment in self.boundary_line_segments() {
+            let mut points = boundary_line_segment.points;
+            assert!(points.len() == 2);
+            let mut a = points.pop_first().unwrap();
+            a.inner *= a.w().signum(); // positive w is needed for correct oriantation of a.wedge(&b)... why?
+            let mut b = points.pop_first().unwrap();
+            b.inner *= b.w().signum();
+
+            // check if a -> b is in same direction as ccw line segment
+            let boundary_line = boundary_line_segment.hyperplane.inner.right_complement();
+            let normal_ab = a.wedge(&b).inner.right_complement();
+            if normal_ab.dot(boundary_line).signum() >= F::zero() {
+                edges.insert(b, a); // TODO: why does this need to be reverted?
+            } else {
+                edges.insert(a, b);
+            }
+        }
+
+        let mut points = Vec::with_capacity(edges.len() + 3);
+        let (_first, mut next) = edges.pop_first().unwrap();
+        points.push(next.clone());
+        while let Some(val) = edges.remove(&next) {
+            points.push(val.clone());
+            next = val;
+        }
+
+        if points.len() < 3 {
+            return points;
+        }
+
+        points.push(points[0].clone());
+        points.push(points[1].clone());
+
+        // remove colinear points.
+        points
+            .windows(3)
+            .filter_map(|window| {
+                let prev = &window[0];
+                let current = &window[1];
+                let next = &window[2];
+                if prev.inner.wedge(current.inner.clone()).wedge(next.inner.clone()).coefs[0] != F::zero() {
+                    Some(current.clone())
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
+    /// Note: only works for simply-connected shape
+    pub fn to_simply_connected_vec2_curve(&self) -> Vec<Vec2<f64>>
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        self.to_simply_connected_curve()
+            .into_iter()
+            .map(|pt| pt.to_vec2_f64())
+            .collect()
     }
 }

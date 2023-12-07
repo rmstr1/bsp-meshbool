@@ -38,7 +38,7 @@ fn main() {
     let unit_length: f64 = 100.0; // 1m
 
     // test 2d bsp tree..
-    {
+    /*{
         println!("===================== generate 2d bsp ===================== ");
         let mut bsp_circ = brushes::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
         bsp_circ.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
@@ -49,7 +49,7 @@ fn main() {
         bsp.cut(Line2D::from_n_and_r0(vec2(1, 1), vec2(5, 5)));
         dbg!(bsp.boundary_line_segments().len());
         dbg!(brushes::simply_connected_curve_from_bsp_tree_2d(&bsp).len());
-    }
+    }*/
 
     // test columnd
     {
@@ -87,7 +87,8 @@ fn main() {
         //profile_bsp2d.union(b);
         //profile_bsp2d.union(c);
 
-        let profile_loop: Vec<_> = brushes::simply_connected_curve_from_bsp_tree_2d(&profile_bsp2d)
+        let profile_loop: Vec<_> = profile_bsp2d
+            .to_simply_connected_curve()
             .into_iter()
             .map(|pt| gmath::kvec::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef as f64)))
             .collect();
@@ -131,7 +132,8 @@ fn main() {
         //    10000,
         //);
 
-        let sweep_loop: Vec<_> = brushes::simply_connected_curve_from_bsp_tree_2d(&sweep_bsp2d)
+        let sweep_loop: Vec<_> = sweep_bsp2d
+            .to_simply_connected_curve()
             .into_iter()
             .map(|mut pt| {
                 pt.simplify_integer_coefs();

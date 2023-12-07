@@ -1,6 +1,10 @@
 use crate::primitives::{Hyperplane, Intersect, Point};
 use crate::trait_aliases::Field;
 use gmath::{vec2::Vec2, vec3::ProjVec3};
+use num_bigint::ToBigInt;
+use num_integer::Integer;
+use num_rational::Ratio;
+use num_traits::ToPrimitive;
 
 pub type Point2D<F> = Point<F, 2>;
 
@@ -22,6 +26,14 @@ where
         Line2D {
             inner: self.inner.wedge(other.inner.clone()),
         }
+    }
+
+    pub fn to_vec2_f64(&self) -> Vec2<f64>
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        let coefs = core::array::from_fn(|index| self.inner.coefs[index].clone());
+        Vec2::new(coefs.map(|coef| Ratio::new_raw(coef, self.w().clone()).to_f64().unwrap()))
     }
 }
 
