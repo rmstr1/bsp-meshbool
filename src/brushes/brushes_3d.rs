@@ -1,3 +1,4 @@
+use super::sweep::extrude_profile;
 use crate::bsp::BspTree3D;
 use crate::interpolation::lerp;
 use crate::polymesh::PolyMesh;
@@ -10,7 +11,6 @@ use gmath::vec3::{vec3, Vec3};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
-use rayon::collections::btree_map;
 
 const R_BB: i128 = 10000;
 
@@ -181,18 +181,35 @@ where
 }
 
 pub fn notch<F>(
-    rx: f64,
-    ry: f64,
-    rz: f64,
-    z_skew: f64,
-    direction: Vec3<f64>,
-    left_plane_normal: Vec3<f64>,
-    right_plane_normal: Vec3<f64>,
-) -> BspTree3D<F>
+    pen_depth: f64,
+    width: f64,
+    skew: f64,
+    center: Vec3<f64>,
+    notch_direction: Vec3<f64>,
+    up_vector: Vec3<f64>,
+    //right_plane_normal: Vec3<f64>,
+) -> (BspTree3D<F>, Vec<gmath::vec4::ProjVec4<F>>, Vec<Vec<usize>>)
 where
-    F: OrderedField + From<i128>,
+    F: OrderedField + Integer + From<i128>,
 {
-    aa_octahedron_z_skewed(rx as i128, ry as i128, rz as i128, z_skew as i128)
+    let profile_curve = vec![
+        vec2(width / 2.0, pen_depth),
+        vec2(-width / 2.0, pen_depth),
+        vec2(-width / 2.0, 0.0),
+        vec2(skew, -pen_depth),
+        vec2(width / 2.0, 0.0),
+    ];
+
+    extrude_profile(
+        F::from(R_BB),
+        &profile_curve,
+        center,
+        notch_direction,
+        up_vector,
+        width * 4.0,
+    )
+
+    //aa_octahedron_z_skewed(pen_depth as i128, pen_depth as i128, width as i128, skew as i128)
     // TODO: extruded 2d profile along z-axis, with edge normal as y
 }
 
@@ -245,14 +262,14 @@ impl Default for NotchBuilder {
 impl NotchBuilder {
     pub fn build<F>(
         &self,
-        pos: Vec3<f64>,
-        direction: Vec3<f64>,
+        center: Vec3<f64>,
+        edge_direction: Vec3<f64>,
         left_plane_normal: Vec3<f64>,
         right_plane_normal: Vec3<f64>,
         rng: &mut impl rand::Rng,
     ) -> BspTree3D<F>
     where
-        F: OrderedField + From<i128>,
+        F: OrderedField + Integer + From<i128>,
     {
         // TODO: use direction, up_vector; + flat part;
         let pen_depth =
@@ -260,21 +277,10 @@ impl NotchBuilder {
         let width = (self.width + self.width_jitter * rng.gen_range(-1.0..=1.0)).round() as f64;
         let skew = (self.skew_jitter * rng.gen_range(-1.0..=1.0)).round() as f64;
 
-        let mut bsp = notch::<F>(
-            pen_depth,
-            pen_depth,
-            width,
-            skew,
-            direction,
-            left_plane_normal,
-            right_plane_normal,
-        );
-        bsp.translate([
-            (pos.x() + pos.x().signum()).round() as i128,
-            (pos.y() + pos.y().signum()).round() as i128,
-            (pos.z() + pos.z().signum()).round() as i128,
-        ]);
-        bsp
+        let edge_normal = (left_plane_normal + right_plane_normal).normalize();
+        let notch_direction = edge_direction.cross(edge_normal);
+
+        notch::<F>(pen_depth, width, skew, center, notch_direction, edge_normal).0
     }
 }
 
@@ -287,7 +293,7 @@ pub fn notches_on_z_edge<F>(
     rng: &mut impl rand::Rng,
 ) -> impl Iterator<Item = BspTree3D<F>> + '_
 where
-    F: OrderedField + From<i128>,
+    F: OrderedField + Integer + From<i128>,
 {
     let direction = vec3(0.0, 0.0, 1.0);
     let min_distance = notch_builder.width / 3.0;
@@ -306,7 +312,7 @@ pub fn column_notched<F>(
     rng: &mut impl rand::Rng,
 ) -> BspTree3D<F>
 where
-    F: OrderedField + From<i128>,
+    F: OrderedField + Integer + From<i128>,
 {
     let rx = size[0] / 2;
     let ry = size[1] / 2;

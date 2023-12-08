@@ -17,7 +17,7 @@ where
 
     let mut body = brushes_3d::column_notched::<F>(
         [width - width / 3, width, body_height],
-        [width / 12, width * 4 / 12],
+        [width / 17, width * 2 / 3],
         5,
         rng,
     );
@@ -25,7 +25,7 @@ where
 
     let mut body2 = brushes_3d::column_notched::<F>(
         [width, width - width / 3, body_height],
-        [width / 12, width * 4 / 12],
+        [width / 17, width * 2 / 3],
         5,
         rng,
     );

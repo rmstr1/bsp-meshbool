@@ -358,7 +358,7 @@ pub fn extrude_profile<F>(
 where
     F: OrderedField + Integer + From<i128>,
 {
-    let right_vector = forward_vector.cross(up_vector);
+    let right_vector = up_vector.cross(forward_vector);
 
     let (a_verts, b_verts): (Vec<_>, Vec<_>) = profile_curve
         .iter()
@@ -369,8 +369,8 @@ where
                 .with_w(1.0);
 
             (
-                ProjVec4::new(a_f64.coefs.map(|coef| F::from((coef * 1.0).round() as i128))),
-                ProjVec4::new(b_f64.coefs.map(|coef| F::from((coef * 1.0).round() as i128))),
+                ProjVec4::new(a_f64.coefs.map(|coef| F::from(coef.round() as i128))),
+                ProjVec4::new(b_f64.coefs.map(|coef| F::from(coef.round() as i128))),
             )
         })
         .unzip();

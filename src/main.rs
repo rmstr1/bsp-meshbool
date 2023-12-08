@@ -54,13 +54,45 @@ fn main() {
     // test columnd
     {
         println!("===================== generate test column ===================== ");
-
         let bsp = architecture::blocky_column::<BigInt>(160, 400, 1200, 240, &mut rng);
         let mut blocky_column = PolyMesh::from_bsp_tree(&bsp);
         let _ = blocky_column.save_to_obj_y_up("./meshes", "blocky_column_unsimplified", 1.0 / unit_length);
         blocky_column.simplify();
         let _ = blocky_column.save_to_obj_y_up("./meshes", "blocky_column", 1.0 / unit_length);
         println!("blocky_column saved!~~~");
+    }
+
+    // test notch
+    {
+        println!("===================== generate test notch ===================== ");
+        let (bsp, verts, faces) = brushes::notch::<BigInt>(
+            100.0,
+            200.0,
+            0.0,
+            vec3(0.0, 0.0, 0.0),
+            vec3(0.0, 1.0, 0.0),
+            vec3(0.0, 0.0, 1.0),
+        );
+
+        // test rm
+        let test_verts: Vec<_> = verts
+            .iter()
+            .map(|v| {
+                gmath::vec3::Vec3::<f64>::new([
+                    v.x().to_f64().unwrap(),
+                    v.y().to_f64().unwrap(),
+                    v.z().to_f64().unwrap(),
+                ]) / v.w().to_f64().unwrap()
+            })
+            .collect();
+
+        let _ = crate::util::save_facelist_to_obj_y_up("meshes", "testnocthcsf", &test_verts, &faces);
+        println!("testnocthcsf saved!");
+        //----
+
+        let notch = PolyMesh::from_bsp_tree(&bsp);
+        let _ = notch.save_to_obj_y_up("./meshes", "notch", 1.0 / unit_length);
+        println!("notch saved!~~~");
     }
 
     // test brick
