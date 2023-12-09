@@ -68,7 +68,10 @@ where
 {
     let d = F::from(width / 2 - r.clone());
 
-    let mut arch = round_arch(r, h, n_circle_points, r_bb);
+    let pointed_arch_height = ((r.pow(2) - (r - (width / 2)).pow(2)) as f64).sqrt().round() as i128; // actual height of pointed arch
+    let add_height = r - pointed_arch_height; // height that needs to be added to round arched to get pointed arch of height h
+
+    let mut arch = round_arch(r, h + add_height, n_circle_points, r_bb);
     let mut right_arch = arch.clone();
 
     arch.translate([-d.clone(), F::zero()]);
@@ -167,6 +170,7 @@ where
 
 /// round arch with center at (0, 0)
 /// h: full height, r: half-width, w: arch width
+/// TODO: actual h is lower than given h
 pub fn four_centered_arch<F>(
     r_small: i128,
     arch_height: i128, // (from 0 to r)
