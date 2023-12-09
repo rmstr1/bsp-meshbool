@@ -169,8 +169,11 @@ where
         // TODO: better handling of integers..
         verts.extend(profile_lines_3d.iter().map(|line| {
             let line_transformed = motor.transform_kvec(line.clone());
-            let vert_f64 = plane.inner.antiwedge(line_transformed);
-            ProjVec4::new(vert_f64.coefs.map(|coef| F::from((coef * 1.0).round() as i128)))
+            let mut vert_f64 = plane.inner.antiwedge(line_transformed);
+
+            vert_f64 = vert_f64 / vert_f64.w();
+
+            ProjVec4::new(vert_f64.coefs.map(|coef| F::from((coef * 1000.0).round() as i128)))
         }));
 
         if index != sweep_curve.len() - 1 || sweep_loop {
@@ -216,12 +219,12 @@ where
         let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
 
         bsp.cut(Plane3D::from_n_and_r0(
-            convert(-start_direction),
+            convert(-start_direction * 1000.0),
             convert(sweep_curve[0]),
         ));
 
         bsp.cut(Plane3D::from_n_and_r0(
-            convert(end_direction),
+            convert(end_direction * 1000.0),
             convert(sweep_curve[sweep_curve.len() - 1]),
         ));
     }
@@ -325,12 +328,12 @@ where
         let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
 
         bsp.cut(Plane3D::from_n_and_r0(
-            convert(-start_direction * 100.0),
+            convert(-start_direction * 1000.0),
             convert(profiles[0].0),
         ));
 
         bsp.cut(Plane3D::from_n_and_r0(
-            convert(end_direction * 100.0),
+            convert(end_direction * 1000.0),
             convert(profiles[profiles.len() - 1].0),
         ));
     }
@@ -369,8 +372,8 @@ where
                 .with_w(1.0);
 
             (
-                ProjVec4::new(a_f64.coefs.map(|coef| F::from(coef.round() as i128))),
-                ProjVec4::new(b_f64.coefs.map(|coef| F::from(coef.round() as i128))),
+                ProjVec4::new(a_f64.coefs.map(|coef| F::from((coef * 1000.0).round() as i128))),
+                ProjVec4::new(b_f64.coefs.map(|coef| F::from((coef * 1000.0).round() as i128))),
             )
         })
         .unzip();
@@ -389,12 +392,12 @@ where
     let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
 
     bsp.cut(Plane3D::from_n_and_r0(
-        convert(-forward_vector * 100.0),
+        convert(-forward_vector * 1000.0),
         convert(center - forward_vector * thickness / 2.0),
     ));
 
     bsp.cut(Plane3D::from_n_and_r0(
-        convert(forward_vector * 100.0),
+        convert(forward_vector * 1000.0),
         convert(center + forward_vector * thickness / 2.0),
     ));
 

@@ -595,20 +595,6 @@ where
 }
 
 /*
-pub fn brick_edge_beveled<F>(r: [i128; 3], bevel: i128) -> BspTree3D<F>
-where
-    F: OrderedField + From<i128>,
-{
-    brick_single_beveled_filtered(r[0], r[1], r[2], bevel, |_| true, |_| false)
-}
-
-pub fn brick_corner_beveled<F>(r: [i128; 3], bevel: i128) -> BspTree3D<F>
-where
-    F: OrderedField + From<i128>,
-{
-    brick_single_beveled_filtered(r[0], r[1], r[2], bevel, |_| false, |_| true)
-}
-
 /// bevel defines distance on face-plane of new edge from original edge
 pub fn brick_single_beveled_filtered<F>(
     rx: i128,
