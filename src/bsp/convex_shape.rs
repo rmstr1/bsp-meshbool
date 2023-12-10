@@ -194,7 +194,7 @@ where
     /// Checks if the hyperplane normal is facing out by checking if the first point that is not on the hyperplane is in front or in the back;
     /// return None if all points of the shape are on this hyperplane.
     /// Only gives the correct answer for for concave shapes with non-zero volume, and if the hyperplane does not pass through the shape.
-    pub fn plane_is_canonically_oriented(&self, hyperplane: &Hyperplane<F, DIM>) -> Option<bool>
+    pub fn hyperplane_is_canonically_oriented(&self, hyperplane: &Hyperplane<F, DIM>) -> Option<bool>
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
@@ -214,7 +214,7 @@ where
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
-        match self.plane_is_canonically_oriented(&hyperplane) {
+        match self.hyperplane_is_canonically_oriented(&hyperplane) {
             Some(canonical) => {
                 if canonical {
                     hyperplane

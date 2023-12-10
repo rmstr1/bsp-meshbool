@@ -170,7 +170,7 @@ where
                 **test_hyperplane_id != line_segment_plane_id && **test_hyperplane_id != polygon_plane_id
             })
             .filter_map(|(_test_hyperplane_id, hyperplane)| {
-                match polygon.plane_is_canonically_oriented(hyperplane) {
+                match polygon.hyperplane_is_canonically_oriented(hyperplane) {
                     Some(canonical) => {
                         if canonical {
                             Some(hyperplane.clone())
@@ -222,7 +222,7 @@ where
             .iter()
             .filter(|(test_hyperplane_id, _hyperplane)| **test_hyperplane_id != polygon_plane_id)
             .filter_map(|(_test_hyperplane_id, hyperplane)| {
-                match self.plane_is_canonically_oriented(hyperplane) {
+                match self.hyperplane_is_canonically_oriented(hyperplane) {
                     Some(canonical) => {
                         if canonical {
                             Some(hyperplane.clone())
