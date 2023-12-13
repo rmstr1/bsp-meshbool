@@ -54,12 +54,12 @@ fn main() {
     // test columnd
     {
         println!("===================== generate test column ===================== ");
-        let bsp = architecture::blocky_column::<BigInt>(160, 400, 1200, 240, &mut rng);
-        let mut blocky_column = PolyMesh::from_bsp_tree(&bsp);
-        let _ = blocky_column.save_to_obj_y_up("./meshes", "blocky_column_unsimplified", 1.0 / unit_length);
-        blocky_column.simplify();
-        let _ = blocky_column.save_to_obj_y_up("./meshes", "blocky_column", 1.0 / unit_length);
-        println!("blocky_column saved!~~~");
+        let bsp = architecture::column_type_1::<BigInt>(160, 400, 1200, 240, [9, 110], &mut rng);
+        let mut column_type_1 = PolyMesh::from_bsp_tree(&bsp);
+        let _ = column_type_1.save_to_obj_y_up("./meshes", "blocky_column_unsimplified", 1.0 / unit_length);
+        column_type_1.simplify();
+        let _ = column_type_1.save_to_obj_y_up("./meshes", "column_type_1", 1.0 / unit_length);
+        println!("column_type_1 saved!~~~");
     }
 
     // test brick_notched
@@ -67,7 +67,7 @@ fn main() {
         println!("===================== generate brick_notched ===================== ");
         let bsp = brushes::brick_notched::<BigInt>(
             [160, 160, 800],
-            [10, 120],
+            [9, 110],
             0.0,
             std::f64::consts::TAU / 3.0,
             25.0,

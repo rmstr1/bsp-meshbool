@@ -3,11 +3,12 @@ use crate::{brushes::brushes_3d, bsp::BspTree3D, trait_aliases::OrderedField};
 use gmath::vec2::vec2;
 use num_integer::Integer;
 
-pub fn blocky_column<F>(
+pub fn column_type_1<F>(
     width: i128,
     base_height: i128,
     body_height: i128,
     capital_height: i128,
+    notch_size: [i128; 2],
     rng: &mut impl rand::Rng,
 ) -> BspTree3D<F>
 where
@@ -15,20 +16,10 @@ where
 {
     let base = brushes_3d::brick_beveled_top::<F>([width + width / 4, width + width / 4, base_height], [width / 16; 3]);
 
-    let mut body = brushes_3d::column_notched::<F>(
-        [width - width / 3, width, body_height],
-        [width / 17, width * 2 / 3],
-        5,
-        rng,
-    );
+    let mut body = brushes_3d::column_notched::<F>([width - width / 3, width, body_height], notch_size, 5, rng);
     body.translate([0, 0, base_height]);
 
-    let mut body2 = brushes_3d::column_notched::<F>(
-        [width, width - width / 3, body_height],
-        [width / 17, width * 2 / 3],
-        5,
-        rng,
-    );
+    let mut body2 = brushes_3d::column_notched::<F>([width, width - width / 3, body_height], notch_size, 5, rng);
     body2.translate([0, 0, base_height]);
     body.union(body2);
 
