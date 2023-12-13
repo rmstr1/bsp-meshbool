@@ -232,6 +232,7 @@ where
     [(); DIM + 0 + 0 + 1]:,
     [(); binomial(DIM + 0 + 0, 1)]:,
 {
+    assert!(!segments.is_empty());
     let segments_with_length: Vec<_> = segments
         .iter()
         .map(|[a, b]| {
@@ -258,7 +259,7 @@ where
                 segment = segments_with_length[*current_segment_id];
             }
 
-            let local_t = (sample_dist - *acc_length) / curve_length;
+            let local_t = (sample_dist - *acc_length) / segment.2;
             Some((segment.0.lerp(&segment.1, local_t), *current_segment_id))
         })
 }

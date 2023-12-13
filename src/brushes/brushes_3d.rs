@@ -527,7 +527,7 @@ where
 pub fn bsp_tree_edges_filtered<F>(
     bsp: &BspTree3D<F>,
     min_edge_length: f64,
-    min_edge_outer_angle: f64,
+    max_edge_interior_angle: f64,
 ) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
@@ -542,18 +542,19 @@ where
             let a_f64 = a.to_vec3_f64();
             let b_f64 = b.to_vec3_f64();
 
-            if (a_f64 - b_f64).norm() >= min_edge_length {
+            if (a_f64 - b_f64).norm() <= min_edge_length {
                 return None;
             }
 
             let n_a = face_a.normal_vector_f64();
             let n_b = face_b.normal_vector_f64();
 
-            let edge_direction = (a_f64 - b_f64).normalize();
+            let edge_direction = (b_f64 - a_f64).normalize();
             let face_normal_angle = n_a.cross(n_b).dot(edge_direction).atan2(n_a.dot(n_b)); // signed angle between plane normals; TODO: check if this is correct...
-            let edge_exterior_angle = (face_normal_angle + std::f64::consts::PI) % std::f64::consts::TAU; // exterior angle between edge faces
+            let edge_interior_angle =
+                std::f64::consts::TAU - (face_normal_angle + std::f64::consts::PI) % std::f64::consts::TAU; // interior angle between edge faces
 
-            if edge_exterior_angle >= min_edge_outer_angle {
+            if edge_interior_angle <= max_edge_interior_angle {
                 return Some(([a, b], [face_a, face_b]));
             } else {
                 return None;
@@ -564,8 +565,9 @@ where
 
 pub fn brick_notched<F>(
     size: [i128; 3],
+    notch_size: [i128; 2],
     min_edge_length: f64,
-    min_edge_angle: f64,
+    max_edge_interior_angle: f64,
     notch_min_distance: f64,
     n_samples: usize,
     rng: &mut impl rand::Rng,
@@ -573,25 +575,35 @@ pub fn brick_notched<F>(
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
 {
-    let bsp = brick(size);
-    let edges = bsp_tree_edges_filtered(&bsp, min_edge_length, min_edge_angle);
+    let mut base = brick(size);
+    let edges = bsp_tree_edges_filtered(&base, min_edge_length, max_edge_interior_angle);
     let edges_f64: Vec<_> = edges
         .iter()
         .map(|([a, b], _)| [a.to_vec3_f64(), b.to_vec3_f64()])
         .collect();
 
+    let penetration_depth = notch_size[0] as f64;
+    let width = notch_size[1] as f64;
+    let notch_builder = NotchBuilder {
+        penetration_depth,
+        penetration_depth_jitter: penetration_depth / 2.0,
+        width,
+        width_jitter: width / 2.0,
+        skew_jitter: penetration_depth,
+    };
+
     let notch_samples =
         sampling::random_points_on_segments_with_min_distance(&edges_f64, notch_min_distance, n_samples, rng);
 
     for (pos, edge_id) in notch_samples {
-        let [face_a, face_b] = &edges[edge_id].1;
+        let ([a, b], [face_a, face_b]) = &edges[edge_id];
         let n_a = face_a.normal_vector_f64();
         let n_b = face_b.normal_vector_f64();
-        let avg_normal = (n_a + n_b).normalize();
-        // TODO: add notch
+        let notch = notch_builder.build::<F>(pos, (b.to_vec3_f64() - a.to_vec3_f64()).normalize(), n_a, n_b, rng);
+        base.subtract(notch);
     }
 
-    bsp
+    base
 }
 
 /*

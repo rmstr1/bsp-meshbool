@@ -62,6 +62,25 @@ fn main() {
         println!("blocky_column saved!~~~");
     }
 
+    // test brick_notched
+    {
+        println!("===================== generate brick_notched ===================== ");
+        let bsp = brushes::brick_notched::<BigInt>(
+            [160, 160, 800],
+            [10, 120],
+            0.0,
+            std::f64::consts::TAU / 3.0,
+            25.0,
+            40,
+            &mut rng,
+        );
+        let mut brick_notched = PolyMesh::from_bsp_tree(&bsp);
+        let _ = brick_notched.save_to_obj_y_up("./meshes", "brick_notched_unsimplified", 1.0 / unit_length);
+        brick_notched.simplify();
+        let _ = brick_notched.save_to_obj_y_up("./meshes", "brick_notched", 1.0 / unit_length);
+        println!("brick_notched saved!~~~");
+    }
+
     // test notch
     {
         println!("===================== generate test notch ===================== ");
