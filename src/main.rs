@@ -56,7 +56,7 @@ fn main() {
         println!("===================== generate test column ===================== ");
         let bsp = architecture::column_type_1::<BigInt>(160, 400, 1200, 240, [9, 110], &mut rng);
         let mut column_type_1 = PolyMesh::from_bsp_tree(&bsp);
-        let _ = column_type_1.save_to_obj_y_up("./meshes", "blocky_column_unsimplified", 1.0 / unit_length);
+        let _ = column_type_1.save_to_obj_y_up("./meshes", "column_type_1_unsimplified", 1.0 / unit_length);
         column_type_1.simplify();
         let _ = column_type_1.save_to_obj_y_up("./meshes", "column_type_1", 1.0 / unit_length);
         println!("column_type_1 saved!~~~");
