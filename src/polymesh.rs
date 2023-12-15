@@ -11,7 +11,7 @@ use std::io::Result;
 
 pub struct PolyMesh<F> {
     halfedge_mesh: HalfedgeMesh<Point3D<F>, Plane3D<F>>,
-    vertex_reverse_mapping: BTreeMap<Point3D<F>, usize>,
+    vertex_reverse_mapping: BTreeMap<Point3D<F>, usize>, // TODO: move to builder structure? only used during build.
 }
 
 impl<F> PolyMesh<F>
@@ -210,9 +210,6 @@ where
                                 vert.data.clone(),
                             );
                         }
-
-                        // remove vert and from aux structure
-                        self.vertex_reverse_mapping.remove(&vert.data);
                     } else {
                         // all neighbouring faces of the vertex are in one of exactly two differen planes
 
@@ -266,6 +263,10 @@ where
         }
         dbg!(remove_count);
         remove_count
+    }
+
+    pub fn merge(&mut self, other: Self) {
+        self.halfedge_mesh.merge(other.halfedge_mesh);
     }
 
     /// http://www.cs.uu.nl/research/techreps/repo/CS-1980/1980-03.pdf
