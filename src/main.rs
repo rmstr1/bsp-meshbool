@@ -56,14 +56,15 @@ fn main() {
     // test columnd
     {
         println!("===================== generate test column ===================== ");
-        let bsp = architecture::column_type_1::<BigInt>(
-            Param::UniformRange([160, 240]),
-            Param::Value(400),
-            Param::Value(1200),
-            Param::Value(240),
-            [9, 110],
-            &mut rng,
-        );
+        let column_builder = architecture::ColumnBuilder {
+            width: Param::Value(160),
+            base_height: Param::Value(400),
+            capital_height: Param::UniformRange([200, 300]),
+            full_height: Param::Value(1800),
+            notch_size: [9, 110],
+        };
+
+        let bsp = column_builder.build::<BigInt>(&mut rng);
         let mut column_type_1 = PolyMesh::from_bsp_tree(&bsp);
         let _ = column_type_1.save_to_obj_y_up("./meshes", "column_type_1_unsimplified", 1.0 / unit_length);
         column_type_1.simplify();
