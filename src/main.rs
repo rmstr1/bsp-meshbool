@@ -9,7 +9,7 @@ mod architecture;
 /// https://sci-hub.st/10.1109/tvcg.2012.104
 mod brushes;
 mod bsp;
-mod builder_helpers;
+mod builder_util;
 mod interpolation;
 mod layout;
 mod polymesh;
@@ -24,6 +24,7 @@ mod tree_traversal;
 mod util;
 
 use crate::bsp::{BspTree2D, BspTree3D};
+use crate::builder_util::Param;
 use crate::polymesh::PolyMesh;
 use crate::primitives_2d::{Line2D, Point2D};
 use crate::primitives_3d::{Plane3D, Point3D};
@@ -55,7 +56,14 @@ fn main() {
     // test columnd
     {
         println!("===================== generate test column ===================== ");
-        let bsp = architecture::column_type_1::<BigInt>(160, 400, 1200, 240, [9, 110], &mut rng);
+        let bsp = architecture::column_type_1::<BigInt>(
+            Param::UniformRange([160, 240]),
+            Param::Value(400),
+            Param::Value(1200),
+            Param::Value(240),
+            [9, 110],
+            &mut rng,
+        );
         let mut column_type_1 = PolyMesh::from_bsp_tree(&bsp);
         let _ = column_type_1.save_to_obj_y_up("./meshes", "column_type_1_unsimplified", 1.0 / unit_length);
         column_type_1.simplify();
