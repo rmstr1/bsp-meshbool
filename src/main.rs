@@ -9,6 +9,7 @@ mod architecture;
 /// https://sci-hub.st/10.1109/tvcg.2012.104
 mod brushes;
 mod bsp;
+mod builder_helpers;
 mod interpolation;
 mod layout;
 mod polymesh;
