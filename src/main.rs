@@ -150,7 +150,8 @@ fn main() {
         //profile_bsp2d.union(b);
         //profile_bsp2d.union(c);
 
-        let profile_bsp2d = brushes::concave_bl::<i128>(160, 320, 80, 4, 10000);
+        //let profile_bsp2d = brushes::concave_bl::<i128>(150, 300, 50, 5, 10000);
+        let profile_bsp2d = brushes::stepped_bl::<i128>(150, 150, 3, 10000);
         let profile_loop: Vec<_> = profile_bsp2d.to_simply_connected_curve_f64();
 
         // ---
