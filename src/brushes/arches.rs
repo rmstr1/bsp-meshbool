@@ -29,7 +29,7 @@ where
         vec2(0.0, 1.0),
         r.to_f64().unwrap(),
         n_circle_points,
-        F::from(r_bb),
+        r_bb,
     );
 
     base.union(circle);
@@ -127,7 +127,7 @@ where
         vec2(0.0, 1.0),
         r_small_f,
         n_circle_points,
-        F::from(r_bb.clone()),
+        r_bb,
     );
 
     let small_circle_r = circle(
@@ -135,16 +135,10 @@ where
         vec2(0.0, 1.0),
         r_small_f,
         n_circle_points,
-        F::from(r_bb.clone()),
+        r_bb,
     );
 
-    let mut large_circle = circle(
-        large_center,
-        vec2(0.0, 1.0),
-        large_r,
-        n_circle_points,
-        F::from(r_bb.clone()),
-    );
+    let mut large_circle = circle(large_center, vec2(0.0, 1.0), large_r, n_circle_points, r_bb);
 
     // dont extend large circle to the side where it would shadow the small circles.
     large_circle.cut(Line2D::from_n_and_r0(

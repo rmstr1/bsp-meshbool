@@ -99,7 +99,7 @@ where
         .map(move |[nx, ny]| center.clone() + vec2(F::from(nx) * rx.clone(), F::from(ny) * ry.clone()))
 }
 
-pub fn circle<F>(center: Vec2<f64>, up_vector: Vec2<f64>, r: f64, n_points: usize, r_bb: F) -> BspTree2D<F>
+pub fn circle<F>(center: Vec2<f64>, up_vector: Vec2<f64>, r: f64, n_points: usize, r_bb: i128) -> BspTree2D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
@@ -113,7 +113,7 @@ where
         })
         .collect();
 
-    BspTree2D::from_vert_loop(r_bb, &points)
+    BspTree2D::from_vert_loop(F::from(r_bb), &points)
 }
 
 pub fn aa_square<F>(center: Vec2<i128>, rx: i128, ry: i128, r_bb: i128) -> BspTree2D<F>

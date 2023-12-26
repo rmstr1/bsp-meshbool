@@ -140,7 +140,7 @@ fn main() {
     {
         println!("===================== generate profile_bsp ===================== ");
 
-        let mut profile_bsp2d = brushes::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 8.0, 6, 10000);
+        let mut profile_bsp2d = brushes::circle::<i128>(vec2(0.0, 0.0), vec2(0.0, 1.0), 8.0, 6, 10000);
         profile_bsp2d.translate([-8, 0]);
         //let mut b = profile_bsp2d.clone();
         //b.translate([-8, 0]);
