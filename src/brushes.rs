@@ -8,4 +8,6 @@ pub mod sweep;
 pub use self::sweep::*;
 pub mod brushes_3d;
 pub use self::brushes_3d::*;
+pub mod profiles;
+pub use self::profiles::*;
 // TODO: b-spline, bezier, rational bezier, nurbs

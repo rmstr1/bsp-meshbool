@@ -233,4 +233,4 @@ where
     BspTree2D::from_vert_loop(F::from(r_bb), &points)
 }
 
-// TODO: shouldered arch, trefoil arch, triangle, mansard roof-arches, multifoil arch: BUT: they contain concave parts; which might self-intersect during sweeping.
+// TODO: shouldered arch, trefoil arch, triangle, mansard roof-arches, multifoil arch, horseshoe arch, tudor arch: BUT: they contain concave parts; which might self-intersect during sweeping.
