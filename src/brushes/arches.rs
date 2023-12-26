@@ -228,3 +228,4 @@ where
 }
 
 // TODO: shouldered arch, trefoil arch, triangle, mansard roof-arches, multifoil arch, horseshoe arch, tudor arch: BUT: they contain concave parts; which might self-intersect during sweeping.
+// TODO: min profile "inset" depth is min radius of profile., i.e. smallest radius in three centered arch; =>
