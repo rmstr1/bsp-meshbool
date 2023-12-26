@@ -23,6 +23,7 @@ mod trait_aliases;
 mod tree_traversal;
 mod util;
 
+use crate::architecture::Builder;
 use crate::bsp::{BspTree2D, BspTree3D};
 use crate::builder_util::Param;
 use crate::polymesh::PolyMesh;

@@ -4,6 +4,12 @@ use crate::{brushes::brushes_3d, bsp::BspTree3D, trait_aliases::OrderedField};
 use gmath::vec2::vec2;
 use num_integer::Integer;
 
+pub trait Builder<T> {
+    fn build<F>(&self, rng: &mut impl rand::Rng) -> BspTree3D<F>
+    where
+        F: OrderedField + Integer + From<T>;
+}
+
 pub struct ColumnBuilder {
     pub width: Param<i128>,
     pub base_height: Param<i128>,
@@ -12,8 +18,8 @@ pub struct ColumnBuilder {
     pub notch_size: [i128; 2],
 }
 
-impl ColumnBuilder {
-    pub fn build<F>(&self, rng: &mut impl rand::Rng) -> BspTree3D<F>
+impl Builder<i128> for ColumnBuilder {
+    fn build<F>(&self, rng: &mut impl rand::Rng) -> BspTree3D<F>
     where
         F: OrderedField + Integer + From<i128>,
     {
