@@ -61,7 +61,7 @@ where
         vec2(-width as f64, -height as f64),
         vec2(0.0, 1.0),
         r as f64,
-        n_points,
+        n_points * 4,
         r_bb,
     );
     base.subtract(circle);

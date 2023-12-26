@@ -277,4 +277,15 @@ where
             .map(|pt| pt.to_vec2_f64())
             .collect()
     }
+
+    /// Note: only works for simply-connected shape
+    pub fn to_simply_connected_curve_f64(&self) -> Vec<ProjVec3<f64>>
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        self.to_simply_connected_curve()
+            .into_iter()
+            .map(|pt| gmath::kvec::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef.to_f64().unwrap())))
+            .collect()
+    }
 }
