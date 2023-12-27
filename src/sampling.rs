@@ -278,3 +278,16 @@ pub fn random_points_on_segments_with_min_distance(
     }
     sh_grid.values().copied().collect()
 }
+
+// points even spaced between 0.0 and max, with uniform jitter
+pub fn random_points_even_spaced_with_uniform_jitter(
+    max: f64,
+    n_samples: usize,
+    jitter: f64,
+    rng: &mut impl rand::Rng,
+) -> Vec<f64> {
+    let d = max / (n_samples + 1) as f64;
+    (0..n_samples)
+        .map(|index| d * (index + 1) as f64 + rng.gen_range(-jitter..=jitter))
+        .collect()
+}
