@@ -42,9 +42,12 @@ impl Builder<i128> for ColumnBuilder {
         body.union(body2);
 
         let n_slabs = 6;
-        let min_distance = capital_height / 6;
-        let dt_min = min_distance as f64 / capital_height as f64;
-        let slab_ts = sampling::random_samples_sorted_min_diff(n_slabs, dt_min, rng);
+        let r_jitter = 1.0 / n_slabs as f64 / 3.0;
+        let slab_ts = sampling::random_xs_even_spaced_with_uniform_jitter(1.0, r_jitter, n_slabs, rng);
+        let slab_ts = sampling::keep_with_prob(&slab_ts, 0.8, rng);
+        //let dt_min = min_distance as f64 / capital_height as f64;
+        //let min_distance = capital_height / 6;
+        //let slab_ts =sampling::random_samples_sorted_min_diff(n_slabs, dt_min, rng);
         let mut capital = brushes_3d::countoured_slabs::<F>(
             &[
                 vec2(0.0, width as f64 / 2.0 * 1.2),
@@ -56,7 +59,7 @@ impl Builder<i128> for ColumnBuilder {
             ],
             &slab_ts,
             capital_height,
-            min_distance,
+            0, //min_distance,
         );
         capital.translate([0, 0, base_height + body_height]);
 
