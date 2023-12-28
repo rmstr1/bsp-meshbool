@@ -74,3 +74,19 @@ where
     base.subtract(circle);
     base
 }
+
+pub fn convex_bl<F>(r: i128, n_points: usize, r_bb: i128) -> BspTree2D<F>
+where
+    F: Field + Integer + From<i128>,
+{
+    let mut base = circle::<F>(vec2(0.0, 0.0), vec2(0.0, 1.0), r as f64, n_points * 4, r_bb);
+    base.cut(Line2D::from_n_and_r0(
+        vec2(F::one(), F::zero()),
+        vec2(F::zero(), F::zero()),
+    ));
+    base.cut(Line2D::from_n_and_r0(
+        vec2(F::zero(), F::one()),
+        vec2(F::zero(), F::zero()),
+    ));
+    base
+}
