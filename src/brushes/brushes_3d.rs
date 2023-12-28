@@ -1,7 +1,6 @@
 use super::sweep::extrude_profile;
 use crate::bsp::BspTree3D;
 use crate::interpolation::lerp;
-use crate::polymesh::PolyMesh;
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::sampling;
 use crate::trait_aliases::OrderedField;
@@ -465,7 +464,7 @@ where
         (vec3(0.0, 0.0, h as f64), cap),
     ];
 
-    super::sweep_multi_profile_curve(
+    super::sweep::sweep_multi_profile_curve(
         F::from(R_BB),
         &profiles,
         vec3(0.0, 0.0, 1.0),

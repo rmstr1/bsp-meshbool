@@ -23,7 +23,7 @@ mod trait_aliases;
 mod tree_traversal;
 mod util;
 
-use crate::architecture::Builder;
+use crate::architecture::builder::Builder;
 use crate::bsp::{BspTree2D, BspTree3D};
 use crate::builder_util::Param;
 use crate::polymesh::PolyMesh;
@@ -57,7 +57,7 @@ fn main() {
     // test columnd
     {
         println!("===================== generate test column ===================== ");
-        let column_builder = architecture::ColumnBuilder {
+        let column_builder = architecture::column::ColumnBuilder {
             width: Param::Value(160),
             base_height: Param::Value(400),
             capital_height: Param::UniformRange([200, 300]),
@@ -76,7 +76,7 @@ fn main() {
     // test brick_notched
     {
         println!("===================== generate brick_notched ===================== ");
-        let bsp = brushes::brick_notched::<BigInt>(
+        let bsp = brushes::brushes_3d::brick_notched::<BigInt>(
             [160, 160, 800],
             [9, 110],
             0.0,
@@ -95,7 +95,7 @@ fn main() {
     // test brick_notched
     {
         println!("===================== generate brick_clipped ===================== ");
-        let bsp = brushes::brick_clipped::<BigInt>([160, 160, 800], 10, &mut rng);
+        let bsp = brushes::brushes_3d::brick_clipped::<BigInt>([160, 160, 800], 10, &mut rng);
         let mut brick_clipped = PolyMesh::from_bsp_tree(&bsp);
         //let _ = brick_clipped.save_to_obj_y_up("./meshes", "brick_clipped_unsimplified", 1.0 / unit_length);
         brick_clipped.simplify();
@@ -106,7 +106,7 @@ fn main() {
     // test notch
     {
         println!("===================== generate test notch ===================== ");
-        let (bsp, verts, faces) = brushes::notch::<BigInt>(
+        let (bsp, verts, faces) = brushes::brushes_3d::notch::<BigInt>(
             100.0,
             200.0,
             0.0,
@@ -140,7 +140,7 @@ fn main() {
     {
         println!("===================== generate test brick ===================== ");
 
-        let bsp = brushes::brick_beveled_bottom::<BigInt>([120, 50, 40], [16, 16, 16]);
+        let bsp = brushes::brushes_3d::brick_beveled_bottom::<BigInt>([120, 50, 40], [16, 16, 16]);
         let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp);
         brick_mesh.simplify();
         let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_mesh", 1.0 / unit_length);
@@ -151,7 +151,7 @@ fn main() {
     {
         println!("===================== generate profile_bsp ===================== ");
 
-        //let mut profile_bsp2d = brushes::circle::<i128>(vec2(0.0, 0.0), vec2(0.0, 1.0), 8.0, 6, 10000);
+        //let mut profile_bsp2d = brushes::brushes_2d::circle::<i128>(vec2(0.0, 0.0), vec2(0.0, 1.0), 8.0, 6, 10000);
         //profile_bsp2d.translate([-8, 0]);
 
         //let mut b = profile_bsp2d.clone();
@@ -161,15 +161,15 @@ fn main() {
         //profile_bsp2d.union(b);
         //profile_bsp2d.union(c);
 
-        //let profile_bsp2d = brushes::concave_bl::<i128>(150, 300, 50, 5, 10000);
-        let profile_bsp2d = brushes::stepped_bl::<i128>(150, 150, 3, 10000);
-        //let profile_bsp2d = brushes::convex_bl::<i128>(50, 5, 10000);
+        //let profile_bsp2d = brushes::profiles::concave_bl::<i128>(150, 300, 50, 5, 10000);
+        let profile_bsp2d = brushes::profiles::stepped_bl::<i128>(150, 150, 3, 10000);
+        //let profile_bsp2d = brushes::profiles::convex_bl::<i128>(50, 5, 10000);
         let profile_loop: Vec<_> = profile_bsp2d.to_simply_connected_curve_f64();
 
         // ---
 
-        //let sweep_bsp2d = brushes::round_arch::<BigInt>(60, 160, 48, 10000);
-        //let sweep_bsp2d = brushes::pointed_arch::<BigInt>(
+        //let sweep_bsp2d = brushes::arches::round_arch::<BigInt>(60, 160, 48, 10000);
+        //let sweep_bsp2d = brushes::arches::pointed_arch::<BigInt>(
         //    600,
         //    800,
         //    1600,
@@ -177,7 +177,7 @@ fn main() {
         //    100000,
         //);
 
-        //let sweep_bsp2d = brushes::segmental_arch::<BigInt>(
+        //let sweep_bsp2d = brushes::arches::segmental_arch::<BigInt>(
         //    600,
         //    800,
         //    1600,
@@ -185,7 +185,7 @@ fn main() {
         //    100000,
         //);
 
-        //let sweep_bsp2d = brushes::rounded_corner_arch::<BigInt>(
+        //let sweep_bsp2d = brushes::arches::rounded_corner_arch::<BigInt>(
         //    200,
         //    1000,
         //    1600,
@@ -193,9 +193,9 @@ fn main() {
         //    100000,
         //);
 
-        let sweep_bsp2d = brushes::three_centered_arch::<BigInt>(300, 400, 1500, 2000, 48, 100000);
+        let sweep_bsp2d = brushes::arches::three_centered_arch::<BigInt>(300, 400, 1500, 2000, 48, 100000);
 
-        //let sweep_bsp2d = brushes::four_centered_arch::<BigInt>(
+        //let sweep_bsp2d = brushes::arches::four_centered_arch::<BigInt>(
         //    300,
         //    400,
         //    1500,
@@ -217,7 +217,8 @@ fn main() {
             .collect();
         // ---
 
-        let (sweep_bsp, verts, faces) = brushes::loop_sweep_profile(BigInt::from(10000), &profile_loop, &sweep_loop);
+        let (sweep_bsp, verts, faces) =
+            brushes::sweep::loop_sweep_profile(BigInt::from(10000), &profile_loop, &sweep_loop);
         dbg!(sweep_bsp.size());
         println!("sweep_bsp generated!");
 

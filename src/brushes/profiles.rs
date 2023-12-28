@@ -1,11 +1,9 @@
-use super::brushes_2d::{aa_square, circle, from_points};
+use super::brushes_2d::{circle, from_points};
 use crate::bsp::BspTree2D;
 use crate::primitives_2d::Line2D;
 use crate::trait_aliases::Field;
 use gmath::vec2::vec2;
-use gmath::vec3::{projvec3, ProjVec3};
 use num_integer::Integer;
-use num_traits::ToPrimitive;
 
 pub fn square_bl<F>(width: i128, height: i128, r_bb: i128) -> BspTree2D<F>
 where
