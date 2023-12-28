@@ -1,10 +1,12 @@
 use super::bsp_node::{BspNode, Internal};
 use super::bsp_tree::{BoundaryPolytope, BspTree};
 use super::convex_shape_3d::ConvexShape3D;
+use crate::polymesh::PolyMesh;
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec4::ProjVec4;
 use num_integer::Integer;
+use num_traits::ToPrimitive;
 use rayon::prelude::*;
 use std::collections::{BTreeSet, HashMap};
 
@@ -269,5 +271,38 @@ where
                 boundary_polygons
             })
             .collect()
+    }
+
+    //=====
+    pub fn verts(&self) -> Vec<(Point3D<F>, Vec<Plane3D<F>>)>
+    where
+        F: ToPrimitive,
+    {
+        let mut polymesh = PolyMesh::from_bsp_tree(self);
+        polymesh.simplify();
+        polymesh
+            .halfedge_mesh
+            .verts
+            .iter()
+            .map(|(vert_id, vert)| {
+                (
+                    vert.data.clone(),
+                    polymesh
+                        .halfedge_mesh
+                        .iter_vert_adjacent_faces(vert_id)
+                        .map(|(_, face)| face.data)
+                        .collect(),
+                )
+            })
+            .collect()
+    }
+
+    pub fn edges(&self) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
+    where
+        F: ToPrimitive,
+    {
+        let mut polymesh = PolyMesh::from_bsp_tree(self);
+        polymesh.simplify();
+        polymesh.interior_edges()
     }
 }

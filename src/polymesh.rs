@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Result;
 
 pub struct PolyMesh<F> {
-    halfedge_mesh: HalfedgeMesh<Point3D<F>, Plane3D<F>>,
+    pub halfedge_mesh: HalfedgeMesh<Point3D<F>, Plane3D<F>>,
     vertex_reverse_mapping: BTreeMap<Point3D<F>, usize>, // TODO: move to builder structure? only used during build.
 }
 

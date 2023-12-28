@@ -514,15 +514,6 @@ where
     bsp
 }
 
-pub fn bsp_tree_edges<F>(bsp: &BspTree3D<F>) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
-where
-    F: OrderedField + Integer + From<i128> + ToPrimitive,
-{
-    let mut polymesh = PolyMesh::from_bsp_tree(&bsp);
-    polymesh.simplify();
-    polymesh.interior_edges()
-}
-
 //
 pub fn bsp_tree_edges_filtered<F>(
     bsp: &BspTree3D<F>,
@@ -532,7 +523,7 @@ pub fn bsp_tree_edges_filtered<F>(
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
 {
-    bsp_tree_edges(bsp)
+    bsp.edges()
         .into_iter()
         .filter_map(|([a, b], [face_a, face_b])| {
             if face_a == face_b {
