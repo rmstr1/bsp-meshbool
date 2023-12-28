@@ -285,14 +285,17 @@ where
             .verts
             .iter()
             .map(|(vert_id, vert)| {
-                (
-                    vert.data.clone(),
-                    polymesh
-                        .halfedge_mesh
-                        .iter_vert_adjacent_faces(vert_id)
-                        .map(|(_, face)| face.data)
-                        .collect(),
-                )
+                let mut faces: Vec<_> = polymesh
+                    .halfedge_mesh
+                    .iter_vert_adjacent_faces(vert_id)
+                    .map(|(_, face)| face.data)
+                    .collect();
+                faces.dedup();
+                if faces.len() >= 2 && faces[0] == faces[faces.len() - 1] {
+                    // circular dedup...
+                    faces.pop();
+                }
+                (vert.data.clone(), faces)
             })
             .collect()
     }

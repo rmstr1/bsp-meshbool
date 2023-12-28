@@ -563,7 +563,10 @@ where
     let mut base = brick(size);
     for (point, face_planes) in base.verts() {
         let pos_f64 = point.to_vec3_f64();
-        let plane_normals: Vec<_> = face_planes.iter().map(|plane| plane.normal_vector_f64()).collect();
+        let plane_normals: Vec<_> = face_planes
+            .iter()
+            .map(|plane| plane.normal_vector_f64().normalize())
+            .collect();
         let corner_normal = plane_normals.iter().fold(Vec3::zero(), |acc, v| acc + v).normalize();
         let cut_plane = Plane3D::from_n_and_r0(
             convert(corner_normal * 1000.0),
@@ -587,7 +590,8 @@ pub fn brick_notched<F>(
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
 {
-    let mut base = brick(size);
+    let mut base = brick_clipped(size, notch_size[0], rng);
+
     let edges = bsp_tree_edges_filtered(&base, min_edge_length, max_edge_interior_angle);
     let edges_f64: Vec<_> = edges
         .iter()
