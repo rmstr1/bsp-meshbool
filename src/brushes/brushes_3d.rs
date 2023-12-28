@@ -554,6 +554,27 @@ where
         .collect()
 }
 
+pub fn brick_clipped<F>(size: [i128; 3], clip_depth: i128, rng: &mut impl rand::Rng) -> BspTree3D<F>
+where
+    F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
+{
+    let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
+
+    let mut base = brick(size);
+    for (point, face_planes) in base.verts() {
+        let pos_f64 = point.to_vec3_f64();
+        let plane_normals: Vec<_> = face_planes.iter().map(|plane| plane.normal_vector_f64()).collect();
+        let corner_normal = plane_normals.iter().fold(Vec3::zero(), |acc, v| acc + v).normalize();
+        let cut_plane = Plane3D::from_n_and_r0(
+            convert(corner_normal * 1000.0),
+            convert(pos_f64 - corner_normal * clip_depth as f64),
+        );
+        base.cut(cut_plane);
+    }
+
+    base
+}
+
 pub fn brick_notched<F>(
     size: [i128; 3],
     notch_size: [i128; 2],
