@@ -1,5 +1,6 @@
 use super::notch::NotchBuilder;
 use crate::bsp::BspTree3D;
+use crate::builder_util::Param;
 use crate::interpolation::lerp;
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::sampling;
@@ -190,19 +191,16 @@ pub fn notches_on_z_edge<F>(
     end: Vec3<f64>,
     edge_normal: Vec3<f64>,
     n_samples: usize,
-    notch_builder: NotchBuilder,
+    notch_builder: &NotchBuilder,
     rng: &mut impl rand::Rng,
-) -> impl Iterator<Item = BspTree3D<F>> + '_
+) -> Vec<BspTree3D<F>>
 where
     F: OrderedField + Integer + From<i128>,
 {
     let direction = vec3(0.0, 0.0, 1.0);
-    let min_distance = notch_builder.width / 3.0;
-    let points: Vec<_> =
-        sampling::random_points_on_curve_with_min_distance(&[start, end], min_distance, n_samples, rng).collect();
-    points
-        .into_iter()
+    sampling::random_points_on_curve_with_min_distance(&[start, end], notch_builder.min_distance, n_samples, rng)
         .map(move |(pos, _)| notch_builder.build(pos, direction, edge_normal, edge_normal, rng))
+        .collect()
 }
 
 /// bevel defines distance on face-plane of new edge from original edge
@@ -220,13 +218,19 @@ where
     let h = size[2];
 
     let penetration_depth = notch_size[0] as f64;
+    let penetration_depth_jitter = penetration_depth / 2.0;
+
     let width = notch_size[1] as f64;
+    let width_jitter = width / 2.0;
+
     let notch_builder = NotchBuilder {
-        penetration_depth,
-        penetration_depth_jitter: penetration_depth / 2.0,
-        width,
-        width_jitter: width / 2.0,
-        skew_jitter: penetration_depth,
+        penetration_depth: Param::UniformRange([
+            penetration_depth - penetration_depth_jitter,
+            penetration_depth + penetration_depth_jitter,
+        ]),
+        width: Param::UniformRange([width - width_jitter, width + width_jitter]),
+        skew: Param::UniformRange([-penetration_depth, penetration_depth]),
+        min_distance: width / 3.0,
     };
 
     let mut base = aa_box_base_centered::<F>(rx, ry, h);
@@ -240,7 +244,7 @@ where
         let a = corner * vec3(rx as f64, ry as f64, 1.0);
         let b = a + vec3(0.0, 0.0, h as f64);
         let edge_normal = vec3(*corner.x(), *corner.y(), 0.0).normalize();
-        for notch in notches_on_z_edge(a, b, edge_normal, n_notches, notch_builder, rng) {
+        for notch in notches_on_z_edge(a, b, edge_normal, n_notches, &notch_builder, rng) {
             base.subtract(notch);
         }
     }
@@ -500,13 +504,18 @@ where
         .collect();
 
     let penetration_depth = notch_size[0] as f64;
+    let penetration_depth_jitter = penetration_depth / 2.0;
     let width = notch_size[1] as f64;
+    let width_jitter = width / 2.0;
+
     let notch_builder = NotchBuilder {
-        penetration_depth,
-        penetration_depth_jitter: penetration_depth / 2.0,
-        width,
-        width_jitter: width / 2.0,
-        skew_jitter: penetration_depth,
+        penetration_depth: Param::UniformRange([
+            penetration_depth - penetration_depth_jitter,
+            penetration_depth + penetration_depth_jitter,
+        ]),
+        width: Param::UniformRange([width - width_jitter, width + width_jitter]),
+        skew: Param::UniformRange([-penetration_depth, penetration_depth]),
+        min_distance: width / 3.0,
     };
 
     let notch_samples =

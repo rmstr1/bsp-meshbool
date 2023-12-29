@@ -1,6 +1,7 @@
 use rand::distributions::{uniform::SampleUniform, WeightedIndex};
 use rand::prelude::*;
 
+#[derive(Clone, Debug)]
 pub enum Param<T> {
     Value(T),
     UniformRange([T; 2]),

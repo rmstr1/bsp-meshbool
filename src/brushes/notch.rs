@@ -1,5 +1,6 @@
 use super::sweep::extrude_profile;
 use crate::bsp::BspTree3D;
+use crate::builder_util::Param;
 use crate::trait_aliases::OrderedField;
 use gmath::vec2::vec2;
 use gmath::vec3::Vec3;
@@ -40,23 +41,21 @@ where
     // TODO: extruded 2d profile along z-axis, with edge normal as y
 }
 
-#[derive(Copy, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct NotchBuilder {
-    pub penetration_depth: f64,
-    pub penetration_depth_jitter: f64,
-    pub width: f64,
-    pub width_jitter: f64,
-    pub skew_jitter: f64,
+    pub penetration_depth: Param<f64>,
+    pub width: Param<f64>,
+    pub skew: Param<f64>,
+    pub min_distance: f64,
 }
 
 impl Default for NotchBuilder {
     fn default() -> Self {
         NotchBuilder {
-            penetration_depth: 0.0,
-            penetration_depth_jitter: 0.0,
-            width: 0.0,
-            width_jitter: 0.0,
-            skew_jitter: 0.0,
+            penetration_depth: Param::Value(0.0),
+            width: Param::Value(0.0),
+            skew: Param::Value(0.0),
+            min_distance: 0.0,
         }
     }
 }
@@ -74,14 +73,13 @@ impl NotchBuilder {
         F: OrderedField + Integer + From<i128>,
     {
         // TODO: use direction, up_vector; + flat part;
-        let pen_depth =
-            (self.penetration_depth + self.penetration_depth_jitter * rng.gen_range(-1.0..=1.0)).round() as f64;
-        let width = (self.width + self.width_jitter * rng.gen_range(-1.0..=1.0)).round() as f64;
-        let skew = (self.skew_jitter * rng.gen_range(-1.0..=1.0)).round() as f64;
+        let penetration_depth = self.penetration_depth.value(rng);
+        let width = self.width.value(rng);
+        let skew = self.skew.value(rng);
 
         let edge_normal = (left_plane_normal + right_plane_normal).normalize();
         let notch_direction = edge_direction.cross(edge_normal);
 
-        notch::<F>(pen_depth, width, skew, center, notch_direction, edge_normal).0
+        notch::<F>(penetration_depth, width, skew, center, notch_direction, edge_normal).0
     }
 }
