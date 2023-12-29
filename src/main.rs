@@ -23,7 +23,7 @@ mod trait_aliases;
 mod tree_traversal;
 mod util;
 
-use crate::architecture::builder::Builder;
+use crate::brushes::brush_builder::BrushBuilder;
 use crate::bsp::{BspTree2D, BspTree3D};
 use crate::builder_util::Param;
 use crate::polymesh::PolyMesh;
@@ -106,7 +106,7 @@ fn main() {
     // test notch
     {
         println!("===================== generate test notch ===================== ");
-        let (bsp, verts, faces) = brushes::brushes_3d::notch::<BigInt>(
+        let (bsp, verts, faces) = brushes::notch::notch::<BigInt>(
             100.0,
             200.0,
             0.0,
@@ -269,37 +269,6 @@ fn main() {
         let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh_unsimplified", 1.0 / unit_length);
         a_mesh.simplify();
         let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / unit_length);
-    }
-
-    {
-        println!("===================== generate portal_mesh... ===================== ");
-        let mut bsp = brushes::aa_box_centered(100, 100, 100);
-        let step_size = 6;
-
-        let mut brush = brushes::round_arch_3d(40, 140, 700, 10);
-        brush.translate([0, 0, -100]);
-        bsp.subtract(brush);
-
-        let n_steps = 4;
-
-        for step in 0..n_steps {
-            let mut step_brush = brushes::round_arch_3d(
-                40 + step_size * (step + 1),
-                140 + step_size * (step + 1),
-                step_size * 2,
-                10,
-            );
-            step_brush.translate([-100 + (n_steps - 1 - step) * step_size, 0, -100]);
-            bsp.subtract(step_brush.clone());
-        }
-
-        dbg!("generating polymesh");
-        let mut portal_mesh = PolyMesh::from_bsp_tree(&bsp);
-        let _ = portal_mesh.save_to_obj_y_up("./meshes", "portal_mesh_unsimplified", 1.0 / unit_length);
-        dbg!("simplifying");
-        portal_mesh.simplify();
-        let _ = portal_mesh.save_to_obj_y_up("./meshes", "portal_mesh", 1.0 / unit_length);
-        println!("portal_mesh saved!~~~");
     }
 
     // test vault..

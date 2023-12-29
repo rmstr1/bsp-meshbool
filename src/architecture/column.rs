@@ -1,4 +1,4 @@
-use super::builder::Builder;
+use crate::brushes::brush_builder::BrushBuilder;
 use crate::builder_util::Param;
 use crate::sampling;
 use crate::{brushes::brushes_3d, bsp::BspTree3D, trait_aliases::OrderedField};
@@ -13,7 +13,7 @@ pub struct ColumnBuilder {
     pub notch_size: [i128; 2],
 }
 
-impl Builder<i128> for ColumnBuilder {
+impl BrushBuilder<i128> for ColumnBuilder {
     fn build<F>(&self, rng: &mut impl rand::Rng) -> BspTree3D<F>
     where
         F: OrderedField + Integer + From<i128>,
