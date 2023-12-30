@@ -6,8 +6,6 @@ use gmath::{
 };
 use num_integer::Integer;
 
-const R_BB: i128 = 1000;
-
 pub fn from_points<F>(points: &[Vec2<i128>], r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,

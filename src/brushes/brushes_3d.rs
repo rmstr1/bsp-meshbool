@@ -1,3 +1,4 @@
+use super::consts::R_BB;
 use super::notch::NotchBuilder;
 use crate::bsp::BspTree3D;
 use crate::builder_util::Param;
@@ -11,8 +12,6 @@ use gmath::vec3::{vec3, Vec3};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
-
-const R_BB: i128 = 100000;
 
 fn plane_coords_from_n_and_r0(n: Vec3<f64>, r0: Vec3<f64>) -> [f64; 4] {
     let w = -n.dot(r0);

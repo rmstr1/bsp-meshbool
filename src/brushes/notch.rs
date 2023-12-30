@@ -1,3 +1,4 @@
+use super::consts::R_BB;
 use super::sweep::extrude_profile;
 use crate::bsp::BspTree3D;
 use crate::builder_util::Param;
@@ -5,8 +6,6 @@ use crate::trait_aliases::OrderedField;
 use gmath::vec2::vec2;
 use gmath::vec3::Vec3;
 use num_integer::Integer;
-
-const R_BB: i128 = 100000;
 
 pub fn notch<F>(
     pen_depth: f64,
