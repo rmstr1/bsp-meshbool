@@ -190,6 +190,7 @@ pub fn notches_on_z_edge<F>(
     end: Vec3<f64>,
     edge_normal: Vec3<f64>,
     n_samples: usize,
+    sample_min_distance: f64,
     notch_builder: &NotchBuilder,
     rng: &mut impl rand::Rng,
 ) -> Vec<BspTree3D<F>>
@@ -197,7 +198,7 @@ where
     F: OrderedField + Integer + From<i128>,
 {
     let direction = vec3(0.0, 0.0, 1.0);
-    sampling::random_points_on_curve_with_min_distance(&[start, end], notch_builder.min_distance, n_samples, rng)
+    sampling::random_points_on_curve_with_min_distance(&[start, end], sample_min_distance, n_samples, rng)
         .map(move |(pos, _)| notch_builder.build(pos, direction, edge_normal, edge_normal, rng))
         .collect()
 }
@@ -243,7 +244,7 @@ where
         let a = corner * vec3(rx as f64, ry as f64, 1.0);
         let b = a + vec3(0.0, 0.0, h as f64);
         let edge_normal = vec3(*corner.x(), *corner.y(), 0.0).normalize();
-        for notch in notches_on_z_edge(a, b, edge_normal, n_notches, &notch_builder, rng) {
+        for notch in notches_on_z_edge(a, b, edge_normal, n_notches, width / 3.0, &notch_builder, rng) {
             base.subtract(notch);
         }
     }
@@ -418,46 +419,6 @@ where
     bsp
 }
 
-//
-pub fn bsp_tree_edges_filtered<F>(
-    bsp: &BspTree3D<F>,
-    min_edge_length: f64,
-    max_edge_interior_angle: f64,
-) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
-where
-    F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
-{
-    bsp.edges()
-        .into_iter()
-        .filter_map(|([a, b], [face_a, face_b])| {
-            if face_a == face_b {
-                return None;
-            }
-
-            let a_f64 = a.to_vec3_f64();
-            let b_f64 = b.to_vec3_f64();
-
-            if (a_f64 - b_f64).norm() <= min_edge_length {
-                return None;
-            }
-
-            let n_a = face_a.normal_vector_f64();
-            let n_b = face_b.normal_vector_f64();
-
-            let edge_direction = (b_f64 - a_f64).normalize();
-            let face_normal_angle = n_a.cross(n_b).dot(edge_direction).atan2(n_a.dot(n_b)); // signed angle between plane normals; TODO: check if this is correct...
-            let edge_interior_angle =
-                std::f64::consts::TAU - (face_normal_angle + std::f64::consts::PI) % std::f64::consts::TAU; // interior angle between edge faces
-
-            if edge_interior_angle <= max_edge_interior_angle {
-                return Some(([a, b], [face_a, face_b]));
-            } else {
-                return None;
-            }
-        })
-        .collect()
-}
-
 pub fn brick_clipped<F>(size: [i128; 3], clip_depth: i128, rng: &mut impl rand::Rng) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
@@ -496,7 +457,7 @@ where
 {
     let mut base = brick_clipped(size, notch_size[0], rng);
 
-    let edges = bsp_tree_edges_filtered(&base, min_edge_length, max_edge_interior_angle);
+    let edges = &base.edges_filtered(min_edge_length, max_edge_interior_angle);
     let edges_f64: Vec<_> = edges
         .iter()
         .map(|([a, b], _)| [a.to_vec3_f64(), b.to_vec3_f64()])
@@ -514,11 +475,11 @@ where
         ]),
         width: Param::UniformRange([width - width_jitter, width + width_jitter]),
         skew: Param::UniformRange([-penetration_depth, penetration_depth]),
-        min_distance: width / 3.0,
+        min_distance: notch_min_distance,
     };
 
     let notch_samples =
-        sampling::random_points_on_segments_with_min_distance(&edges_f64, notch_min_distance, n_samples, rng);
+        sampling::random_points_on_segments_with_min_distance(&edges_f64, notch_builder.min_distance, n_samples, rng);
 
     for (pos, edge_id) in notch_samples {
         let ([a, b], [face_a, face_b]) = &edges[edge_id];
@@ -530,44 +491,3 @@ where
 
     base
 }
-
-/*
-/// bevel defines distance on face-plane of new edge from original edge
-pub fn brick_single_beveled_filtered<F>(
-    rx: i128,
-    ry: i128,
-    rz: i128,
-    bevel: i128,
-    edge_bevel_filter: impl Fn(&[i128; 3]) -> bool,
-    corner_bevel_filter: impl Fn(&[i128; 3]) -> bool,
-) -> BspTree3D<F>
-where
-    F: OrderedField + From<i128>,
-{
-    let mut base = aa_box_centered::<F>(rx, ry, rz);
-    let r_vec = vec3(F::from(rx), F::from(ry), F::from(rz));
-
-    for [nx, ny, nz] in brick_edge_normals().into_iter().filter(&edge_bevel_filter) {
-        let edge_normal = vec3(F::from(nx), F::from(ny), F::from(nz));
-        let mut r0 = edge_normal.clone() * r_vec.clone();
-        if r0.x() != &F::zero() {
-            r0 -= edge_normal.clone() * vec3(F::from(bevel), F::zero(), F::zero());
-        } else {
-            r0 -= edge_normal.clone() * vec3(F::zero(), F::from(bevel), F::zero());
-        }
-        let cut_plane = Plane3D::from_n_and_r0(edge_normal, r0);
-        base.cut(Plane3D::<F>::from(cut_plane));
-    }
-
-    for [nx, ny, nz] in brick_corner_normals().into_iter().filter(&corner_bevel_filter) {
-        let corner_normal = vec3(F::from(nx), F::from(ny), F::from(nz));
-        let mut r0 = corner_normal.clone() * r_vec.clone();
-        r0 -= corner_normal.clone() * vec3(F::from(bevel), F::from(bevel), F::zero());
-
-        let cut_plane = Plane3D::from_n_and_r0(corner_normal, r0);
-        base.cut(cut_plane);
-    }
-
-    base
-}
-*/

@@ -5,6 +5,7 @@ use crate::polymesh::PolyMesh;
 use crate::primitives_3d::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec4::ProjVec4;
+use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 use rayon::prelude::*;
@@ -307,5 +308,44 @@ where
         let mut polymesh = PolyMesh::from_bsp_tree(self);
         polymesh.simplify();
         polymesh.interior_edges()
+    }
+
+    pub fn edges_filtered(
+        &self,
+        min_edge_length: f64,
+        max_edge_interior_angle: f64,
+    ) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])>
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        self.edges()
+            .into_iter()
+            .filter_map(|([a, b], [face_a, face_b])| {
+                if face_a == face_b {
+                    return None;
+                }
+
+                let a_f64 = a.to_vec3_f64();
+                let b_f64 = b.to_vec3_f64();
+
+                if (a_f64 - b_f64).norm() <= min_edge_length {
+                    return None;
+                }
+
+                let n_a = face_a.normal_vector_f64();
+                let n_b = face_b.normal_vector_f64();
+
+                let edge_direction = (b_f64 - a_f64).normalize();
+                let face_normal_angle = n_a.cross(n_b).dot(edge_direction).atan2(n_a.dot(n_b)); // signed angle between plane normals; TODO: check if this is correct...
+                let edge_interior_angle =
+                    std::f64::consts::TAU - (face_normal_angle + std::f64::consts::PI) % std::f64::consts::TAU; // interior angle between edge faces
+
+                if edge_interior_angle <= max_edge_interior_angle {
+                    return Some(([a, b], [face_a, face_b]));
+                } else {
+                    return None;
+                }
+            })
+            .collect()
     }
 }
