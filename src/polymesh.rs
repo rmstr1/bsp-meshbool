@@ -261,7 +261,6 @@ where
                 }
             }
         }
-        dbg!(remove_count);
         remove_count
     }
 
