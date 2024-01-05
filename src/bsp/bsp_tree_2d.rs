@@ -214,9 +214,8 @@ where
         boundary
     }
 
-    // to curve
-    /// Note: only works for simply-connected shape
-    pub fn to_simply_connected_curve(&self) -> Vec<Point2D<F>> {
+    // convert shape to connected components (boundary curves)
+    pub fn to_boundary_curves(&self) -> Vec<Vec<Point2D<F>>> {
         let mut edges = BTreeMap::new();
         for boundary_line_segment in self.boundary_line_segments() {
             let mut points = boundary_line_segment.points;
@@ -236,35 +235,42 @@ where
             }
         }
 
-        let mut points = Vec::with_capacity(edges.len() + 3);
-        let (_first, mut next) = edges.pop_first().unwrap();
-        points.push(next.clone());
-        while let Some(val) = edges.remove(&next) {
-            points.push(val.clone());
-            next = val;
+        let mut curves = Vec::with_capacity(1);
+
+        while let Some((_first, mut next)) = edges.pop_first() {
+            let mut points = Vec::with_capacity(edges.len() + 3);
+            points.push(next.clone());
+            while let Some(val) = edges.remove(&next) {
+                points.push(val.clone());
+                next = val;
+            }
+
+            if points.len() < 3 {
+                curves.push(points);
+                continue;
+            }
+
+            points.push(points[0].clone());
+            points.push(points[1].clone());
+
+            // remove colinear points.
+            curves.push(
+                points
+                    .windows(3)
+                    .filter_map(|window| {
+                        let prev = &window[0];
+                        let current = &window[1];
+                        let next = &window[2];
+                        if prev.inner.wedge(current.inner.clone()).wedge(next.inner.clone()).coefs[0] != F::zero() {
+                            Some(current.clone())
+                        } else {
+                            None
+                        }
+                    })
+                    .collect(),
+            );
         }
-
-        if points.len() < 3 {
-            return points;
-        }
-
-        points.push(points[0].clone());
-        points.push(points[1].clone());
-
-        // remove colinear points.
-        points
-            .windows(3)
-            .filter_map(|window| {
-                let prev = &window[0];
-                let current = &window[1];
-                let next = &window[2];
-                if prev.inner.wedge(current.inner.clone()).wedge(next.inner.clone()).coefs[0] != F::zero() {
-                    Some(current.clone())
-                } else {
-                    None
-                }
-            })
-            .collect()
+        curves
     }
 
     /// Note: only works for simply-connected shape
@@ -272,10 +278,9 @@ where
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
-        self.to_simply_connected_curve()
-            .into_iter()
-            .map(|pt| pt.to_vec2_f64())
-            .collect()
+        let mut curves = self.to_boundary_curves();
+        assert!(curves.len() == 1);
+        curves.pop().unwrap().into_iter().map(|pt| pt.to_vec2_f64()).collect()
     }
 
     /// Note: only works for simply-connected shape
@@ -283,7 +288,11 @@ where
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
-        self.to_simply_connected_curve()
+        let mut curves = self.to_boundary_curves();
+        assert!(curves.len() == 1);
+        curves
+            .pop()
+            .unwrap()
             .into_iter()
             .map(|pt| gmath::kvec::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef.to_f64().unwrap())))
             .collect()

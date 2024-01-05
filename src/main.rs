@@ -206,14 +206,9 @@ fn main() {
         //);
 
         let sweep_loop: Vec<_> = sweep_bsp2d
-            .to_simply_connected_curve()
+            .to_simply_connected_vec2_curve()
             .into_iter()
-            .map(|mut pt| {
-                pt.simplify_integer_coefs();
-                let v = gmath::kvec::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef.to_f64().unwrap()))
-                    .project_to_vec2();
-                vec3(*v.x(), 0.0, *v.y())
-            })
+            .map(|v| vec3(*v.x(), 0.0, *v.y()))
             .collect();
         // ---
 

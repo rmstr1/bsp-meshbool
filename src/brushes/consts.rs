@@ -1,1 +1,1 @@
-pub const R_BB: i128 = 1000000;
+pub const R_BB: i128 = 1_000_000_000;

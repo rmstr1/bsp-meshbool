@@ -92,8 +92,8 @@ pub fn curve_points_to_motors_and_planes(
 ) -> Vec<(Motor4<f64>, Plane3D<f64>)> {
     assert!(curve.len() >= 2);
     let origin = Vec3::new([0.0, 0.0, 0.0]);
-    let base_direction = Vec3::new([0.0, 0.0, 1.0]); // base direction is z-up
-    let base_line = origin.with_w(1.0).wedge(base_direction.with_w(1.0)).unitize(); // base direction is z-up
+    let base_direction = Vec3::new([0.0, 0.0, 1.0]); // base direction is z-up; TODO: use normal direction instead??
+    let base_line = origin.with_w(1.0).wedge(base_direction.with_w(1.0)).unitize();
     let mut directions_padded = vec![start_prev_direction.normalize()];
 
     directions_padded.extend(curve.windows(2).map(|window| {
@@ -107,25 +107,21 @@ pub fn curve_points_to_motors_and_planes(
     curve
         .iter()
         .zip(directions_padded.windows(2).map(|window| [window[0], window[1]]))
-        .map(|(center, [prev_direction, current_direction])| {
-            let t = Motor4::from_translation_vector(*center - origin);
+        .map(|(curve_point, [prev_direction, current_direction])| {
+            let t = Motor4::from_translation_vector(*curve_point - origin);
             let motor = if current_direction.is_close(base_direction, 1.0e-12) {
                 t
             } else if (-current_direction).is_close(base_direction, 1.0e-12) {
-                let normal = base_direction.cross(*center - origin);
+                let normal = base_direction.cross(*curve_point - origin);
                 let r = Motor4::from_angle_and_axis(std::f64::consts::TAU / 2.0, normal).unitize();
                 t.antigprod(&r) // first rotate, then translate
             } else {
-                let r = Motor4::screw_motion_from_unitized_lines(
-                    base_line,
-                    origin.with_w(1.0).wedge(current_direction.with_w(1.0)),
-                )
-                .unitize(); // unitize for small angle precision
+                let normal = origin.with_w(1.0).wedge(current_direction.with_w(1.0));
+                let r = Motor4::screw_motion_from_unitized_lines(base_line, normal).unitize(); // unitize for small angle precision
                 t.antigprod(&r) // first rotate, then translate
             };
-
             let average_direction = (prev_direction + current_direction).normalize();
-            (motor, Plane3D::from_n_and_r0(average_direction, *center))
+            (motor, Plane3D::from_n_and_r0(average_direction, *curve_point))
         })
         .collect()
 }
