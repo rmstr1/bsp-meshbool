@@ -1,7 +1,7 @@
 use super::consts::R_BB;
 use super::sweep::extrude_profile;
 use crate::bsp::BspTree3D;
-use crate::builder_util::Param;
+use crate::param::Param;
 use crate::trait_aliases::OrderedField;
 use gmath::vec2::vec2;
 use gmath::vec3::Vec3;

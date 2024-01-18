@@ -9,7 +9,7 @@ mod architecture;
 /// https://sci-hub.st/10.1109/tvcg.2012.104
 mod brushes;
 mod bsp;
-mod builder_util;
+mod param;
 mod interpolation;
 mod layout;
 mod polymesh;
@@ -25,7 +25,7 @@ mod util;
 
 use crate::brushes::brush_builder::BrushBuilder;
 use crate::bsp::{BspTree2D, BspTree3D};
-use crate::builder_util::Param;
+use crate::param::Param;
 use crate::polymesh::PolyMesh;
 use crate::primitives_2d::{Line2D, Point2D};
 use crate::primitives_3d::{Plane3D, Point3D};

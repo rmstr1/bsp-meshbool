@@ -1,5 +1,5 @@
 use crate::brushes::brush_builder::BrushBuilder;
-use crate::builder_util::Param;
+use crate::param::Param;
 use crate::sampling;
 use crate::{brushes::brushes_3d, bsp::BspTree3D, trait_aliases::OrderedField};
 use gmath::vec2::vec2;

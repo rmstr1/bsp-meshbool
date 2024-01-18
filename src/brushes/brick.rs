@@ -2,7 +2,7 @@ use super::brush_builder::BrushBuilder;
 use super::notch::NotchBuilder;
 use crate::brushes::brushes_3d;
 use crate::bsp::BspTree3D;
-use crate::builder_util::Param;
+use crate::param::Param;
 use crate::sampling;
 use crate::trait_aliases::OrderedField;
 use num_bigint::ToBigInt;
