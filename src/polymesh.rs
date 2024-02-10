@@ -322,6 +322,22 @@ where
         }
     }
 
+    pub fn as_facelist(&self) -> (Vec<Point3D<F>>, Vec<Vec<usize>>)
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        self.halfedge_mesh.as_facelist()
+    }
+
+    pub fn as_facelist_f64(&self) -> (Vec<Vec3<f64>>, Vec<Vec<usize>>)
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        let (verts, faces) = self.halfedge_mesh.as_facelist();
+        let verts_f64 = verts.into_iter().map(|pt| pt.to_vec3_f64()).collect();
+        (verts_f64, faces)
+    }
+
     pub fn save_to_obj_y_up(&self, save_dir: &str, filename: &str, scale: f64) -> Result<()>
     where
         F: Integer + ToPrimitive + ToBigInt,
