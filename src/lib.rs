@@ -1,27 +1,27 @@
 #![feature(generic_const_exprs)]
 #![allow(dead_code)]
-mod architecture;
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486
 /// https://www.graphics.rwth-aachen.de/media/papers/339/ember_exact_mesh_booleans_via_efficient_and_robust_local_arrangements.pdf
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
 /// https://sci-hub.st/10.1109/tvcg.2012.104
-mod brushes;
-mod bsp;
-mod interpolation;
-mod layout;
-mod param;
-mod polymesh;
-mod primitives;
-mod primitives_2d;
-mod primitives_3d;
-mod sampling;
-mod sh_grid;
-mod sorted_tuple;
-mod trait_aliases;
-mod tree_traversal;
-mod util;
+pub mod architecture;
+pub mod brushes;
+pub mod bsp;
+pub mod interpolation;
+pub mod layout;
+pub mod param;
+pub mod polymesh;
+pub mod primitives;
+pub mod primitives_2d;
+pub mod primitives_3d;
+pub mod sampling;
+pub mod sh_grid;
+pub mod sorted_tuple;
+pub mod trait_aliases;
+pub mod tree_traversal;
+pub mod util;
 
 #[cfg(test)]
 mod tests {
