@@ -6,18 +6,6 @@ use gmath::{
 };
 use num_integer::Integer;
 
-pub fn from_points<F>(points: &[Vec2<i128>], r_bb: i128) -> BspTree2D<F>
-where
-    F: Field + Integer + From<i128>,
-{
-    let proj_points: Vec<_> = points
-        .iter()
-        .map(|point| ProjVec3::new([F::from(point.x().clone()), F::from(point.y().clone()), F::one()]))
-        .collect();
-
-    BspTree2D::from_vert_loop(F::from(r_bb), &proj_points)
-}
-
 pub fn circle_points(
     center: Vec2<f64>,
     start_vector: Vec2<f64>,

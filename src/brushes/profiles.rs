@@ -1,4 +1,4 @@
-use super::brushes_2d::{circle, from_points};
+use super::brushes_2d::circle;
 use crate::bsp::BspTree2D;
 use crate::primitives_2d::Line2D;
 use crate::trait_aliases::Field;
@@ -9,7 +9,7 @@ pub fn square_bl<F>(width: i128, height: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    from_points(
+    BspTree2D::from_points(
         &[vec2(0, 0), vec2(-width, 0), vec2(-width, -height), vec2(0, -height)],
         r_bb,
     )
@@ -19,14 +19,14 @@ pub fn triangle_bl<F>(width: i128, height: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    from_points(&[vec2(0, 0), vec2(-width, 0), vec2(0, -height)], r_bb)
+    BspTree2D::from_points(&[vec2(0, 0), vec2(-width, 0), vec2(0, -height)], r_bb)
 }
 
 pub fn beveled_bl<F>(width: i128, height: i128, bevel_x: i128, bevel_y: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    from_points(
+    BspTree2D::from_points(
         &[
             vec2(0, 0),
             vec2(-width, 0),
@@ -54,7 +54,7 @@ where
         ));
     }
 
-    from_points(&points, r_bb)
+    BspTree2D::from_points(&points, r_bb)
 }
 
 pub fn concave_bl<F>(width: i128, height: i128, r: i128, n_points: usize, r_bb: i128) -> BspTree2D<F>
