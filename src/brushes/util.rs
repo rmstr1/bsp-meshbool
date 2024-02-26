@@ -1,13 +1,5 @@
-use crate::bsp::BspTree3D;
-use crate::primitives_3d::Plane3D;
-use crate::trait_aliases::OrderedField;
-use gmath::motor4::Motor4;
 use gmath::vec2::Vec2;
-use gmath::vec3::{ProjVec3, Vec3};
-use gmath::vec4::ProjVec4;
-use num_integer::Integer;
 use num_traits::{NumAssignRef, NumRef, Signed};
-use rand::prelude::*;
 
 /// NOTE: triangles are facing out if ring indices are provided in counterclockwise order
 pub fn connecting_triangles(

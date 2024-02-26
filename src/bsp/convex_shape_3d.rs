@@ -1,7 +1,5 @@
 use super::convex_shape::{ConvexShape, HyperplaneIndex, PointEntry, SplitResult, Splittable};
-use crate::primitives::Hyperplane;
-use crate::primitives::Intersect;
-use crate::primitives_3d::{Plane3D, Point3D};
+use crate::primitives::{Hyperplane, Intersect, Plane3D, Point3D};
 use crate::sorted_tuple::SortedTuple;
 use crate::trait_aliases::OrderedField;
 use gmath::vec3::vec3;

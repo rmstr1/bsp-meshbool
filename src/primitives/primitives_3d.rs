@@ -1,4 +1,4 @@
-use crate::primitives::{Hyperplane, Intersect, Point};
+use super::{Hyperplane, Intersect, Point};
 use crate::trait_aliases::Field;
 use gmath::{
     kvec::KVec,

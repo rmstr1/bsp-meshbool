@@ -1,7 +1,7 @@
 use super::bsp_node::{BspNode, Internal};
 use super::bsp_tree::{BoundaryPolytope, BspTree};
 use super::convex_shape_2d::ConvexShape2D;
-use crate::primitives_2d::{Line2D, Point2D};
+use crate::primitives::{Line2D, Point2D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec2::Vec2;
 use gmath::vec3::ProjVec3;
@@ -157,7 +157,7 @@ where
 
     /// extract the boundary polygons without cutting polygons against other sibling nodes, so that the resulting polygon mesh may have t-connections
     /// used for bsp simplifiyation by reconstruction.
-    pub fn boundary_line_segments(&self) -> Vec<BoundaryPolytope<F, 2>> {
+    pub(crate) fn boundary_line_segments(&self) -> Vec<BoundaryPolytope<F, 2>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
         let mut boundary = Vec::<BoundaryPolytope<F, 2>>::new();
 

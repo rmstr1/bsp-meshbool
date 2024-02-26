@@ -2,7 +2,7 @@ use super::bsp_node::{BspNode, Internal};
 use super::bsp_tree::{BoundaryPolytope, BspTree};
 use super::convex_shape_3d::ConvexShape3D;
 use crate::polymesh::PolyMesh;
-use crate::primitives_3d::{Plane3D, Point3D};
+use crate::primitives::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec4::ProjVec4;
 use num_bigint::ToBigInt;
@@ -158,7 +158,7 @@ where
     // ===== boundary extraction =====
 
     /// extract the boundary; cut polygons in a way that they form a manifoly mesh (no T-shaped connections that would introduce holes in halfedge mesh);
-    pub fn boundary_polygons(&self, remove_t_shaped_connections: bool) -> Vec<BoundaryPolytope<F, 3>> {
+    pub(crate) fn boundary_polygons(&self, remove_t_shaped_connections: bool) -> Vec<BoundaryPolytope<F, 3>> {
         let leaf_shapes_cache: HashMap<_, _> = self.iter_leafs_with_shapes().collect();
 
         let sibm: Vec<_> = self

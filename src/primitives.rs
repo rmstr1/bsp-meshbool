@@ -3,6 +3,12 @@ use gmath::{clif::Clif, combinatorics::binomial, kvec::KVec};
 use num_integer::Integer;
 use std::{cmp::Ordering, fmt::Debug};
 
+pub mod primitives_2d;
+pub mod primitives_3d;
+
+pub use crate::primitives::primitives_2d::{Line2D, Point2D};
+pub use crate::primitives::primitives_3d::{Line3D, Plane3D, Point3D};
+
 #[derive(Copy, Clone, Debug)]
 pub struct Point<F, const DIM: usize>
 where

@@ -1,6 +1,6 @@
 use super::brushes_2d::{aa_square, circle};
 use crate::bsp::BspTree2D;
-use crate::primitives_2d::Line2D;
+use crate::primitives::Line2D;
 use crate::trait_aliases::Field;
 use gmath::vec2::vec2;
 use gmath::vec3::projvec3;

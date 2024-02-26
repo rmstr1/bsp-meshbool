@@ -8,18 +8,18 @@ pub(crate) type HyperplaneIndex = usize;
 pub(crate) type PointEntry<F, const DIM: usize> = (Point<F, DIM>, [HyperplaneIndex; DIM]);
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct ConvexShape<F, const DIM: usize>
+pub struct ConvexShape<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
-    pub insertion_index: HyperplaneIndex,
-    pub hyperplanes: HashMap<HyperplaneIndex, Hyperplane<F, DIM>>,
-    pub points: Vec<PointEntry<F, DIM>>, // point and intersection hyperplane indices
+    pub(crate) insertion_index: HyperplaneIndex,
+    pub(crate) hyperplanes: HashMap<HyperplaneIndex, Hyperplane<F, DIM>>,
+    pub(crate) points: Vec<PointEntry<F, DIM>>, // point and intersection hyperplane indices
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum SplitResult<F, const DIM: usize>
+pub enum SplitResult<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,

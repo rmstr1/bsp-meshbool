@@ -1,4 +1,5 @@
-use crate::primitives::{Hyperplane, Intersect, Point};
+use super::primitives_3d::Plane3D;
+use super::{Hyperplane, Intersect, Point};
 use crate::trait_aliases::Field;
 use gmath::{vec2::Vec2, vec3::ProjVec3};
 use num_bigint::ToBigInt;
@@ -98,6 +99,14 @@ where
 
         let new_line_inner = self_lc_weight.wedge(p.inner.clone());
         Line2D { inner: new_line_inner }
+    }
+
+    /// extrude line along new z axis
+    pub fn extrude_z(&self) -> Plane3D<F> {
+        let x = self.x().clone();
+        let y = self.y().clone();
+        let w = self.w().clone();
+        Plane3D::from_coefs([x, y, F::zero(), w])
     }
 }
 

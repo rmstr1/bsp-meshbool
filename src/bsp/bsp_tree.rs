@@ -20,7 +20,7 @@ where
 type SiblingMapping = HashMap<HyperplaneIndex, NodeIndex>;
 
 #[derive(Copy, Clone, Debug)]
-pub enum ParentUpdate {
+pub(crate) enum ParentUpdate {
     None,
     Front(NodeIndex),
     Back(NodeIndex),
@@ -28,7 +28,7 @@ pub enum ParentUpdate {
 }
 
 #[derive(Clone, Debug)]
-pub struct BoundaryPolytope<F, const DIM: usize>
+pub(crate) struct BoundaryPolytope<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
@@ -46,7 +46,7 @@ where
     [(); DIM + 0 + 1 + 1]:,
     ConvexShape<F, DIM>: Splittable<F, DIM>,
 {
-    pub fn with_bounding_shape(bounding_shape: ConvexShape<F, DIM>) -> Self {
+    pub(crate) fn with_bounding_shape(bounding_shape: ConvexShape<F, DIM>) -> Self {
         BspTree {
             bounding_shape,
             nodes: vec![BspNode::Leaf(true)],
@@ -57,18 +57,18 @@ where
         self.nodes.len()
     }
 
-    pub fn bounding_shape(&self) -> &ConvexShape<F, DIM> {
+    pub(crate) fn bounding_shape(&self) -> &ConvexShape<F, DIM> {
         &self.bounding_shape
     }
 
-    pub fn node(&self, index: NodeIndex) -> Option<&BspNode<F, DIM>> {
+    pub(crate) fn node(&self, index: NodeIndex) -> Option<&BspNode<F, DIM>> {
         self.nodes.get(index)
     }
 
     // ===== iterators =====
 
     /// iter subtree at index
-    pub fn iter_subtree(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+    pub(crate) fn iter_subtree(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
         TreeDepthFirstIter::new(index, |node: &usize| match &self.nodes[*node] {
             BspNode::Internal(internal) => vec![internal.front, internal.back],
             BspNode::Leaf(_) => vec![],
@@ -76,25 +76,25 @@ where
     }
 
     /// iter subtree leafs at index
-    pub fn iter_subtree_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+    pub(crate) fn iter_subtree_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
         self.iter_subtree(index)
             .filter(|node_id| self.nodes[*node_id].is_leaf())
     }
 
     /// iter subtree leafs at index
-    pub fn iter_subtree_inner_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+    pub(crate) fn iter_subtree_inner_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
         self.iter_subtree(index)
             .filter(|node_id| self.nodes[*node_id].is_leaf_inside())
     }
 
     /// iter subtree leafs at index
-    pub fn iter_subtree_outer_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+    pub(crate) fn iter_subtree_outer_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
         self.iter_subtree(index)
             .filter(|node_id| self.nodes[*node_id].is_leaf_outside())
     }
 
     /// accumulate shapes and iterate over leaf nodes with shapes
-    pub fn iter_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
+    pub(crate) fn iter_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
         let start_node = (0, self.bounding_shape.clone());
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>)| {
             let (node_id, shape) = node;
@@ -110,13 +110,13 @@ where
     }
 
     /// accumulate shapes and iterate over leaf nodes with shapes
-    pub fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
+    pub(crate) fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
         self.iter_shapes()
             .filter(|(node_id, _shape)| self.nodes[*node_id].is_leaf())
     }
 
     /// accumulate shapes and iterate over either inner or outer leaf nodes with shapes; where inner/outer is specified by is_inside
-    pub fn iter_leafs_with_shapes_masked(
+    pub(crate) fn iter_leafs_with_shapes_masked(
         &self,
         is_inside: bool,
     ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
@@ -126,7 +126,7 @@ where
 
     /// iter with sibling_mapping for each shape, which maps the plane id of the shape to ist sibling node in the bsp tree
     /// NOTE: expects non-splitting planes to be pruned before this function is called
-    pub fn iter_shapes_with_sibling_mapping(
+    pub(crate) fn iter_shapes_with_sibling_mapping(
         &self,
     ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>, SiblingMapping)> + '_ {
         let start_node = (0, self.bounding_shape.clone(), HashMap::new());
@@ -218,7 +218,7 @@ where
     // ===== boolean helper methods =====
 
     /// recursively merge nodes that contain same location leaf nodes ((in, in) or (out, out))
-    pub fn merge_suboptimal_leafs(&mut self) {
+    pub(crate) fn merge_suboptimal_leafs(&mut self) {
         loop {
             let merge_nodes: Vec<_> = self
                 .nodes
@@ -246,7 +246,7 @@ where
     }
 
     /// collapses all nodes with non-cutting planes
-    pub fn collapse_non_cutting_nodes(&mut self) {
+    pub(crate) fn collapse_non_cutting_nodes(&mut self) {
         *self = self.intersect_with_convex_shape(&self.bounding_shape);
     }
 

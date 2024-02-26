@@ -1,5 +1,5 @@
 use crate::bsp::BspTree;
-use crate::primitives_3d::{Plane3D, Point3D};
+use crate::primitives::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::vec3::Vec3;
 use halfedge::halfedge_mesh::{Face, HalfedgeMesh};

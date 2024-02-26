@@ -1,7 +1,7 @@
 use super::convex_shape::{ConvexShape, HyperplaneIndex, PointEntry, SplitResult, Splittable};
 use crate::primitives::Hyperplane;
 use crate::primitives::Intersect;
-use crate::primitives_2d::Line2D;
+use crate::primitives::Line2D;
 use crate::trait_aliases::OrderedField;
 use gmath::vec2::vec2;
 use std::collections::{HashMap, HashSet};
