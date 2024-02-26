@@ -59,10 +59,17 @@ mod tests {
             let bsp_2d = brushes::brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
             //bsp_2d.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
 
-            let mut bsp_3d = bsp_2d.extrude_z(1000);
-            bsp_3d.cut(Plane3D::from_n_and_r0(vec3(0, 1, 1), vec3(0, 0, 10)));
-            let mut extrude_z = PolyMesh::from_bsp_tree(&bsp_3d);
-            extrude_z.simplify();
+            let extrude_x = PolyMesh::from_bsp_tree(&bsp_2d.extrude_x(1000));
+            let _ = extrude_x.save_to_obj_y_up("./meshes", "extrude_x", 1.0 / unit_length);
+            println!("extrude_x saved!~~~");
+
+            let extrude_y = PolyMesh::from_bsp_tree(&bsp_2d.extrude_y(1000));
+            let _ = extrude_y.save_to_obj_y_up("./meshes", "extrude_y", 1.0 / unit_length);
+            println!("extrude_y saved!~~~");
+
+            let mut bsp_extrude_z = bsp_2d.extrude_z(1000);
+            bsp_extrude_z.cut(Plane3D::from_n_and_r0(vec3(0, 1, 1), vec3(0, 0, 10)));
+            let extrude_z = PolyMesh::from_bsp_tree(&bsp_extrude_z);
             let _ = extrude_z.save_to_obj_y_up("./meshes", "extrude_z_and_cut", 1.0 / unit_length);
             println!("extrude_z_and_cut saved!~~~");
         }

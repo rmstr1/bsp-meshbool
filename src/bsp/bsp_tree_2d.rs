@@ -310,17 +310,13 @@ where
             .collect()
     }
 
-    /// Note: only works for simply-connected shape
-    pub fn extrude_z(&self, bb_size: F) -> BspTree3D<F>
-    where
-        F: Integer + ToPrimitive + ToBigInt,
-    {
+    fn extrude(&self, dim: usize, bb_size: F) -> BspTree3D<F> {
         let nodes_3d = self
             .nodes
             .iter()
             .map(|node| match node {
                 BspNode::Internal(internal) => BspNode::<F, 3>::Internal(Internal {
-                    splitter: internal.splitter.extrude_z(),
+                    splitter: internal.splitter.extrude(dim),
                     front: internal.front,
                     back: internal.back,
                 }),
@@ -330,5 +326,20 @@ where
         let mut extruded = BspTree3D::new(bb_size);
         extruded.nodes = nodes_3d;
         extruded
+    }
+
+    /// extrude 2d Bsp along x; (x, y) -> (+y, +z)
+    pub fn extrude_x(&self, bb_size: F) -> BspTree3D<F> {
+        self.extrude(0, bb_size)
+    }
+
+    /// extrude 2d Bsp along y; (x, y) -> (+x, +z)
+    pub fn extrude_y(&self, bb_size: F) -> BspTree3D<F> {
+        self.extrude(1, bb_size)
+    }
+
+    /// extrude 2d Bsp along z; (x, y) -> (+x, +y)
+    pub fn extrude_z(&self, bb_size: F) -> BspTree3D<F> {
+        self.extrude(2, bb_size)
     }
 }
