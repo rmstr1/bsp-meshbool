@@ -1,4 +1,4 @@
-use gmath::vec3::{vec3, Vec3};
+use gmath::{vec3, Vec3};
 use std::fs::File;
 use std::io::{self, BufRead, Result, Write};
 use std::path::Path;

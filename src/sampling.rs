@@ -1,9 +1,9 @@
 use crate::interpolation::lerp;
 use crate::sh_grid::ShGrid;
 use gmath::combinatorics::binomial;
-use gmath::kvec::KVec;
-use gmath::vec2::{vec2, Vec2};
-use gmath::vec3::Vec3;
+use gmath::KVec;
+use gmath::Vec3;
+use gmath::{vec2, Vec2};
 
 //// sample from uniform distribution on unit circle
 pub fn random_direction(rng: &mut impl rand::Rng) -> Vec2<f64> {

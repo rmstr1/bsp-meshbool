@@ -33,8 +33,8 @@ mod tests {
     use crate::polymesh::PolyMesh;
     use crate::primitives::{Line2D, Point2D};
     use crate::primitives::{Plane3D, Point3D};
-    use gmath::vec2::vec2;
-    use gmath::vec3::{projvec3, vec3};
+    use gmath::vec2;
+    use gmath::{projvec3, vec3};
     use num_bigint::BigInt;
     use num_traits::{One, ToPrimitive};
     use rand::prelude::*;
@@ -123,7 +123,7 @@ mod tests {
             let test_verts: Vec<_> = verts
                 .iter()
                 .map(|v| {
-                    gmath::vec3::Vec3::<f64>::new([
+                    gmath::Vec3::<f64>::new([
                         v.x().to_f64().unwrap(),
                         v.y().to_f64().unwrap(),
                         v.z().to_f64().unwrap(),
@@ -225,7 +225,7 @@ mod tests {
             let test_verts: Vec<_> = verts
                 .iter()
                 .map(|v| {
-                    gmath::vec3::Vec3::<f64>::new([
+                    gmath::Vec3::<f64>::new([
                         v.x().to_f64().unwrap(),
                         v.y().to_f64().unwrap(),
                         v.z().to_f64().unwrap(),

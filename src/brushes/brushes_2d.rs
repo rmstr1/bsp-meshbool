@@ -1,9 +1,6 @@
 use crate::trait_aliases::OrderedField;
 use crate::{bsp::BspTree2D, trait_aliases::Field};
-use gmath::{
-    vec2::{vec2, Vec2},
-    vec3::ProjVec3,
-};
+use gmath::{vec2, ProjVec3, Vec2};
 use num_integer::Integer;
 
 pub fn circle_points(

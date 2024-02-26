@@ -1,4 +1,4 @@
-use gmath::vec2::Vec2;
+use gmath::Vec2;
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 /// NOTE: triangles are facing out if ring indices are provided in counterclockwise order

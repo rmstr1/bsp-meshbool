@@ -1,7 +1,7 @@
 use crate::param::Param;
 use crate::sampling;
 use crate::{brushes::brushes_3d, bsp::BspTree3D, trait_aliases::OrderedField};
-use gmath::vec2::vec2;
+use gmath::vec2;
 use num_integer::Integer;
 
 pub struct ColumnBuilder {

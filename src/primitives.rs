@@ -1,5 +1,5 @@
 use crate::trait_aliases::Field;
-use gmath::{clif::Clif, combinatorics::binomial, kvec::KVec};
+use gmath::{combinatorics::binomial, Clif, KVec};
 use num_integer::Integer;
 use std::{cmp::Ordering, fmt::Debug};
 

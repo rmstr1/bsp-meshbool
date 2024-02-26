@@ -2,7 +2,7 @@ use super::brushes_2d::circle;
 use crate::bsp::BspTree2D;
 use crate::primitives::Line2D;
 use crate::trait_aliases::Field;
-use gmath::vec2::vec2;
+use gmath::vec2;
 use num_integer::Integer;
 
 pub fn square_bl<F>(width: i128, height: i128, r_bb: i128) -> BspTree2D<F>

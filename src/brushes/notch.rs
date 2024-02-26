@@ -3,8 +3,8 @@ use super::extrude::extrude_profile;
 use crate::bsp::BspTree3D;
 use crate::param::Param;
 use crate::trait_aliases::OrderedField;
-use gmath::vec2::vec2;
-use gmath::vec3::Vec3;
+use gmath::vec2;
+use gmath::Vec3;
 use num_integer::Integer;
 
 pub fn notch<F>(
@@ -15,7 +15,7 @@ pub fn notch<F>(
     notch_direction: Vec3<f64>,
     up_vector: Vec3<f64>,
     //right_plane_normal: Vec3<f64>,
-) -> (BspTree3D<F>, Vec<gmath::vec4::ProjVec4<F>>, Vec<Vec<usize>>)
+) -> (BspTree3D<F>, Vec<gmath::ProjVec4<F>>, Vec<Vec<usize>>)
 where
     F: OrderedField + Integer + From<i128>,
 {

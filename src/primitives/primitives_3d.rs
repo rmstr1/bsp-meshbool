@@ -1,10 +1,6 @@
 use super::{Hyperplane, Intersect, Point};
 use crate::trait_aliases::Field;
-use gmath::{
-    kvec::KVec,
-    vec3::{ProjVec3, Vec3},
-    vec4::ProjVec4,
-};
+use gmath::{KVec, ProjVec3, ProjVec4, Vec3};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_rational::Ratio;

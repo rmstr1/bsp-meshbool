@@ -2,9 +2,9 @@ use super::util::{connecting_triangles, loop_connecting_triangles};
 use crate::bsp::BspTree3D;
 use crate::primitives::Plane3D;
 use crate::trait_aliases::OrderedField;
-use gmath::motor4::Motor4;
-use gmath::vec3::{ProjVec3, Vec3};
-use gmath::vec4::ProjVec4;
+use gmath::Motor4;
+use gmath::ProjVec4;
+use gmath::{ProjVec3, Vec3};
 use num_integer::Integer;
 use rand::prelude::*;
 
