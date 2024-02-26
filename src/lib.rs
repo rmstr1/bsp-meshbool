@@ -44,19 +44,28 @@ mod tests {
 
         let unit_length: f64 = 100.0; // 1m
 
-        // test 2d bsp tree..
-        /*{
-            println!("===================== generate 2d bsp ===================== ");
-            let mut bsp_circ = brushes::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
-            bsp_circ.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
-            dbg!(bsp_circ.boundary_line_segments().len());
-            dbg!(brushes::simply_connected_curve_from_bsp_tree_2d(&bsp_circ).len());
+        // test empty bsp tree..
+        {
+            println!("===================== generate empty bsp (just bounding box) ===================== ");
+            let bsp = bsp::BspTree3D::new(100);
+            let empty = PolyMesh::from_bsp_tree(&bsp);
+            let _ = empty.save_to_obj_y_up("./meshes", "empty", 1.0 / unit_length);
+            println!("empty saved!~~~");
+        }
 
-            let mut bsp = BspTree2D::<i128>::new(100);
-            bsp.cut(Line2D::from_n_and_r0(vec2(1, 1), vec2(5, 5)));
-            dbg!(bsp.boundary_line_segments().len());
-            dbg!(brushes::simply_connected_curve_from_bsp_tree_2d(&bsp).len());
-        }*/
+        // test 2d bsp tree..
+        {
+            println!("===================== extruded 2d bsp ===================== ");
+            let bsp_2d = brushes::brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
+            //bsp_2d.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
+
+            let mut bsp_3d = bsp_2d.extrude_z(1000);
+            bsp_3d.cut(Plane3D::from_n_and_r0(vec3(0, 1, 1), vec3(0, 0, 10)));
+            let mut extrude_z = PolyMesh::from_bsp_tree(&bsp_3d);
+            extrude_z.simplify();
+            let _ = extrude_z.save_to_obj_y_up("./meshes", "extrude_z_and_cut", 1.0 / unit_length);
+            println!("extrude_z_and_cut saved!~~~");
+        }
 
         // test columnd
         {

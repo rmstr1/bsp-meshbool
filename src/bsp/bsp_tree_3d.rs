@@ -237,17 +237,25 @@ where
                                             }
 
                                             // add intersection points of shapes that do not contain the current plane, but may still intersect it at its border
-                                            for (_id, other_plane_id, reprune_shape) in
-                                                other_plane_ids.iter().flat_map(|other_plane_id| {
-                                                    let sibling_id = sibling_mapping[other_plane_id];
-                                                    self.iter_subtree_leafs(sibling_id).filter_map(|node_id| {
-                                                        Some((
-                                                            node_id,
-                                                            *other_plane_id,
-                                                            leaf_shapes_cache.get(&node_id)?,
+                                            for (_id, other_plane_id, reprune_shape) in other_plane_ids
+                                                .iter()
+                                                .filter_map(|other_plane_id| {
+                                                    if let Some(sibling_id) = sibling_mapping.get(other_plane_id) {
+                                                        Some(self.iter_subtree_leafs(*sibling_id).filter_map(
+                                                            |node_id| {
+                                                                Some((
+                                                                    node_id,
+                                                                    *other_plane_id,
+                                                                    leaf_shapes_cache.get(&node_id)?,
+                                                                ))
+                                                            },
                                                         ))
-                                                    })
+                                                    } else {
+                                                        // sibling_mapping might not contain other_plane_id if the plane is adjacent to the bouunding box.
+                                                        None
+                                                    }
                                                 })
+                                                .flatten()
                                             {
                                                 if let Some(cut_cut_points) = cut_face.get_points_on_line_segment(
                                                     &reprune_shape,

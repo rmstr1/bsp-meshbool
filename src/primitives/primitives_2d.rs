@@ -106,7 +106,7 @@ where
         let x = self.x().clone();
         let y = self.y().clone();
         let w = self.w().clone();
-        Plane3D::from_coefs([x, y, F::zero(), w])
+        Plane3D::from_projvec_coords(x, y, F::zero(), w)
     }
 }
 

@@ -1,10 +1,10 @@
 use super::bsp_node::{BspNode, Internal};
 use super::bsp_tree::{BoundaryPolytope, BspTree};
+use super::bsp_tree_3d::BspTree3D;
 use super::convex_shape_2d::ConvexShape2D;
-use crate::primitives::{Line2D, Point2D};
+use crate::primitives::{Line2D, Plane3D, Point2D};
 use crate::trait_aliases::OrderedField;
-use gmath::ProjVec3;
-use gmath::Vec2;
+use gmath::{vec3, ProjVec3, Vec2};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
@@ -308,5 +308,35 @@ where
             .into_iter()
             .map(|pt| gmath::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef.to_f64().unwrap())))
             .collect()
+    }
+
+    /// Note: only works for simply-connected shape
+    pub fn extrude_z(&self, bb_size: F) -> BspTree3D<F>
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        let nodes_3d = self
+            .nodes
+            .iter()
+            .map(|node| match node {
+                BspNode::Internal(internal) => BspNode::<F, 3>::Internal(Internal {
+                    splitter: internal.splitter.extrude_z(),
+                    front: internal.front,
+                    back: internal.back,
+                }),
+                BspNode::Leaf(is_inside) => BspNode::<F, 3>::Leaf(*is_inside),
+            })
+            .collect();
+        let mut extruded = BspTree3D::new(bb_size);
+        //extruded.cut(Plane3D::from_n_and_r0(
+        //    vec3(F::zero(), F::zero(), F::one()),
+        //    vec3(F::zero(), F::zero(), F::one()),
+        //));
+        //extruded.cut(Plane3D::from_n_and_r0(
+        //    vec3(F::zero(), F::zero(), -F::one()),
+        //    vec3(F::zero(), F::zero(), -F::one()),
+        //));
+        extruded.nodes = nodes_3d;
+        extruded
     }
 }
