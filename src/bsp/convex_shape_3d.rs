@@ -7,7 +7,7 @@ use crate::trait_aliases::OrderedField;
 use gmath::vec3::vec3;
 use std::collections::{HashMap, HashSet};
 
-pub type ConvexShape3D<F> = ConvexShape<F, 3>;
+pub(crate) type ConvexShape3D<F> = ConvexShape<F, 3>;
 
 impl<F> Splittable<F, 3> for ConvexShape3D<F>
 where

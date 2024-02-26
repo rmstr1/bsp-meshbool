@@ -13,8 +13,8 @@ where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
 {
-    pub nodes: Vec<BspNode<F, DIM>>,
-    pub bounding_shape: ConvexShape<F, DIM>,
+    pub(crate) nodes: Vec<BspNode<F, DIM>>,
+    pub(crate) bounding_shape: ConvexShape<F, DIM>,
 }
 
 type SiblingMapping = HashMap<HyperplaneIndex, NodeIndex>;

@@ -4,11 +4,11 @@ use gmath::combinatorics::binomial;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
-pub type HyperplaneIndex = usize;
-pub type PointEntry<F, const DIM: usize> = (Point<F, DIM>, [HyperplaneIndex; DIM]);
+pub(crate) type HyperplaneIndex = usize;
+pub(crate) type PointEntry<F, const DIM: usize> = (Point<F, DIM>, [HyperplaneIndex; DIM]);
 
 #[derive(Clone, Debug, Default)]
-pub struct ConvexShape<F, const DIM: usize>
+pub(crate) struct ConvexShape<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,
@@ -19,7 +19,7 @@ where
 }
 
 #[derive(Clone, Debug)]
-pub enum SplitResult<F, const DIM: usize>
+pub(crate) enum SplitResult<F, const DIM: usize>
 where
     [(); binomial(DIM + 0 + 1, 1)]:,
     [(); binomial(DIM + 0 + 1, DIM)]:,

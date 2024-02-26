@@ -10,7 +10,6 @@ pub mod architecture;
 pub mod brushes;
 pub mod bsp;
 pub mod interpolation;
-pub mod layout;
 pub mod param;
 pub mod polymesh;
 pub mod primitives;
@@ -22,6 +21,11 @@ pub mod sorted_tuple;
 pub mod trait_aliases;
 pub mod tree_traversal;
 pub mod util;
+
+pub use crate::bsp::{BspTree, BspTree2D, BspTree3D};
+pub use crate::polymesh::PolyMesh;
+
+pub use crate::brushes::{arches, brick, brush_builder, brushes_2d, brushes_3d, consts, notch, profiles, sweep};
 
 #[cfg(test)]
 mod tests {

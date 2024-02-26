@@ -6,7 +6,7 @@ use crate::trait_aliases::OrderedField;
 use gmath::vec2::vec2;
 use std::collections::{HashMap, HashSet};
 
-pub type ConvexShape2D<F> = ConvexShape<F, 2>;
+pub(crate) type ConvexShape2D<F> = ConvexShape<F, 2>;
 
 impl<F> Splittable<F, 2> for ConvexShape2D<F>
 where

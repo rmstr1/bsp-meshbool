@@ -1,7 +1,7 @@
 use std::hash::Hash;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct SortedTuple(usize, usize);
+pub(crate) struct SortedTuple(usize, usize);
 
 impl SortedTuple {
     pub fn new(a: usize, b: usize) -> SortedTuple {

@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-pub struct TreeBreadthFirstIter<TNode, FChildren> {
+pub(crate) struct TreeBreadthFirstIter<TNode, FChildren> {
     deque: VecDeque<TNode>,
     children_fn: FChildren,
 }
@@ -29,7 +29,7 @@ where
     }
 }
 
-pub struct TreeDepthFirstIter<TNode, FChildren> {
+pub(crate) struct TreeDepthFirstIter<TNode, FChildren> {
     stack: Vec<TNode>,
     children_fn: FChildren,
 }

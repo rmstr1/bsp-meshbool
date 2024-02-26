@@ -3,7 +3,7 @@ use gmath::combinatorics::binomial;
 use num_traits::Signed;
 use std::fmt::Debug;
 
-pub type NodeIndex = usize;
+pub(crate) type NodeIndex = usize;
 
 #[derive(Copy, Clone, Debug)]
 pub(crate) enum BspNode<F, const DIM: usize>
