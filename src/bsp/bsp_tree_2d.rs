@@ -328,14 +328,6 @@ where
             })
             .collect();
         let mut extruded = BspTree3D::new(bb_size);
-        //extruded.cut(Plane3D::from_n_and_r0(
-        //    vec3(F::zero(), F::zero(), F::one()),
-        //    vec3(F::zero(), F::zero(), F::one()),
-        //));
-        //extruded.cut(Plane3D::from_n_and_r0(
-        //    vec3(F::zero(), F::zero(), -F::one()),
-        //    vec3(F::zero(), F::zero(), -F::one()),
-        //));
         extruded.nodes = nodes_3d;
         extruded
     }
