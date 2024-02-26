@@ -1,89 +1,12 @@
+use super::util::{connecting_triangles, loop_connecting_triangles};
 use crate::bsp::BspTree3D;
 use crate::primitives_3d::Plane3D;
 use crate::trait_aliases::OrderedField;
 use gmath::motor4::Motor4;
-use gmath::vec2::Vec2;
 use gmath::vec3::{ProjVec3, Vec3};
 use gmath::vec4::ProjVec4;
 use num_integer::Integer;
-use num_traits::{NumAssignRef, NumRef, Signed};
 use rand::prelude::*;
-
-/// NOTE: triangles are facing out if ring indices are provided in counterclockwise order
-pub fn connecting_triangles(
-    n_verts: usize,
-    start_index: usize,
-    max_index: usize,
-    closed: bool,
-) -> impl Iterator<Item = [usize; 3]> {
-    assert!(n_verts > 2);
-
-    let end = if closed { n_verts } else { n_verts - 1 };
-
-    (0..end).flat_map(move |index| {
-        let a_left = start_index + index;
-        let a_right = start_index + (index + 1) % n_verts;
-        let b_left = (a_left + n_verts) % max_index;
-        let b_right = (a_right + n_verts) % max_index;
-
-        [[a_left, a_right, b_right], [b_right, b_left, a_left]]
-    })
-}
-
-// NOTE: triangles are facing out if ring indices are provided in counterclockwise order
-pub fn loop_connecting_triangles<F>(a_verts: &[Vec2<F>], b_verts: &[Vec2<F>], offset: usize) -> Vec<[usize; 3]>
-where
-    F: Clone + NumRef + NumAssignRef + Signed + PartialOrd<F>,
-{
-    let a_len = a_verts.len();
-    let b_len = b_verts.len();
-    assert!(a_len > 0);
-    assert!(b_len > 0);
-
-    let a_first = a_verts[0].clone();
-    let (b_start_index, _) = b_verts
-        .iter()
-        .enumerate()
-        .min_by(|(_, a), (_, b)| {
-            (a_first.clone() - *a)
-                .norm_squared()
-                .partial_cmp(&(a_first.clone() - *b).norm_squared())
-                .unwrap()
-        })
-        .unwrap();
-
-    let mut b_verts_rotated = b_verts.to_vec();
-    b_verts_rotated.rotate_left(b_start_index);
-
-    let mut res = Vec::with_capacity(a_len + b_len);
-
-    let mut a_id = 0;
-    let mut b_id = 0;
-    while a_id < a_len || b_id < b_len {
-        let a_1 = a_verts[a_id % a_len].clone();
-        let a_2 = a_verts[(a_id + 1) % a_len].clone();
-        let b_1 = b_verts_rotated[b_id % b_len].clone();
-        let b_2 = b_verts_rotated[(b_id + 1) % b_len].clone();
-
-        if (b_id >= b_len) || ((a_id < a_len) && (b_1 - a_2).norm_squared() < (a_1 - b_2).norm_squared()) {
-            res.push([
-                offset + a_id,
-                offset + (a_id + 1) % a_len,
-                offset + a_len + b_id % b_len,
-            ]);
-            a_id += 1;
-        } else {
-            res.push([
-                offset + a_id % a_len,
-                offset + a_len + (b_id + 1) % b_len,
-                offset + a_len + b_id,
-            ]);
-            b_id += 1;
-        }
-    }
-
-    res
-}
 
 pub fn curve_points_to_motors_and_planes(
     curve: &[Vec3<f64>],
@@ -345,57 +268,3 @@ where
 // open profile, sweep curve is 2d, add plansey as ymin, ymax of 2d profile e.g. pallisades
 
 // TODO: extruded 2d shape
-
-pub fn extrude_profile<F>(
-    bb_size: F,
-    profile_curve: &[Vec2<f64>],
-    center: Vec3<f64>,
-    forward_vector: Vec3<f64>,
-    up_vector: Vec3<f64>,
-    thickness: f64,
-) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
-where
-    F: OrderedField + Integer + From<i128>,
-{
-    let right_vector = up_vector.cross(forward_vector);
-
-    let (a_verts, b_verts): (Vec<_>, Vec<_>) = profile_curve
-        .iter()
-        .map(|point| {
-            let a_f64 = (center + right_vector * point.x() + up_vector * point.y() - forward_vector * thickness / 2.0)
-                .with_w(1.0);
-            let b_f64 = (center + right_vector * point.x() + up_vector * point.y() + forward_vector * thickness / 2.0)
-                .with_w(1.0);
-
-            (
-                ProjVec4::new(a_f64.coefs.map(|coef| F::from((coef * 1000.0).round() as i128))),
-                ProjVec4::new(b_f64.coefs.map(|coef| F::from((coef * 1000.0).round() as i128))),
-            )
-        })
-        .unzip();
-
-    let verts: Vec<_> = a_verts.into_iter().chain(b_verts.into_iter()).collect();
-    let mut faces: Vec<_> = connecting_triangles(verts.len() / 2, 0, verts.len(), true)
-        .map(|tri| tri.to_vec())
-        .collect();
-
-    let mut bsp = BspTree3D::new(bb_size);
-
-    let mut rng = thread_rng();
-    faces.shuffle(&mut rng);
-    bsp.add_facelist(&verts, &faces);
-
-    let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
-
-    bsp.cut(Plane3D::from_n_and_r0(
-        convert(-forward_vector * 1000.0),
-        convert(center - forward_vector * thickness / 2.0),
-    ));
-
-    bsp.cut(Plane3D::from_n_and_r0(
-        convert(forward_vector * 1000.0),
-        convert(center + forward_vector * thickness / 2.0),
-    ));
-
-    (bsp, verts, faces)
-}

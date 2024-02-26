@@ -1,5 +1,5 @@
 use super::consts::R_BB;
-use super::sweep::extrude_profile;
+use super::extrude::extrude_profile;
 use crate::bsp::BspTree3D;
 use crate::param::Param;
 use crate::trait_aliases::OrderedField;

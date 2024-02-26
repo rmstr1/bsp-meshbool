@@ -1,9 +1,9 @@
 use super::consts::R_BB;
 use super::notch::NotchBuilder;
 use crate::bsp::BspTree3D;
-use crate::param::Param;
 use crate::interpolation::lerp;
-use crate::primitives_3d::{Plane3D, Point3D};
+use crate::param::Param;
+use crate::primitives_3d::Plane3D;
 use crate::sampling;
 use crate::trait_aliases::OrderedField;
 use gmath::kvec::KVec;

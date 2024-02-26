@@ -1,4 +1,3 @@
-use super::brush_builder::BrushBuilder;
 use super::notch::NotchBuilder;
 use crate::brushes::brushes_3d;
 use crate::bsp::BspTree3D;
@@ -30,8 +29,8 @@ impl Default for BrickBuilder {
     }
 }
 
-impl BrushBuilder<i128> for BrickBuilder {
-    fn build<F>(&self, rng: &mut impl rand::Rng) -> BspTree3D<F>
+impl BrickBuilder {
+    pub fn build<F>(&self, rng: &mut impl rand::Rng) -> BspTree3D<F>
     where
         F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
     {

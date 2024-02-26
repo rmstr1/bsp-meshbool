@@ -25,12 +25,11 @@ pub mod util;
 pub use crate::bsp::{BspTree, BspTree2D, BspTree3D};
 pub use crate::polymesh::PolyMesh;
 
-pub use crate::brushes::{arches, brick, brush_builder, brushes_2d, brushes_3d, consts, notch, profiles, sweep};
+pub use crate::brushes::{arches, brick, brushes_2d, brushes_3d, consts, notch, profiles, sweep};
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::brushes::brush_builder::BrushBuilder;
     use crate::bsp::{BspTree2D, BspTree3D};
     use crate::param::Param;
     use crate::polymesh::PolyMesh;
