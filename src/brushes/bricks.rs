@@ -97,13 +97,12 @@ where
     let ry = size[1] / 2;
     let h = size[2];
 
-    let cap: Vec<_> =
-        super::brushes_2d::aa_square_points(vec2(0.0, 0.0), (rx - bevel[0]) as f64, (ry - bevel[1]) as f64)
-            .map(|v| v.with_w(1.0))
-            .collect();
+    let cap: Vec<_> = super::curves_2d::aa_square_curve(vec2(0.0, 0.0), (rx - bevel[0]) as f64, (ry - bevel[1]) as f64)
+        .map(|v| v.with_w(1.0))
+        .collect();
 
     let body: Vec<_> = if side_bevel {
-        super::brushes_2d::aa_square_beveled_points(
+        super::curves_2d::aa_square_beveled_curve(
             vec2(0.0, 0.0),
             rx as f64,
             ry as f64,
@@ -113,7 +112,7 @@ where
         .map(|v| v.with_w(1.0))
         .collect()
     } else {
-        super::brushes_2d::aa_square_points(vec2(0.0, 0.0), rx as f64, ry as f64)
+        super::curves_2d::aa_square_curve(vec2(0.0, 0.0), rx as f64, ry as f64)
             .map(|v| v.with_w(1.0))
             .collect()
     };

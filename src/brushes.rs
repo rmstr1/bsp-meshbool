@@ -3,6 +3,7 @@ pub mod bricks;
 pub mod brushes_2d;
 pub mod brushes_3d;
 pub mod consts;
+pub mod curves_2d;
 pub mod extrude;
 pub mod notch;
 pub mod profiles;
