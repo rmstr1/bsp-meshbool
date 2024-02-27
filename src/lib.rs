@@ -233,7 +233,7 @@ mod tests {
             // ---
 
             let (sweep_bsp, verts, faces) =
-                brushes::sweep::loop_sweep_profile(BigInt::from(10000), &profile_loop, &sweep_loop);
+                brushes::sweep::sweep_profile_along_loop(BigInt::from(10000), &profile_loop, &sweep_loop);
             dbg!(sweep_bsp.size());
             println!("sweep_bsp generated!");
 

@@ -49,7 +49,7 @@ pub fn curve_points_to_motors_and_planes(
         .collect()
 }
 
-pub fn sweep_profile_facelist<F>(
+pub fn sweep_profile_as_facelist<F>(
     profile_curve: &[ProjVec3<f64>],
     sweep_curve: &[Vec3<f64>],
     start_direction: Vec3<f64>,
@@ -123,7 +123,7 @@ pub fn sweep_profile<F>(
 where
     F: OrderedField + Integer + From<i128>,
 {
-    let (verts, mut faces) = sweep_profile_facelist(
+    let (verts, mut faces) = sweep_profile_as_facelist(
         profile_curve,
         sweep_curve,
         start_direction,
@@ -135,6 +135,7 @@ where
     let mut bsp = BspTree3D::new(bb_size);
 
     if !sweep_loop {
+        // Add caps if profile is not swept along a loop
         let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
 
         bsp.cut(Plane3D::from_n_and_r0(
@@ -147,7 +148,8 @@ where
             convert(sweep_curve[sweep_curve.len() - 1]),
         ));
     }
-    // TODO: cap for open profiles
+
+    // TODO: cap for open profiles, i.e. a column defined by its profile and swept in a loop.
 
     let mut rng = thread_rng();
     faces.shuffle(&mut rng);
@@ -156,7 +158,7 @@ where
     (bsp, verts, faces)
 }
 
-pub fn loop_sweep_profile<F>(
+pub fn sweep_profile_along_loop<F>(
     bb_size: F,
     profile_curve: &[ProjVec3<f64>],
     sweep_curve: &[Vec3<f64>],
@@ -266,5 +268,3 @@ where
 
 // TODO: capped loop sweep
 // open profile, sweep curve is 2d, add plansey as ymin, ymax of 2d profile e.g. pallisades
-
-// TODO: extruded 2d shape
