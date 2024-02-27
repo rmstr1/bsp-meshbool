@@ -44,7 +44,7 @@ impl BrickBuilder {
                 which[1],
                 which[2],
             ),
-            Some(Bevel::Corners(depth)) => brushes_3d::brick_clipped(size, depth.value(rng), rng),
+            Some(Bevel::Corners(depth)) => brushes_3d::brick_clipped(size, depth.value(rng)),
             None => brushes_3d::brick(size),
         };
 

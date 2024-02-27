@@ -419,7 +419,7 @@ where
     bsp
 }
 
-pub fn brick_clipped<F>(size: [i128; 3], clip_depth: i128, rng: &mut impl rand::Rng) -> BspTree3D<F>
+pub fn brick_clipped<F>(size: [i128; 3], clip_depth: i128) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
 {
@@ -455,7 +455,7 @@ pub fn brick_notched<F>(
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
 {
-    let mut base = brick_clipped(size, notch_size[0], rng);
+    let mut base = brick_clipped(size, notch_size[0]);
 
     let edges = &base.edges_filtered(min_edge_length, max_edge_interior_angle);
     let edges_f64: Vec<_> = edges
