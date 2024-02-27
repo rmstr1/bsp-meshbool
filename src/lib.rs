@@ -23,7 +23,7 @@ pub mod util;
 pub use crate::bsp::{BspTree, BspTree2D, BspTree3D};
 pub use crate::polymesh::PolyMesh;
 
-pub use crate::brushes::{arches, brick, brushes_2d, brushes_3d, consts, notch, profiles, sweep};
+pub use crate::brushes::{arches, bricks, brushes_2d, brushes_3d, consts, notch, profiles, sweep};
 
 #[cfg(test)]
 mod tests {
@@ -96,7 +96,7 @@ mod tests {
         // test brick_notched
         {
             println!("===================== generate brick_notched ===================== ");
-            let bsp = brushes::brushes_3d::brick_notched::<BigInt>(
+            let bsp = brushes::bricks::brick_notched::<BigInt>(
                 [160, 160, 800],
                 [9, 110],
                 0.0,
@@ -115,7 +115,7 @@ mod tests {
         // test brick_notched
         {
             println!("===================== generate brick_clipped ===================== ");
-            let bsp = brushes::brushes_3d::brick_clipped::<BigInt>([160, 160, 800], 10, &mut rng);
+            let bsp = brushes::bricks::brick_clipped::<BigInt>([160, 160, 800], 10);
             let mut brick_clipped = PolyMesh::from_bsp_tree(&bsp);
             //let _ = brick_clipped.save_to_obj_y_up("./meshes", "brick_clipped_unsimplified", 1.0 / unit_length);
             brick_clipped.simplify();
@@ -160,7 +160,7 @@ mod tests {
         {
             println!("===================== generate test brick ===================== ");
 
-            let bsp = brushes::brushes_3d::brick_beveled_bottom::<BigInt>([120, 50, 40], [16, 16, 16]);
+            let bsp = brushes::bricks::brick_beveled_bottom::<BigInt>([120, 50, 40], [16, 16, 16]);
             let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp);
             brick_mesh.simplify();
             let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_mesh", 1.0 / unit_length);

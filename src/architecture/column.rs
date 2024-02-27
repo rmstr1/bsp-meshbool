@@ -1,6 +1,6 @@
 use crate::param::Param;
 use crate::sampling;
-use crate::{brushes::brushes_3d, bsp::BspTree3D, trait_aliases::OrderedField};
+use crate::{brushes::bricks, brushes::brushes_3d, bsp::BspTree3D, trait_aliases::OrderedField};
 use gmath::vec2;
 use num_integer::Integer;
 
@@ -23,8 +23,7 @@ impl ColumnBuilder {
         let full_height = self.full_height.value(rng);
         let body_height = full_height - base_height - capital_height;
 
-        let base =
-            brushes_3d::brick_beveled_top::<F>([width + width / 4, width + width / 4, base_height], [width / 16; 3]);
+        let base = bricks::brick_beveled_top::<F>([width + width / 4, width + width / 4, base_height], [width / 16; 3]);
 
         let mut body =
             brushes_3d::column_notched::<F>([width - width / 3, width, body_height], self.notch_size, 5, rng);

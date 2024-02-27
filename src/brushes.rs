@@ -1,5 +1,5 @@
 pub mod arches;
-pub mod brick;
+pub mod bricks;
 pub mod brushes_2d;
 pub mod brushes_3d;
 pub mod consts;

@@ -1,5 +1,5 @@
 use super::consts::R_BB;
-use super::extrude::extrude_profile;
+use super::extrude::extrude_profile_curve;
 use crate::bsp::BspTree3D;
 use crate::param::Param;
 use crate::trait_aliases::OrderedField;
@@ -27,7 +27,7 @@ where
         vec2(width / 2.0, 0.0),
     ];
 
-    extrude_profile(
+    extrude_profile_curve(
         F::from(R_BB),
         &profile_curve,
         center,

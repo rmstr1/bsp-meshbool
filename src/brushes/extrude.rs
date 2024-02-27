@@ -8,7 +8,7 @@ use gmath::Vec3;
 use num_integer::Integer;
 use rand::prelude::*;
 
-pub fn extrude_profile<F>(
+pub fn extrude_profile_curve<F>(
     bb_size: F,
     profile_curve: &[Vec2<f64>],
     center: Vec3<f64>,
