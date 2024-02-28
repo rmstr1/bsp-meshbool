@@ -7,8 +7,6 @@ use gmath::vec2;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 
-// TODO: three point arch;four point arch(== pointed 3 point arch == tudor arch); rounded corner arch, segmental arch,  trefoil arch, Shouldered flat arch, etc..
-
 pub fn square_arch<F>(width: i128, height: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
@@ -16,8 +14,6 @@ where
     aa_square(vec2(0, height / 2), width / 2, height / 2, r_bb)
 }
 
-/// round arch with center at (0, 0)
-/// h: full height, r: half-width
 pub fn round_arch<F>(width: i128, height: i128, n_circle_points: usize, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
@@ -61,8 +57,6 @@ where
     base_arch
 }
 
-/// round arch with center at (0, 0)
-/// h: full height, r: half-width, w: arch width
 pub fn pointed_arch<F>(width: i128, height: i128, radius: i128, n_circle_points: usize, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
@@ -87,7 +81,7 @@ pub fn three_centered_arch<F>(
     width: i128,
     height: i128,
     r_small: i128,
-    arch_height: i128, // (from 0 to r)
+    arch_height: i128, // (from 0 to r); radius of large circle is calculated from this
     n_circle_points: usize,
     r_bb: i128,
 ) -> BspTree2D<F>
@@ -163,8 +157,6 @@ where
     base
 }
 
-/// round arch with center at (0, 0)
-/// h: full height, r: half-width, w: arch width
 /// TODO: actual h is lower than given h
 pub fn four_centered_arch<F>(
     width: i128,
@@ -223,6 +215,7 @@ where
     base
 }
 
+/// i.e. house with angled roof
 pub fn triangle_arch<F>(width: i128, height: i128, triangle_height: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
