@@ -9,23 +9,24 @@ use num_traits::ToPrimitive;
 
 // TODO: three point arch;four point arch(== pointed 3 point arch == tudor arch); rounded corner arch, segmental arch,  trefoil arch, Shouldered flat arch, etc..
 
-pub fn square_arch<F>(half_width: i128, h: i128, r_bb: i128) -> BspTree2D<F>
+pub fn square_arch<F>(width: i128, height: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    aa_square(vec2(0, h.clone() / 2), half_width.clone(), h.clone() / 2, r_bb.clone())
+    aa_square(vec2(0, height / 2), width / 2, height / 2, r_bb)
 }
 
 /// round arch with center at (0, 0)
 /// h: full height, r: half-width
-pub fn round_arch<F>(r: i128, h: i128, n_circle_points: usize, r_bb: i128) -> BspTree2D<F>
+pub fn round_arch<F>(width: i128, height: i128, n_circle_points: usize, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    let mut base = square_arch(r.clone(), h.clone() - r.clone(), r_bb.clone());
+    let r = width / 2;
+    let mut base = square_arch(width, height - r, r_bb);
 
     let circle = circle(
-        vec2(0.0, (h - r.clone()).to_f64().unwrap()),
+        vec2(0.0, (height - r).to_f64().unwrap()),
         vec2(0.0, 1.0),
         r.to_f64().unwrap(),
         n_circle_points,
@@ -42,15 +43,15 @@ where
     base
 }
 
-pub fn segmental_arch<F>(r: i128, width: i128, h: i128, n_circle_points: usize, r_bb: i128) -> BspTree2D<F>
+pub fn segmental_arch<F>(width: i128, height: i128, radius: i128, n_circle_points: usize, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    let mut base_arch = round_arch(r, h, n_circle_points, r_bb);
+    let mut base_arch = round_arch(radius * 2, height, n_circle_points, r_bb);
 
     base_arch.cut(Line2D::from_n_and_r0(
         vec2(-F::one(), F::zero()),
-        vec2(F::from(-width.clone() / 2), F::zero()),
+        vec2(F::from(-width / 2), F::zero()),
     ));
     base_arch.cut(Line2D::from_n_and_r0(
         vec2(F::one(), F::zero()),
@@ -62,20 +63,20 @@ where
 
 /// round arch with center at (0, 0)
 /// h: full height, r: half-width, w: arch width
-pub fn pointed_arch<F>(r: i128, width: i128, h: i128, n_circle_points: usize, r_bb: i128) -> BspTree2D<F>
+pub fn pointed_arch<F>(width: i128, height: i128, radius: i128, n_circle_points: usize, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    let d = F::from(width / 2 - r.clone());
+    let d = width / 2 - radius;
 
-    let pointed_arch_height = ((r.pow(2) - (r - (width / 2)).pow(2)) as f64).sqrt().round() as i128; // actual height of pointed arch
-    let add_height = r - pointed_arch_height; // height that needs to be added to round arched to get pointed arch of height h
+    let pointed_arch_height = ((radius.pow(2) - (radius - (width / 2)).pow(2)) as f64).sqrt().round() as i128; // actual height of pointed arch
+    let add_height = radius - pointed_arch_height; // height that needs to be added to round arched to get pointed arch of height h
 
-    let mut arch = round_arch(r, h + add_height, n_circle_points, r_bb);
+    let mut arch = round_arch(radius * 2, height + add_height, n_circle_points, r_bb);
     let mut right_arch = arch.clone();
 
-    arch.translate([-d.clone(), F::zero()]);
-    right_arch.translate([d, F::zero()]);
+    arch.translate([-d, 0]);
+    right_arch.translate([d, 0]);
 
     arch.intersect(right_arch);
 
@@ -83,10 +84,10 @@ where
 }
 
 pub fn three_centered_arch<F>(
+    width: i128,
+    height: i128,
     r_small: i128,
     arch_height: i128, // (from 0 to r)
-    width: i128,
-    h: i128,
     n_circle_points: usize,
     r_bb: i128,
 ) -> BspTree2D<F>
@@ -95,7 +96,7 @@ where
 {
     assert!(arch_height > r_small);
 
-    let h_f = (h).to_f64().unwrap();
+    let h_f = (height).to_f64().unwrap();
     let w_f = (width).to_f64().unwrap();
     let arch_height_f = (arch_height).to_f64().unwrap();
     let r_small_f = (r_small).to_f64().unwrap();
@@ -120,7 +121,7 @@ where
     // so the points are placed more evenly on the arch?
     let large_side_cut_distance = left_contact_point.x().abs();
 
-    let mut base = square_arch(width.clone() / 2, h.clone() - arch_height.clone(), r_bb.clone());
+    let mut base = square_arch(width, height - arch_height, r_bb);
 
     let small_circle_l = circle(
         vec2(-w_f / 2.0 + r_small_f, h_f - arch_height_f),
@@ -166,43 +167,55 @@ where
 /// h: full height, r: half-width, w: arch width
 /// TODO: actual h is lower than given h
 pub fn four_centered_arch<F>(
+    width: i128,
+    height: i128,
     r_small: i128,
     arch_height: i128, // (from 0 to r)
     three_centered_width: i128,
-    width: i128,
-    h: i128,
     n_circle_points: usize,
     r_bb: i128,
 ) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    let d = F::from(width / 2 - three_centered_width.clone() / 2);
+    let d = (width - three_centered_width) / 2;
 
-    let mut arch = three_centered_arch(r_small, arch_height, three_centered_width, h, n_circle_points, r_bb);
+    let mut arch = three_centered_arch(
+        r_small,
+        arch_height,
+        three_centered_width,
+        height,
+        n_circle_points,
+        r_bb,
+    );
     let mut right_arch = arch.clone();
 
-    arch.translate([-d.clone(), F::zero()]);
-    right_arch.translate([d, F::zero()]);
+    arch.translate([-d, 0]);
+    right_arch.translate([d, 0]);
 
     arch.intersect(right_arch);
 
     arch
 }
 
-pub fn rounded_corner_arch<F>(r: i128, width: i128, h: i128, n_circle_points: usize, r_bb: i128) -> BspTree2D<F>
+pub fn rounded_corner_arch<F>(
+    width: i128,
+    height: i128,
+    radius: i128,
+    n_circle_points: usize,
+    r_bb: i128,
+) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    let d_inner_i128 = width.clone() / 2 - r.clone();
-    let d_inner = F::from(d_inner_i128);
+    let width_inner = width - radius * 2;
 
-    let mut arch_left = round_arch(r, h.clone(), n_circle_points, r_bb.clone());
+    let mut arch_left = round_arch(radius * 2, height, n_circle_points, r_bb);
     let mut arch_right = arch_left.clone();
-    arch_left.translate([-d_inner.clone(), F::zero()]);
-    arch_right.translate([d_inner.clone(), F::zero()]);
+    arch_left.translate([-width_inner / 2, 0]);
+    arch_right.translate([width_inner / 2, 0]);
 
-    let mut base = square_arch(d_inner_i128, h.clone(), r_bb);
+    let mut base = square_arch(width_inner, height, r_bb);
 
     base.union(arch_left);
     base.union(arch_right);
@@ -210,7 +223,7 @@ where
     base
 }
 
-pub fn triangle_arch<F>(triangle_height: i128, width: i128, h: i128, r_bb: i128) -> BspTree2D<F>
+pub fn triangle_arch<F>(width: i128, height: i128, triangle_height: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
@@ -218,9 +231,9 @@ where
 
     let points: Vec<_> = vec![
         projvec3(rx.clone(), F::zero(), F::one()),
-        projvec3(rx.clone(), F::from(h - triangle_height), F::one()),
-        projvec3(F::zero(), F::from(h), F::one()),
-        projvec3(-rx.clone(), F::from(h - triangle_height), F::one()),
+        projvec3(rx.clone(), F::from(height - triangle_height), F::one()),
+        projvec3(F::zero(), F::from(height), F::one()),
+        projvec3(-rx.clone(), F::from(height - triangle_height), F::one()),
         projvec3(-rx, F::zero(), F::one()),
     ];
 
