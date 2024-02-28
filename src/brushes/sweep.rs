@@ -55,7 +55,6 @@ pub fn sweep_profile_as_facelist<F>(
     start_direction: Vec3<f64>,
     end_direction: Vec3<f64>,
     sweep_loop: bool,
-    closed_loop_profile: bool,
 ) -> (Vec<ProjVec4<F>>, Vec<Vec<usize>>)
 where
     F: OrderedField + Integer + From<i128>,
@@ -101,7 +100,7 @@ where
                     profile_curve.len(),
                     index * profile_curve.len(),
                     sweep_curve.len() * profile_curve.len(),
-                    closed_loop_profile,
+                    true,
                 )
                 .map(|tri| tri.to_vec()),
             );
@@ -118,19 +117,12 @@ pub fn sweep_profile<F>(
     start_direction: Vec3<f64>,
     end_direction: Vec3<f64>,
     sweep_loop: bool,
-    closed_loop_profile: bool,
 ) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
 where
     F: OrderedField + Integer + From<i128>,
 {
-    let (verts, mut faces) = sweep_profile_as_facelist(
-        profile_curve,
-        sweep_curve,
-        start_direction,
-        end_direction,
-        sweep_loop,
-        closed_loop_profile,
-    );
+    let (verts, mut faces) =
+        sweep_profile_as_facelist(profile_curve, sweep_curve, start_direction, end_direction, sweep_loop);
 
     let mut bsp = BspTree3D::new(bb_size);
 
@@ -170,15 +162,7 @@ where
     let end_direction = sweep_curve[0] - sweep_curve[sweep_curve.len() - 1];
     let mut sweep_curve_loop = sweep_curve.to_vec();
     sweep_curve_loop.push(sweep_curve_loop[0]);
-    sweep_profile(
-        bb_size,
-        profile_curve,
-        sweep_curve,
-        end_direction,
-        end_direction,
-        true,
-        true,
-    )
+    sweep_profile(bb_size, profile_curve, sweep_curve, end_direction, end_direction, true)
 }
 
 pub fn sweep_multi_profile_curve<F>(
