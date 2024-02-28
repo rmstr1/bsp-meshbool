@@ -185,7 +185,7 @@ where
                             }
                     })
                 {
-                    let vert = self.halfedge_mesh.get_vert(vert_id).clone();
+                    let vert = self.halfedge_mesh.vert(vert_id).clone();
 
                     if second_face.is_none() {
                         // all neighbouring faces of the vertex are in the same plane
@@ -198,7 +198,7 @@ where
                             .1
                             .data;
                         let fill_face_id = self.halfedge_mesh.delete_vert(vert_id, Some(fill_face_data)).unwrap();
-                        let fill_face = self.halfedge_mesh.get_face(fill_face_id);
+                        let fill_face = self.halfedge_mesh.face(fill_face_id);
 
                         // triangulate fill face
                         if self.halfedge_mesh.iter_halfedge_loop(fill_face.halfedge_id).count() == 2 {
@@ -217,9 +217,9 @@ where
                             .halfedge_mesh
                             .iter_vert_outgoing_halfedges(vert_id)
                             .filter(|(_, he)| {
-                                let twin = self.halfedge_mesh.get_halfedge(he.twin_id);
-                                let face_a = self.halfedge_mesh.get_face(he.face_id.unwrap());
-                                let face_b = self.halfedge_mesh.get_face(twin.face_id.unwrap());
+                                let twin = self.halfedge_mesh.halfedge(he.twin_id);
+                                let face_a = self.halfedge_mesh.face(he.face_id.unwrap());
+                                let face_b = self.halfedge_mesh.face(twin.face_id.unwrap());
                                 face_a.data != face_b.data
                             })
                             .collect();
@@ -229,8 +229,8 @@ where
                         let (_, a_he) = border_hes[0];
                         let (_, b_he) = border_hes[1];
 
-                        let a_face_data = self.halfedge_mesh.get_face(a_he.face_id.unwrap()).data.clone();
-                        let b_face_data = self.halfedge_mesh.get_face(b_he.face_id.unwrap()).data.clone();
+                        let a_face_data = self.halfedge_mesh.face(a_he.face_id.unwrap()).data.clone();
+                        let b_face_data = self.halfedge_mesh.face(b_he.face_id.unwrap()).data.clone();
 
                         let a_connect_he_id = a_he.next_id;
                         let b_connect_he_id = b_he.next_id;
@@ -279,11 +279,11 @@ where
         let mut stopcheck_he_id = a_he_id;
         let mut skip_checks = false;
         loop {
-            let a_he = self.halfedge_mesh.get_halfedge(a_he_id);
+            let a_he = self.halfedge_mesh.halfedge(a_he_id);
             let b_he_id = a_he.next_id;
-            let b_he = self.halfedge_mesh.get_halfedge(b_he_id);
+            let b_he = self.halfedge_mesh.halfedge(b_he_id);
             let c_he_id = b_he.next_id;
-            let c_he = self.halfedge_mesh.get_halfedge(c_he_id);
+            let c_he = self.halfedge_mesh.halfedge(c_he_id);
 
             if c_he.next_id == a_he_id {
                 // remaining face is a triangle;
@@ -291,9 +291,9 @@ where
             }
 
             let can_triangulate = skip_checks || {
-                let a_pt = &self.halfedge_mesh.get_vert(a_he.origin_id).data;
-                let b_pt = &self.halfedge_mesh.get_vert(b_he.origin_id).data;
-                let c_pt = &self.halfedge_mesh.get_vert(c_he.origin_id).data;
+                let a_pt = &self.halfedge_mesh.vert(a_he.origin_id).data;
+                let b_pt = &self.halfedge_mesh.vert(b_he.origin_id).data;
+                let c_pt = &self.halfedge_mesh.vert(c_he.origin_id).data;
 
                 let test_plane = face_plane.perpendicular_plane_containing_points(a_pt, c_pt);
                 let b_classify = b_pt.classify_by(&test_plane);
