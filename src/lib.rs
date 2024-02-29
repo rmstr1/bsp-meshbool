@@ -28,6 +28,8 @@ pub use crate::brushes::{arches, bricks, brushes_2d, brushes_3d, consts, notch, 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::arches::ArchVariant;
+    use crate::arches::ThreeCentered;
     use crate::bsp::BspTree3D;
     use crate::param::Param;
     use crate::polymesh::PolyMesh;
@@ -139,7 +141,13 @@ mod tests {
             //let profile_bsp2d = brushes::profiles::convex_bl::<i128>(50, 5, 10000);
             let profile_loop: Vec<_> = profile_bsp2d.to_simply_connected_curve_f64();
 
-            let sweep_bsp2d = brushes::arches::three_centered_arch::<BigInt>(1500, 2000, 300, 400, 48, 100000);
+            let arch = ArchVariant::ThreeCentered(ThreeCentered {
+                r_small: 300,
+                arch_height: 400,
+                n_circle_points: 48,
+            });
+
+            let sweep_bsp2d = arch.build::<BigInt>(1500, 2000);
 
             let sweep_loop: Vec<_> = sweep_bsp2d
                 .to_simply_connected_vec2_curve()
