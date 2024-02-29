@@ -63,9 +63,9 @@ impl ProfileVariant {
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Profile {
-    width: i128,
-    height: i128,
-    variant: ProfileVariant,
+    pub width: i128,
+    pub height: i128,
+    pub variant: ProfileVariant,
 }
 
 impl Profile {
