@@ -28,16 +28,14 @@ pub use crate::brushes::{arches, bricks, brushes_2d, brushes_3d, consts, notch, 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bsp::{BspTree2D, BspTree3D};
+    use crate::bsp::BspTree3D;
     use crate::param::Param;
     use crate::polymesh::PolyMesh;
-    use crate::primitives::{Line2D, Point2D};
-    use crate::primitives::{Plane3D, Point3D};
     use crate::trait_aliases::OrderedField;
     use gmath::vec2;
-    use gmath::{projvec3, vec3};
+    use gmath::vec3;
     use num_bigint::BigInt;
-    use num_traits::{One, ToPrimitive};
+    use num_traits::ToPrimitive;
     use rand::prelude::*;
 
     fn save_test_bsp<F>(bsp: BspTree3D<F>, name: &str)
@@ -114,7 +112,7 @@ mod tests {
         // test notch
         {
             println!("===================== generate test notch ===================== ");
-            let (bsp, verts, faces) = brushes::notch::notch::<BigInt>(
+            let (bsp, _verts, _faces) = brushes::notch::notch::<BigInt>(
                 100.0,
                 200.0,
                 0.0,
