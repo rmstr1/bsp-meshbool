@@ -33,24 +33,34 @@ mod tests {
     use crate::polymesh::PolyMesh;
     use crate::primitives::{Line2D, Point2D};
     use crate::primitives::{Plane3D, Point3D};
+    use crate::trait_aliases::OrderedField;
     use gmath::vec2;
     use gmath::{projvec3, vec3};
     use num_bigint::BigInt;
     use num_traits::{One, ToPrimitive};
     use rand::prelude::*;
+
+    fn save_test_bsp<F>(bsp: BspTree3D<F>, name: &str)
+    where
+        F: OrderedField + ToPrimitive + num_integer::Integer + num_bigint::ToBigInt,
+    {
+        let unit_length: f64 = 100.0; // 1m
+        let mut mesh = PolyMesh::from_bsp_tree(&bsp);
+        //let _ = mesh.save_to_obj_y_up("./meshes", &(name.to_string() + "_unsimplified"), 1.0 / unit_length);
+        mesh.simplify();
+        let _ = mesh.save_to_obj_y_up("./meshes", name, 1.0 / unit_length);
+        println!("{name} saved!~~~");
+    }
+
     #[test]
     fn test_all() {
         let mut rng = thread_rng();
-
-        let unit_length: f64 = 100.0; // 1m
 
         // test empty bsp tree..
         {
             println!("===================== generate empty bsp (just bounding box) ===================== ");
             let bsp = bsp::BspTree3D::new(100);
-            let empty = PolyMesh::from_bsp_tree(&bsp);
-            let _ = empty.save_to_obj_y_up("./meshes", "empty", 1.0 / unit_length);
-            println!("empty saved!~~~");
+            save_test_bsp(bsp, "empty")
         }
 
         // test 2d bsp tree..
@@ -59,19 +69,9 @@ mod tests {
             let bsp_2d = brushes::brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
             //bsp_2d.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
 
-            let extrude_x = PolyMesh::from_bsp_tree(&bsp_2d.extrude_x(1000));
-            let _ = extrude_x.save_to_obj_y_up("./meshes", "extrude_x", 1.0 / unit_length);
-            println!("extrude_x saved!~~~");
-
-            let extrude_y = PolyMesh::from_bsp_tree(&bsp_2d.extrude_y(1000));
-            let _ = extrude_y.save_to_obj_y_up("./meshes", "extrude_y", 1.0 / unit_length);
-            println!("extrude_y saved!~~~");
-
-            let mut bsp_extrude_z = bsp_2d.extrude_z(1000);
-            bsp_extrude_z.cut(Plane3D::from_n_and_r0(vec3(0, 1, 1), vec3(0, 0, 10)));
-            let extrude_z = PolyMesh::from_bsp_tree(&bsp_extrude_z);
-            let _ = extrude_z.save_to_obj_y_up("./meshes", "extrude_z_and_cut", 1.0 / unit_length);
-            println!("extrude_z_and_cut saved!~~~");
+            save_test_bsp(bsp_2d.extrude_x(1000), "extrude_x");
+            save_test_bsp(bsp_2d.extrude_y(1000), "extrude_y");
+            save_test_bsp(bsp_2d.extrude_z(1000), "extrude_z");
         }
 
         // test columnd
@@ -86,11 +86,7 @@ mod tests {
             };
 
             let bsp = column_builder.build::<BigInt>(&mut rng);
-            let mut column_type_1 = PolyMesh::from_bsp_tree(&bsp);
-            let _ = column_type_1.save_to_obj_y_up("./meshes", "column_type_1_unsimplified", 1.0 / unit_length);
-            column_type_1.simplify();
-            let _ = column_type_1.save_to_obj_y_up("./meshes", "column_type_1", 1.0 / unit_length);
-            println!("column_type_1 saved!~~~");
+            save_test_bsp(bsp, "column_type_1");
         }
 
         // test brick_notched
@@ -105,22 +101,14 @@ mod tests {
                 40,
                 &mut rng,
             );
-            let mut brick_notched = PolyMesh::from_bsp_tree(&bsp);
-            //let _ = brick_notched.save_to_obj_y_up("./meshes", "brick_notched_unsimplified", 1.0 / unit_length);
-            brick_notched.simplify();
-            let _ = brick_notched.save_to_obj_y_up("./meshes", "brick_notched", 1.0 / unit_length);
-            println!("brick_notched saved!~~~");
+            save_test_bsp(bsp, "brick_notched");
         }
 
         // test brick_notched
         {
             println!("===================== generate brick_clipped ===================== ");
             let bsp = brushes::bricks::brick_clipped::<BigInt>([160, 160, 800], 10);
-            let mut brick_clipped = PolyMesh::from_bsp_tree(&bsp);
-            //let _ = brick_clipped.save_to_obj_y_up("./meshes", "brick_clipped_unsimplified", 1.0 / unit_length);
-            brick_clipped.simplify();
-            let _ = brick_clipped.save_to_obj_y_up("./meshes", "brick_clipped", 1.0 / unit_length);
-            println!("brick_clipped saved!~~~");
+            save_test_bsp(bsp, "brick_clipped");
         }
 
         // test notch
@@ -134,37 +122,14 @@ mod tests {
                 vec3(0.0, 1.0, 0.0),
                 vec3(0.0, 0.0, 1.0),
             );
-
-            // test rm
-            let test_verts: Vec<_> = verts
-                .iter()
-                .map(|v| {
-                    gmath::Vec3::<f64>::new([
-                        v.x().to_f64().unwrap(),
-                        v.y().to_f64().unwrap(),
-                        v.z().to_f64().unwrap(),
-                    ]) / v.w().to_f64().unwrap()
-                })
-                .collect();
-
-            let _ = crate::util::save_facelist_to_obj_y_up("meshes", "testnocthcsf", &test_verts, &faces);
-            println!("testnocthcsf saved!");
-            //----
-
-            let notch = PolyMesh::from_bsp_tree(&bsp);
-            let _ = notch.save_to_obj_y_up("./meshes", "notch", 1.0 / unit_length);
-            println!("notch saved!~~~");
+            save_test_bsp(bsp, "notch");
         }
 
         // test brick
         {
             println!("===================== generate test brick ===================== ");
-
             let bsp = brushes::bricks::brick_beveled_bottom::<BigInt>([120, 50, 40], [16, 16, 16]);
-            let mut brick_mesh = PolyMesh::from_bsp_tree(&bsp);
-            brick_mesh.simplify();
-            let _ = brick_mesh.save_to_obj_y_up("./meshes", "brick_mesh", 1.0 / unit_length);
-            println!("brick_mesh saved!~~~");
+            save_test_bsp(bsp, "brick_mesh");
         }
 
         // test profile sweep..
@@ -206,17 +171,7 @@ mod tests {
             println!("test_faces_from_sweep saved!");
             //----
 
-            let mut sweep_mesh = PolyMesh::from_bsp_tree(&sweep_bsp);
-            println!("sweep_mesh generated!");
-
-            let _ = sweep_mesh.save_to_obj_y_up("./meshes", "sweep_mesh_unsimplified", 1.0 / unit_length);
-            println!("sweep_mesh_unsimplified saved!");
-
-            sweep_mesh.simplify();
-            println!("sweep_mesh simplified!");
-
-            let _ = sweep_mesh.save_to_obj_y_up("./meshes", "sweep_mesh", 1.0 / unit_length);
-            println!("sweep_mesh saved!");
+            save_test_bsp(sweep_bsp, "sweep_mesh");
         }
 
         /*
