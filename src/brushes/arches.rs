@@ -8,26 +8,31 @@ use gmath::vec2;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 
+#[derive(Copy, Clone, Debug, Default)]
 pub struct Round {
     pub n_circle_points: usize,
 }
 
+#[derive(Copy, Clone, Debug, Default)]
 pub struct Segmental {
     pub radius: i128,
     pub n_circle_points: usize,
 }
 
+#[derive(Copy, Clone, Debug, Default)]
 pub struct Pointed {
     pub radius: i128,
     pub n_circle_points: usize,
 }
 
+#[derive(Copy, Clone, Debug, Default)]
 pub struct ThreeCentered {
     pub r_small: i128,
     pub arch_height: i128, // (from 0 to r)
     pub n_circle_points: usize,
 }
 
+#[derive(Copy, Clone, Debug, Default)]
 pub struct FourCentered {
     pub r_small: i128,
     pub arch_height: i128, // (from 0 to r)
@@ -35,15 +40,18 @@ pub struct FourCentered {
     pub n_circle_points: usize,
 }
 
+#[derive(Copy, Clone, Debug, Default)]
 pub struct RoundedCorners {
     pub radius: i128,
     pub n_circle_points: usize,
 }
 
+#[derive(Copy, Clone, Debug, Default)]
 pub struct Triangular {
     pub arch_height: i128,
 }
 
+#[derive(Copy, Clone, Debug)]
 pub enum ArchVariant {
     Square,
     Round(Round),
@@ -53,6 +61,12 @@ pub enum ArchVariant {
     FourCentered(FourCentered),
     RoundedCorners(RoundedCorners),
     Triangular(Triangular),
+}
+
+impl Default for ArchVariant {
+    fn default() -> Self {
+        Self::Square
+    }
 }
 
 impl ArchVariant {
@@ -73,6 +87,7 @@ impl ArchVariant {
     }
 }
 
+#[derive(Copy, Clone, Debug, Default)]
 pub struct Arch {
     pub width: i128,
     pub height: i128,
