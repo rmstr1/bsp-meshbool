@@ -100,7 +100,7 @@ where
     F: Field + Integer + From<i128>,
 {
     let r = width / 2;
-    let mut base = square_arch(width, height - r, r_bb);
+    let mut arch = square_arch(width, height - r, r_bb);
 
     let circle = circle(
         vec2(0.0, (height - r).to_f64().unwrap()),
@@ -110,14 +110,14 @@ where
         r_bb,
     );
 
-    base.union(circle);
+    arch.union(circle);
 
-    base.cut(Line2D::from_n_and_r0(
+    arch.cut(Line2D::from_n_and_r0(
         vec2(F::zero(), -F::one()),
         vec2(F::zero(), F::zero()),
     ));
 
-    base
+    arch
 }
 
 impl Segmental {
@@ -125,18 +125,18 @@ impl Segmental {
     where
         F: Field + Integer + From<i128>,
     {
-        let mut base_arch = round_arch(self.radius * 2, height, self.n_circle_points, R_BB);
+        let mut arch = round_arch(self.radius * 2, height, self.n_circle_points, R_BB);
 
-        base_arch.cut(Line2D::from_n_and_r0(
+        arch.cut(Line2D::from_n_and_r0(
             vec2(-F::one(), F::zero()),
             vec2(F::from(-width / 2), F::zero()),
         ));
-        base_arch.cut(Line2D::from_n_and_r0(
+        arch.cut(Line2D::from_n_and_r0(
             vec2(F::one(), F::zero()),
             vec2(F::from(width / 2), F::zero()),
         ));
 
-        base_arch
+        arch
     }
 }
 
@@ -196,7 +196,7 @@ impl ThreeCentered {
         // so the points are placed more evenly on the arch?
         let large_side_cut_distance = left_contact_point.x().abs();
 
-        let mut base = square_arch(width, height - self.arch_height, R_BB);
+        let mut arch = square_arch(width, height - self.arch_height, R_BB);
 
         let small_circle_l = circle(
             vec2(-w_f / 2.0 + r_small_f, h_f - arch_height_f),
@@ -226,16 +226,16 @@ impl ThreeCentered {
             vec2(F::from(large_side_cut_distance as i128), F::zero()),
         ));
 
-        base.union(small_circle_l);
-        base.union(small_circle_r);
-        base.union(large_circle);
+        arch.union(small_circle_l);
+        arch.union(small_circle_r);
+        arch.union(large_circle);
 
-        base.cut(Line2D::from_n_and_r0(
+        arch.cut(Line2D::from_n_and_r0(
             vec2(F::zero(), -F::one()),
             vec2(F::zero(), F::zero()),
         ));
 
-        base
+        arch
     }
 }
 
@@ -272,14 +272,14 @@ impl RoundedCorners {
     {
         let width_inner = width - self.radius * 2;
 
-        let mut arch_left = round_arch(self.radius * 2, height, self.n_circle_points, R_BB);
-        let mut arch_right = arch_left.clone();
-        arch_left.translate([-width_inner / 2, 0]);
+        let mut arch = round_arch(self.radius * 2, height, self.n_circle_points, R_BB);
+        let mut arch_right = arch.clone();
+        arch.translate([-width_inner / 2, 0]);
         arch_right.translate([width_inner / 2, 0]);
 
         let mut base = square_arch(width_inner, height, R_BB);
 
-        base.union(arch_left);
+        base.union(arch);
         base.union(arch_right);
 
         base
