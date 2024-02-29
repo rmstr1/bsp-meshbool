@@ -1,9 +1,81 @@
 use super::brushes_2d::circle;
 use crate::bsp::BspTree2D;
+use crate::consts::R_BB;
 use crate::primitives::Line2D;
 use crate::trait_aliases::Field;
 use gmath::vec2;
 use num_integer::Integer;
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct Beveled {
+    pub bevel_x: i128,
+    pub bevel_y: i128,
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct Stepped {
+    pub n_steps: usize,
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct Concave {
+    pub r: i128,
+    pub n_points: usize,
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct Convex {
+    pub r: i128,
+    pub n_points: usize,
+}
+
+#[derive(Copy, Clone, Debug)]
+pub enum ProfileVariant {
+    Square,
+    Triangle,
+    Beveled(Beveled),
+    Stepped(Stepped),
+    Convex(Convex),
+    Concave(Concave),
+}
+
+impl Default for ProfileVariant {
+    fn default() -> Self {
+        Self::Square
+    }
+}
+
+impl ProfileVariant {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        match self {
+            Self::Square => square_bl(width, height, R_BB),
+            Self::Triangle => triangle_bl(width, height, R_BB),
+            Self::Beveled(beveled) => beveled.build(width, height),
+            Self::Stepped(stepped) => stepped.build(width, height),
+            Self::Convex(convex) => convex.build(width, height),
+            Self::Concave(concave) => concave.build(width, height),
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct Profile {
+    width: i128,
+    height: i128,
+    variant: ProfileVariant,
+}
+
+impl Profile {
+    pub fn build<F>(&self) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        self.variant.build(self.width, self.height)
+    }
+}
 
 pub fn square_bl<F>(width: i128, height: i128, r_bb: i128) -> BspTree2D<F>
 where
@@ -22,69 +94,78 @@ where
     BspTree2D::from_points(&[vec2(0, 0), vec2(-width, 0), vec2(0, -height)], r_bb)
 }
 
-pub fn beveled_bl<F>(width: i128, height: i128, bevel_x: i128, bevel_y: i128, r_bb: i128) -> BspTree2D<F>
-where
-    F: Field + Integer + From<i128>,
-{
-    BspTree2D::from_points(
-        &[
-            vec2(0, 0),
-            vec2(-width, 0),
-            vec2(-width, bevel_y),
-            vec2(bevel_x, -height),
-            vec2(0, -height),
-        ],
-        r_bb,
-    )
-}
-
-pub fn stepped_bl<F>(width: i128, height: i128, n_steps: usize, r_bb: i128) -> BspTree2D<F>
-where
-    F: Field + Integer + From<i128>,
-{
-    assert!(n_steps > 0);
-    let mut points = vec![vec2(0, 0), vec2(-width, 0)];
-    let dx = width / n_steps as i128;
-    let dy = height / n_steps as i128;
-    for index in 0..n_steps {
-        points.push(vec2(-width + dx * index as i128, -dy * (index as i128 + 1)));
-        points.push(vec2(
-            -width + dx * (index as i128 + 1) as i128,
-            -dy * (index as i128 + 1),
-        ));
+impl Beveled {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        BspTree2D::from_points(
+            &[
+                vec2(0, 0),
+                vec2(-width, 0),
+                vec2(-width, self.bevel_y),
+                vec2(self.bevel_x, -height),
+                vec2(0, -height),
+            ],
+            R_BB,
+        )
     }
-
-    BspTree2D::from_points(&points, r_bb)
 }
 
-pub fn concave_bl<F>(width: i128, height: i128, r: i128, n_points: usize, r_bb: i128) -> BspTree2D<F>
-where
-    F: Field + Integer + From<i128>,
-{
-    let mut base = square_bl::<F>(width, height, r_bb);
-    let circle = circle::<F>(
-        vec2(-width as f64, -height as f64),
-        vec2(0.0, 1.0),
-        r as f64,
-        n_points * 4,
-        r_bb,
-    );
-    base.subtract(circle);
-    base
+impl Stepped {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        assert!(self.n_steps > 0);
+        let mut points = vec![vec2(0, 0), vec2(-width, 0)];
+        let dx = width / self.n_steps as i128;
+        let dy = height / self.n_steps as i128;
+        for index in 0..self.n_steps {
+            points.push(vec2(-width + dx * index as i128, -dy * (index as i128 + 1)));
+            points.push(vec2(
+                -width + dx * (index as i128 + 1) as i128,
+                -dy * (index as i128 + 1),
+            ));
+        }
+
+        BspTree2D::from_points(&points, R_BB)
+    }
 }
 
-pub fn convex_bl<F>(r: i128, n_points: usize, r_bb: i128) -> BspTree2D<F>
-where
-    F: Field + Integer + From<i128>,
-{
-    let mut base = circle::<F>(vec2(0.0, 0.0), vec2(0.0, 1.0), r as f64, n_points * 4, r_bb);
-    base.cut(Line2D::from_n_and_r0(
-        vec2(F::one(), F::zero()),
-        vec2(F::zero(), F::zero()),
-    ));
-    base.cut(Line2D::from_n_and_r0(
-        vec2(F::zero(), F::one()),
-        vec2(F::zero(), F::zero()),
-    ));
-    base
+impl Convex {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        // TODO: w, h
+        let mut base = circle::<F>(vec2(0.0, 0.0), vec2(0.0, 1.0), self.r as f64, self.n_points * 4, R_BB);
+        base.cut(Line2D::from_n_and_r0(
+            vec2(F::one(), F::zero()),
+            vec2(F::zero(), F::zero()),
+        ));
+        base.cut(Line2D::from_n_and_r0(
+            vec2(F::zero(), F::one()),
+            vec2(F::zero(), F::zero()),
+        ));
+        base
+    }
+}
+
+impl Concave {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        let mut base = square_bl::<F>(width, height, R_BB);
+        let circle = circle::<F>(
+            vec2(-width as f64, -height as f64),
+            vec2(0.0, 1.0),
+            self.r as f64,
+            self.n_points * 4,
+            R_BB,
+        );
+        base.subtract(circle);
+        base
+    }
 }

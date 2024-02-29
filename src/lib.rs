@@ -137,7 +137,7 @@ mod tests {
             println!("===================== generate profile_bsp ===================== ");
 
             //let profile_bsp2d = brushes::profiles::concave_bl::<i128>(150, 300, 50, 5, 10000);
-            let profile_bsp2d = brushes::profiles::stepped_bl::<i128>(150, 150, 3, 10000);
+            let profile_bsp2d = brushes::profiles::Stepped { n_steps: 3 }.build::<i128>(150, 150);
             //let profile_bsp2d = brushes::profiles::convex_bl::<i128>(50, 5, 10000);
             let profile_loop: Vec<_> = profile_bsp2d.to_simply_connected_curve_f64();
 
