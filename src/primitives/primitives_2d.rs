@@ -87,6 +87,7 @@ where
         self.swap_dims(0, 1);
     }
 
+    /// If the line is the wedge product of a, b, the normal direction points to tle left of the direction a -> b
     pub fn normal_direction(&self) -> Vec2<F> {
         let left_complement = self.inner.clone().left_complement();
         let [normal_coefs @ .., _w] = left_complement.coefs;

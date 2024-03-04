@@ -33,10 +33,8 @@ mod tests {
     use crate::bsp::BspTree3D;
     use crate::param::Param;
     use crate::polymesh::PolyMesh;
-    use crate::primitives::Plane3D;
     use crate::trait_aliases::OrderedField;
     use brushes::profiles::*;
-    use gmath::vec2;
     use gmath::vec3;
     use num_bigint::BigInt;
     use num_traits::ToPrimitive;
@@ -112,9 +110,7 @@ mod tests {
             let variant = ProfileVariant::Triangle;
 
             // TODO: concave polygons on bounding box plane are not triangulated correctly.
-            let mut bsp_2d = variant.build::<BigInt>(50, 50, false);
-
-            //assert!(false);
+            let bsp_2d = variant.build::<BigInt>(50, 50, false);
 
             let mut inverse_bsp_2d = brushes::brushes_2d::halfspace_x(10000);
             inverse_bsp_2d.subtract(bsp_2d.clone());
@@ -347,6 +343,5 @@ mod tests {
                 ratio.to_f64().unwrap()
             });
         }*/
-        //assert!(false);
     }
 }

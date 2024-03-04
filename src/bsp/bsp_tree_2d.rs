@@ -24,6 +24,7 @@ where
         }
     }
 
+    /// create bsp tree from counterclockwise vertex loop
     pub fn from_vert_loop(bb_size: F, verts: &[ProjVec3<F>]) -> Self
     where
         F: Integer,
@@ -39,7 +40,8 @@ where
             let b = window[1].clone();
 
             let mut line = Line2D {
-                inner: b.clone().wedge(a.clone()), // if the points are given counterclockwise; the normal of a ^ b is pointing in; therefore use b ^ a.
+                // if the points are given counterclockwise; the normal of a ^ b is pointing to the inside; therefore use b ^ a.
+                inner: b.clone().wedge(a.clone()),
             };
 
             if line.is_degenerate() {
@@ -226,7 +228,7 @@ where
         boundary
     }
 
-    // convert shape to connected components (boundary curves)
+    // convert shape to connected components (counterclockwise boundary curves)
     pub fn to_boundary_curves(&self) -> Vec<Vec<Point2D<F>>> {
         let mut edges = BTreeMap::new();
         for boundary_line_segment in self.boundary_line_segments() {
@@ -237,11 +239,12 @@ where
             let mut b = points.pop_first().unwrap();
             b.inner *= b.w().signum();
 
-            // check if a -> b is in same direction as ccw line segment
-            let boundary_line = boundary_line_segment.hyperplane.inner.right_complement();
-            let normal_ab = a.wedge(&b).inner.right_complement();
+            // check if a -> b is in same direction as (clockwise!) boundary_line_segment
+            let boundary_line = boundary_line_segment.hyperplane.inner.left_complement();
+            let normal_ab = a.wedge(&b).inner.left_complement();
             if normal_ab.dot(boundary_line).signum() >= F::zero() {
-                edges.insert(b, a); // TODO: why does this need to be reverted?
+                // ab is clockwise, we revert it.
+                edges.insert(b, a);
             } else {
                 edges.insert(a, b);
             }
