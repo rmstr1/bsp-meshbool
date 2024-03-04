@@ -94,7 +94,7 @@ mod tests {
             let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
 
             // TODO: concave polygons on bounding box plane are not triangulated correctly.
-            let bsp_2d = variant.build::<BigInt>(50, 50, false);
+            let bsp_2d = variant.build::<BigInt>(50, 50, false, false);
 
             save_test_bsp(bsp_2d.extrude_x(BigInt::from(1000)), "extrude_x");
             save_test_bsp(bsp_2d.extrude_y(BigInt::from(1000)), "extrude_y");
@@ -110,7 +110,7 @@ mod tests {
             let variant = ProfileVariant::Triangle;
 
             // TODO: concave polygons on bounding box plane are not triangulated correctly.
-            let bsp_2d = variant.build::<BigInt>(50, 50, false);
+            let bsp_2d = variant.build::<BigInt>(50, 50, false, false);
 
             let mut inverse_bsp_2d = brushes::brushes_2d::halfspace_x(10000);
             inverse_bsp_2d.subtract(bsp_2d.clone());
@@ -160,8 +160,8 @@ mod tests {
         // test profiled slab
         {
             println!("===================== generate profiled_slab ===================== ");
-            //let variant = ProfileVariant::Stepped(Stepped { n_steps: 4 });
-            let variant = ProfileVariant::Triangle;
+            let variant = ProfileVariant::Stepped(Stepped { n_steps: 4 });
+            //let variant = ProfileVariant::Triangle;
             //let variant = ProfileVariant::Beveled(Beveled {
             //    bevel_x: 10,
             //    bevel_y: 20,
@@ -169,7 +169,7 @@ mod tests {
             //let variant = ProfileVariant::Convex(Convex { r: 50, n_points: 6 });
             //let variant = ProfileVariant::Triangle;
             //let variant = ProfileVariant::Concave(Concave { r: 40, n_points: 6 });
-            let profile_bsp2d = variant.build(50, 50, true);
+            let profile_bsp2d = variant.build(50, 50, false, true);
             let bsp = brushes::slabs::profiled_slab::<BigInt>(160, 160, 50, &profile_bsp2d);
             simplify_and_save_test_bsp(bsp, "profiled_slab");
         }
@@ -181,7 +181,7 @@ mod tests {
             //let profile_bsp2d = brushes::profiles::concave_bl::<i128>(150, 300, 50, 5, 10000);
             //let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
             let variant = ProfileVariant::Concave(Concave { r: 100, n_points: 6 });
-            let profile_bsp2d = variant.build::<i128>(150, 150, false);
+            let profile_bsp2d = variant.build::<i128>(150, 150, true, true);
             //let profile_bsp2d = brushes::profiles::convex_bl::<i128>(50, 5, 10000);
             let profile_loop: Vec<_> = profile_bsp2d.to_simply_connected_curve_f64();
 
