@@ -33,6 +33,7 @@ mod tests {
     use crate::bsp::BspTree3D;
     use crate::param::Param;
     use crate::polymesh::PolyMesh;
+    use crate::primitives::Plane3D;
     use crate::trait_aliases::OrderedField;
     use brushes::profiles::*;
     use gmath::vec2;
@@ -74,6 +75,14 @@ mod tests {
         }
 
         // test 2d bsp tree..
+        //{
+        //    let mut bsp_2d = brushes::brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
+        //    dbg!(bsp_2d.to_simply_connected_vec2_curve());
+        //    bsp_2d.translate([10, 10]);
+        //    dbg!(bsp_2d.to_simply_connected_vec2_curve());
+        //}
+
+        // test 2d bsp tree..
         {
             println!("===================== extruded 2d bsp ===================== ");
             //let bsp_2d = brushes::brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
@@ -99,10 +108,13 @@ mod tests {
             println!("===================== extruded inverse 2d bsp ===================== ");
             //let variant = ProfileVariant::Convex(Convex { r: 50, n_points: 12 });
             //let variant = ProfileVariant::Concave(Concave { r: 40, n_points: 12 });
-            let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
+            //let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
+            let variant = ProfileVariant::Square;
 
             // TODO: concave polygons on bounding box plane are not triangulated correctly.
-            let bsp_2d = variant.build::<BigInt>(50, 50, false);
+            let mut bsp_2d = variant.build::<BigInt>(50, 50, false);
+
+            //assert!(false);
 
             let mut inverse_bsp_2d = brushes::brushes_2d::halfspace_x(10000);
             inverse_bsp_2d.subtract(bsp_2d.clone());
@@ -141,10 +153,19 @@ mod tests {
             simplify_and_save_test_bsp(bsp, "brick_clipped");
         }
 
+        // test brick clipped
+        {
+            println!("===================== generate test_z_axis_sign ===================== ");
+            let mut bsp = brushes::brushes_3d::aa_octahedron_z_skewed::<BigInt>(100, 100, 100, 0);
+            bsp.translate([100, 100, 100]);
+            simplify_and_save_test_bsp(bsp, "test_z_axis_sign");
+        }
+
         // test profiled slab
         {
             println!("===================== generate profiled_slab ===================== ");
-            let variant = ProfileVariant::Stepped(Stepped { n_steps: 4 });
+            //let variant = ProfileVariant::Stepped(Stepped { n_steps: 4 });
+            let variant = ProfileVariant::Triangle;
             //let variant = ProfileVariant::Beveled(Beveled {
             //    bevel_x: 10,
             //    bevel_y: 20,
@@ -156,6 +177,8 @@ mod tests {
             let bsp = brushes::slabs::profiled_slab::<BigInt>(160, 160, 50, &profile_bsp2d);
             simplify_and_save_test_bsp(bsp, "profiled_slab");
         }
+
+        /*
 
         // test profile sweep..
         {
@@ -207,7 +230,7 @@ mod tests {
             simplify_and_save_test_bsp(sweep_bsp, "sweep_mesh");
         }
 
-        /*
+        */
 
         // test column
         {
@@ -223,6 +246,8 @@ mod tests {
             let bsp = column_builder.build::<BigInt>(&mut rng);
             simplify_and_save_test_bsp(bsp, "column_type_1");
         }
+
+        /*
 
 
         // test boxes..
@@ -326,5 +351,6 @@ mod tests {
                 ratio.to_f64().unwrap()
             });
         }*/
+        //assert!(false);
     }
 }

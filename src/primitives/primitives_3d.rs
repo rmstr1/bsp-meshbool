@@ -97,13 +97,6 @@ where
         Self::from_projvec_coords(nx, ny, nz, w)
     }
 
-    pub fn from_n_and_proj_r0(n: Vec3<F>, r0: ProjVec3<F>) -> Self {
-        let [nx, ny, nz] = n.coefs;
-        let [rx, ry, rz] = r0.coefs;
-        let w = -(rx * &nx + ry * &ny + rz * &nz); // w = -(n dot r0);
-        Self::from_projvec_coords(nx, ny, nz, w)
-    }
-
     pub fn from_coefs(coefs: [F; 4]) -> Self {
         let projvec4 = KVec::<F, 3, 3, 0, 1>::new(coefs);
         Self { inner: projvec4 }
@@ -150,8 +143,8 @@ where
 
     pub fn normal_direction(&self) -> Vec3<F> {
         let left_complement = self.inner.clone().left_complement();
-        let [non_proj_coefs @ .., _w] = left_complement.coefs;
-        Vec3::new(non_proj_coefs)
+        let [normal_coefs @ .., _w] = left_complement.coefs;
+        Vec3::new(normal_coefs)
     }
 
     pub fn normal_vector_f64(&self) -> Vec3<f64>

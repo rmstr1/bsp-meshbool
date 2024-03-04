@@ -256,7 +256,9 @@ where
             .reduce(|acc, v| acc + v)
             .unwrap();
 
-        *self.w_mut() += w;
+        let sign = if DIM % 2 == 0 { F::one() } else { -F::one() }; // TODO: WHY?????? FIX!!
+
+        *self.w_mut() -= w * sign;
     }
 
     /// Returns true if the three planes are linear dependent; false otherwise

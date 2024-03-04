@@ -79,8 +79,8 @@ where
         }
 
         // construct new shapes; todo: reuse self more efficiently
-        let mut front = ConvexShape2D::new(self.insertion_index + 1, hyperplanes.clone(), front_points);
-        let mut back = ConvexShape2D::new(self.insertion_index + 1, hyperplanes, back_points);
+        let mut front = Self::new(self.insertion_index + 1, hyperplanes.clone(), front_points);
+        let mut back = Self::new(self.insertion_index + 1, hyperplanes, back_points);
 
         // hyperplanes that dont show up as part of any intersection point can be pruned;
         front.prune_hyperplanes();
@@ -94,7 +94,7 @@ impl<F> ConvexShape2D<F>
 where
     F: OrderedField,
 {
-    pub fn bounding_box(r: F) -> ConvexShape2D<F> {
+    pub fn bounding_box(r: F) -> Self {
         let x = vec2(F::one(), F::zero()) * r.clone();
         let y = vec2(F::zero(), F::one()) * r;
 
@@ -115,7 +115,7 @@ where
         points.push(point_entry(1, 2));
         points.push(point_entry(2, 0));
 
-        ConvexShape2D {
+        Self {
             insertion_index: hyperplanes.len(),
             hyperplanes,
             points,

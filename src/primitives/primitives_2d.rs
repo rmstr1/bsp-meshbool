@@ -89,8 +89,8 @@ where
 
     pub fn normal_direction(&self) -> Vec2<F> {
         let left_complement = self.inner.clone().left_complement();
-        let [non_proj_coefs @ .., _w] = left_complement.coefs;
-        Vec2::new(non_proj_coefs)
+        let [normal_coefs @ .., _w] = left_complement.coefs;
+        Vec2::new(normal_coefs)
     }
 
     pub fn perpendicular_line_containing_point(&self, p: &Point2D<F>) -> Self {
@@ -107,9 +107,9 @@ where
         let y = self.y().clone();
         let w = self.w().clone();
         match dim {
-            0 => Plane3D::from_projvec_coords(F::zero(), x, -y, w), // extrude along x; +z = y
+            0 => Plane3D::from_projvec_coords(F::zero(), x, -y, w), // extrude along x; +z = y // TODO: why -y????
             1 => Plane3D::from_projvec_coords(x, F::zero(), -y, w), // extrude along y; +z = y
-            2 => Plane3D::from_projvec_coords(x, y, F::zero(), w),  // extrude along z; +y = y
+            2 => Plane3D::from_projvec_coords(x, -y, F::zero(), w), // extrude along z; +y = y
             _ => panic!(),
         }
     }

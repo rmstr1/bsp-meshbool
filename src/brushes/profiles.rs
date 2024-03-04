@@ -63,7 +63,7 @@ impl ProfileVariant {
         };
         if invert_y {
             bsp.mirror_y();
-            bsp.translate([0, -height]); // TODO: y is irgendwo verkehrt???
+            bsp.translate([0, height]);
         }
         bsp
     }
@@ -101,6 +101,27 @@ where
     F: Field + Integer + From<i128>,
 {
     BspTree2D::from_points(&[vec2(0, 0), vec2(width, 0), vec2(0, height)], r_bb)
+
+    /*
+    //BspTree2D::from_points(
+    //    &[vec2(0, 0), vec2(width, 0), vec2(width, height), vec2(0, height)],
+    //    r_bb,
+    //)
+    let mut bsp = BspTree2D::from_points(
+        &[
+            vec2(-width, -height),
+            vec2(width, -height),
+            vec2(width, height),
+            vec2(-width, height),
+        ],
+        r_bb,
+    );
+    bsp.cut(Line2D::from_p_q(
+        vec2(F::from(0), F::from(-height)),
+        vec2(F::from(width), F::from(0)),
+    ));
+    bsp
+     */
 }
 
 impl Beveled {
