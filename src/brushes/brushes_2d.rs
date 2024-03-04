@@ -1,7 +1,7 @@
 use super::curves_2d;
-use crate::bsp::BspTree2D;
 use crate::trait_aliases::OrderedField;
-use gmath::{ProjVec3, Vec2};
+use crate::{bsp::BspTree2D, primitives::Line2D};
+use gmath::{vec2, ProjVec3, Vec2};
 use num_integer::Integer;
 
 pub fn circle<F>(center: Vec2<f64>, up_vector: Vec2<f64>, r: f64, n_points: usize, r_bb: i128) -> BspTree2D<F>
@@ -30,4 +30,16 @@ where
         .collect();
 
     BspTree2D::from_vert_loop(F::from(r_bb), &points)
+}
+
+pub fn halfspace_x<F>(r_bb: i128) -> BspTree2D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut base = BspTree2D::new(F::from(r_bb));
+    base.cut(Line2D::from_n_and_r0(
+        vec2(-F::one(), F::zero()),
+        vec2(F::zero(), F::zero()),
+    ));
+    base
 }

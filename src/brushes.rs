@@ -7,6 +7,7 @@ pub mod curves_2d;
 pub mod extrude;
 pub mod notch;
 pub mod profiles;
+pub mod slabs;
 pub mod sweep;
 pub mod util;
 

@@ -176,6 +176,7 @@ where
 
                     if plane_id < self.bounding_shape().n_hyperplanes() {
                         // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
+                        // TODO: add boundary shape into sibling mapping???
                         boundary_polygons.push(BoundaryPolytope {
                             hyperplane: outwards_facing_plane,
                             points: BTreeSet::from_iter(face_polygon.points()),
@@ -355,5 +356,18 @@ where
                 }
             })
             .collect()
+    }
+
+    // -- transforms
+    pub fn mirror_x(&mut self) {
+        self.mirror_dim(0);
+    }
+
+    pub fn mirror_y(&mut self) {
+        self.mirror_dim(1);
+    }
+
+    pub fn mirror_z(&mut self) {
+        self.mirror_dim(2);
     }
 }

@@ -342,4 +342,13 @@ where
     pub fn extrude_z(&self, bb_size: F) -> BspTree3D<F> {
         self.extrude(2, bb_size)
     }
+
+    // -- transforms
+    pub fn mirror_x(&mut self) {
+        self.mirror_dim(0);
+    }
+
+    pub fn mirror_y(&mut self) {
+        self.mirror_dim(1);
+    }
 }

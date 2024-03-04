@@ -34,6 +34,7 @@ mod tests {
     use crate::param::Param;
     use crate::polymesh::PolyMesh;
     use crate::trait_aliases::OrderedField;
+    use brushes::profiles::*;
     use gmath::vec2;
     use gmath::vec3;
     use num_bigint::BigInt;
@@ -66,27 +67,42 @@ mod tests {
         // test 2d bsp tree..
         {
             println!("===================== extruded 2d bsp ===================== ");
-            let bsp_2d = brushes::brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
-            //bsp_2d.cut(Line2D::from_n_and_r0(vec2(1, 0), vec2(0, 0)));
+            //let bsp_2d = brushes::brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
+            //let variant = ProfileVariant::Triangle.build::<BigInt>(50, 50);
+            let variant = ProfileVariant::Convex(Convex { r: 50, n_points: 12 });
+            //let variant = ProfileVariant::Concave(Concave { r: 40, n_points: 12 });
+            //let variant = ProfileVariant::Beveled(Beveled {
+            //    bevel_x: 10,
+            //    bevel_y: 20,
+            //});
+            //let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
 
-            save_test_bsp(bsp_2d.extrude_x(1000), "extrude_x");
-            save_test_bsp(bsp_2d.extrude_y(1000), "extrude_y");
-            save_test_bsp(bsp_2d.extrude_z(1000), "extrude_z");
+            // TODO: concave polygons on bounding box plane are not triangulated correctly.
+            let bsp_2d = variant.build::<BigInt>(50, 50);
+
+            save_test_bsp(bsp_2d.extrude_x(BigInt::from(1000)), "extrude_x");
+            save_test_bsp(bsp_2d.extrude_y(BigInt::from(1000)), "extrude_y");
+            save_test_bsp(bsp_2d.extrude_z(BigInt::from(1000)), "extrude_z");
         }
 
-        // test columnd
-        {
-            println!("===================== generate test column ===================== ");
-            let column_builder = architecture::column::ColumnBuilder {
-                width: Param::Value(160),
-                base_height: Param::Value(400),
-                capital_height: Param::UniformRange([200, 300]),
-                full_height: Param::Value(1800),
-                notch_size: [9, 110],
-            };
+        // test 2d bsp tree..
+        //{
+        //    println!("===================== extruded inverse 2d bsp ===================== ");
+        //    //let bsp_2d = ProfileVariant::Convex(Convex { r: 50, n_points: 12 }).build::<BigInt>(50, 50);
+        //    let bsp_2d = ProfileVariant::Triangle.build::<BigInt>(50, 50);
+        //    let mut inverse_bsp_2d = brushes::brushes_2d::halfspace_x(10000);
+        //    inverse_bsp_2d.subtract(bsp_2d.clone());
+        //
+        //    save_test_bsp(inverse_bsp_2d.extrude_x(BigInt::from(100)), "extrude_inv_profile_x");
+        //    save_test_bsp(inverse_bsp_2d.extrude_y(BigInt::from(100)), "extrude_inv_profile_y");
+        //    save_test_bsp(inverse_bsp_2d.extrude_z(BigInt::from(100)), "extrude_inv_profile_z");
+        //}
 
-            let bsp = column_builder.build::<BigInt>(&mut rng);
-            save_test_bsp(bsp, "column_type_1");
+        // test brick
+        {
+            println!("===================== generate test brick ===================== ");
+            let bsp = brushes::bricks::brick_beveled_bottom::<BigInt>([120, 50, 40], [16, 16, 16]);
+            save_test_bsp(bsp, "brick_mesh");
         }
 
         // test brick_notched
@@ -104,32 +120,27 @@ mod tests {
             save_test_bsp(bsp, "brick_notched");
         }
 
-        // test brick_notched
+        // test brick clipped
         {
             println!("===================== generate brick_clipped ===================== ");
             let bsp = brushes::bricks::brick_clipped::<BigInt>([160, 160, 800], 10);
             save_test_bsp(bsp, "brick_clipped");
         }
 
-        // test notch
+        // test profiled slab
         {
-            println!("===================== generate test notch ===================== ");
-            let (bsp, _verts, _faces) = brushes::notch::notch::<BigInt>(
-                100.0,
-                200.0,
-                0.0,
-                vec3(0.0, 0.0, 0.0),
-                vec3(0.0, 1.0, 0.0),
-                vec3(0.0, 0.0, 1.0),
-            );
-            save_test_bsp(bsp, "notch");
-        }
-
-        // test brick
-        {
-            println!("===================== generate test brick ===================== ");
-            let bsp = brushes::bricks::brick_beveled_bottom::<BigInt>([120, 50, 40], [16, 16, 16]);
-            save_test_bsp(bsp, "brick_mesh");
+            println!("===================== generate profiled_slab ===================== ");
+            //let variant = brushes::profiles::Stepped { n_steps: 3 };
+            //let variant = ProfileVariant::Beveled(Beveled {
+            //    bevel_x: 10,
+            //    bevel_y: 20,
+            //});
+            //let variant = ProfileVariant::Convex(Convex { r: 50, n_points: 12 });
+            //let variant = ProfileVariant::Triangle;
+            let variant = ProfileVariant::Concave(Concave { r: 40, n_points: 12 });
+            let profile_bsp2d = variant.build(50, 50);
+            let bsp = brushes::slabs::profiled_slab::<BigInt>(160, 160, 50, &profile_bsp2d);
+            save_test_bsp(bsp, "profiled_slab");
         }
 
         // test profile sweep..
@@ -181,6 +192,23 @@ mod tests {
         }
 
         /*
+
+        // test column
+        {
+            println!("===================== generate test column ===================== ");
+            let column_builder = architecture::column::ColumnBuilder {
+                width: Param::Value(160),
+                base_height: Param::Value(400),
+                capital_height: Param::UniformRange([200, 300]),
+                full_height: Param::Value(1800),
+                notch_size: [9, 110],
+            };
+
+            let bsp = column_builder.build::<BigInt>(&mut rng);
+            save_test_bsp(bsp, "column_type_1");
+        }
+
+
         // test boxes..
         {
             println!("===================== generate test mesh ===================== ");

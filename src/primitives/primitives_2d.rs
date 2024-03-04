@@ -107,9 +107,9 @@ where
         let y = self.y().clone();
         let w = self.w().clone();
         match dim {
-            0 => Plane3D::from_projvec_coords(F::zero(), x, y, w), // extrude along x; +z = y
-            1 => Plane3D::from_projvec_coords(x, F::zero(), y, w), // extrude along y; +z = y
-            2 => Plane3D::from_projvec_coords(x, y, F::zero(), w), // extrude along z; +y = y
+            0 => Plane3D::from_projvec_coords(F::zero(), x, -y, w), // extrude along x; +z = y
+            1 => Plane3D::from_projvec_coords(x, F::zero(), -y, w), // extrude along y; +z = y
+            2 => Plane3D::from_projvec_coords(x, y, F::zero(), w),  // extrude along z; +y = y
             _ => panic!(),
         }
     }
