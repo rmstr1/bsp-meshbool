@@ -130,10 +130,13 @@ impl Stepped {
         let mut points = vec![vec2(0, 0), vec2(width, 0)];
         let dx = width / self.n_steps as i128;
         let dy = height / self.n_steps as i128;
-        for index in 0..self.n_steps {
+        for index in 0..(self.n_steps - 1) {
             points.push(vec2(width - dx * index as i128, dy * (index as i128 + 1)));
             points.push(vec2(width - dx * (index as i128 + 1) as i128, dy * (index as i128 + 1)));
         }
+        // last step must align with x=0; y=height exactly..
+        points.push(vec2(width - dx * (self.n_steps as i128 - 1), height));
+        points.push(vec2(0, height));
 
         BspTree2D::from_points(&points, R_BB)
     }
