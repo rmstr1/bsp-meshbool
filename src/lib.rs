@@ -109,7 +109,7 @@ mod tests {
             //let variant = ProfileVariant::Convex(Convex { r: 50, n_points: 12 });
             //let variant = ProfileVariant::Concave(Concave { r: 40, n_points: 12 });
             //let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
-            let variant = ProfileVariant::Square;
+            let variant = ProfileVariant::Triangle;
 
             // TODO: concave polygons on bounding box plane are not triangulated correctly.
             let mut bsp_2d = variant.build::<BigInt>(50, 50, false);
@@ -178,8 +178,6 @@ mod tests {
             simplify_and_save_test_bsp(bsp, "profiled_slab");
         }
 
-        /*
-
         // test profile sweep..
         {
             println!("===================== generate profile_bsp ===================== ");
@@ -229,8 +227,6 @@ mod tests {
 
             simplify_and_save_test_bsp(sweep_bsp, "sweep_mesh");
         }
-
-        */
 
         // test column
         {

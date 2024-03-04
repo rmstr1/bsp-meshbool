@@ -101,27 +101,24 @@ where
     F: Field + Integer + From<i128>,
 {
     BspTree2D::from_points(&[vec2(0, 0), vec2(width, 0), vec2(0, height)], r_bb)
-
-    /*
-    //BspTree2D::from_points(
-    //    &[vec2(0, 0), vec2(width, 0), vec2(width, height), vec2(0, height)],
+    //let mut bsp = BspTree2D::from_points(
+    //    &[
+    //        vec2(-width, -height),
+    //        vec2(width, -height),
+    //        vec2(width, height),
+    //        vec2(-width, height),
+    //    ],
     //    r_bb,
-    //)
-    let mut bsp = BspTree2D::from_points(
-        &[
-            vec2(-width, -height),
-            vec2(width, -height),
-            vec2(width, height),
-            vec2(-width, height),
-        ],
-        r_bb,
-    );
-    bsp.cut(Line2D::from_p_q(
-        vec2(F::from(0), F::from(-height)),
-        vec2(F::from(width), F::from(0)),
-    ));
-    bsp
-     */
+    //);
+    //bsp.cut(Line2D::from_p_q(
+    //    vec2(F::from(width), F::from(0)),
+    //    vec2(F::from(0), F::from(-height)),
+    //));
+    //bsp.cut(Line2D::from_n_and_r0(
+    //    vec2(F::from(1), F::from(-1)),
+    //    vec2(F::from(width), F::from(0)),
+    //));
+    //bsp
 }
 
 impl Beveled {
