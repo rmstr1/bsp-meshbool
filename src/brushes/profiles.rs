@@ -49,18 +49,23 @@ impl Default for ProfileVariant {
 
 /// NOTE: profiles extend in the top right quadrant.
 impl ProfileVariant {
-    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    pub fn build<F>(&self, width: i128, height: i128, invert_y: bool) -> BspTree2D<F>
     where
         F: Field + Integer + From<i128>,
     {
-        match self {
+        let mut bsp = match self {
             Self::Square => square_tr(width, height, R_BB),
             Self::Triangle => triangle_tr(width, height, R_BB),
             Self::Beveled(beveled) => beveled.build(width, height),
             Self::Stepped(stepped) => stepped.build(width, height),
             Self::Convex(convex) => convex.build(width, height),
             Self::Concave(concave) => concave.build(width, height),
+        };
+        if invert_y {
+            bsp.mirror_y();
+            bsp.translate([0, -height]); // TODO: y is irgendwo verkehrt???
         }
+        bsp
     }
 }
 
@@ -68,6 +73,7 @@ impl ProfileVariant {
 pub struct Profile {
     pub width: i128,
     pub height: i128,
+    pub invert_y: bool,
     pub variant: ProfileVariant,
 }
 
@@ -76,7 +82,7 @@ impl Profile {
     where
         F: Field + Integer + From<i128>,
     {
-        self.variant.build(self.width, self.height)
+        self.variant.build(self.width, self.height, self.invert_y)
     }
 }
 
