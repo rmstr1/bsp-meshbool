@@ -139,7 +139,7 @@ where
         polymesh
     }
 
-    pub fn simplify(&mut self) -> usize {
+    pub fn simplify(&mut self) -> std::result::Result<u32, ()> {
         let holes_count = self
             .halfedge_mesh
             .verts
@@ -151,7 +151,9 @@ where
             })
             .count();
 
-        assert!(holes_count == 0);
+        if holes_count != 0 {
+            return Err(());
+        }
 
         // dont keep vert data in the queue because it might get updated during collapse.
         let mut vert_ids_queue: Vec<_> = self
@@ -261,7 +263,7 @@ where
                 }
             }
         }
-        remove_count
+        Ok(remove_count)
     }
 
     pub fn merge(&mut self, other: Self) {

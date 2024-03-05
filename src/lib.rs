@@ -48,7 +48,8 @@ mod tests {
     {
         let unit_length: f64 = 100.0; // 1m
         let mut mesh = PolyMesh::from_bsp_tree(&bsp);
-        mesh.simplify();
+        let res = mesh.simplify();
+        assert!(!res.is_err());
         let _ = mesh.save_to_obj_y_up("./meshes", name, 1.0 / unit_length);
         println!("{name} saved!~~~");
     }
