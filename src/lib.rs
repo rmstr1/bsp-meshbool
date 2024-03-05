@@ -23,7 +23,9 @@ pub mod util;
 pub use crate::bsp::{BspTree, BspTree2D, BspTree3D};
 pub use crate::polymesh::PolyMesh;
 
-pub use crate::brushes::{arches, bricks, brushes_2d, brushes_3d, consts, notch, profiles, sweep};
+pub use crate::brushes::{
+    arches, bricks, brushes_2d, brushes_3d, consts, curves_2d, extrude, notch, profiles, slabs, sweep,
+};
 
 #[cfg(test)]
 mod tests {
