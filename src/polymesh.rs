@@ -123,20 +123,34 @@ where
         }
     }
 
-    pub fn from_bsp_tree(tree: &BspTree<F, 3>) -> Self
+    fn from_bsp_tree_core(tree: &BspTree<F, 3>, remove_t_shaped_connections: bool) -> Self
     where
         F: ToPrimitive,
     {
         let mut polymesh = Self::new();
         let mut he_mapping = HashMap::new();
 
-        for face in tree.boundary_polygons(true) {
+        for face in tree.boundary_polygons(remove_t_shaped_connections) {
             polymesh.add_face(face.hyperplane, face.points, &mut he_mapping);
         }
 
         polymesh.halfedge_mesh.connect_boundaries(&he_mapping);
 
         polymesh
+    }
+
+    pub fn from_bsp_tree(tree: &BspTree<F, 3>) -> Self
+    where
+        F: ToPrimitive,
+    {
+        Self::from_bsp_tree_core(tree, true)
+    }
+
+    pub fn preview_from_bsp_tree(tree: &BspTree<F, 3>) -> Self
+    where
+        F: ToPrimitive,
+    {
+        Self::from_bsp_tree_core(tree, false)
     }
 
     pub fn simplify(&mut self) -> std::result::Result<u32, ()> {
