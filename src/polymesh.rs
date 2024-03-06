@@ -146,6 +146,7 @@ where
         Self::from_bsp_tree_core(tree, true)
     }
 
+    /// Does not remove t-shaped connections, therefore mesh generally is not a manifold and cant ba simplified
     pub fn preview_from_bsp_tree(tree: &BspTree<F, 3>) -> Self
     where
         F: ToPrimitive,
