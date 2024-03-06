@@ -91,6 +91,14 @@ where
     profiled_half_slab_core(width, depth * 2, height, profile, true, false)
 }
 
+/// profiled_half_slab without profiled sides
+pub fn front_profiled_half_slab<F>(width: i128, depth: i128, height: i128, profile: &BspTree2D<F>) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    profiled_half_slab_core(width, depth * 2, height, profile, false, false)
+}
+
 pub fn profiled_slab<F>(width: i128, depth: i128, height: i128, profile: &BspTree2D<F>) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
