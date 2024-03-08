@@ -10,26 +10,26 @@ use num_traits::ToPrimitive;
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Round {
-    pub n_circle_points: usize,
+    pub segments_count: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Segmental {
     pub radius: i128,
-    pub n_circle_points: usize,
+    pub segments_count: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Pointed {
     pub radius: i128,
-    pub n_circle_points: usize,
+    pub segments_count: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct ThreeCentered {
     pub r_small: i128,
     pub arch_height: i128, // (from 0 to r)
-    pub n_circle_points: usize,
+    pub segments_count: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
@@ -37,13 +37,13 @@ pub struct FourCentered {
     pub r_small: i128,
     pub arch_height: i128, // (from 0 to r)
     pub three_centered_width: i128,
-    pub n_circle_points: usize,
+    pub segments_count: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct RoundedCorners {
     pub radius: i128,
-    pub n_circle_points: usize,
+    pub segments_count: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
@@ -76,7 +76,7 @@ impl ArchVariant {
     {
         match self {
             Self::Square => square_arch(width, height, R_BB),
-            Self::Round(round) => round_arch(width, height, round.n_circle_points, R_BB),
+            Self::Round(round) => round_arch(width, height, round.segments_count, R_BB),
             Self::Segmental(segmental) => segmental.build(width, height),
             Self::Pointed(pointed) => pointed.build(width, height),
             Self::ThreeCentered(three_centered) => three_centered.build(width, height),
@@ -110,7 +110,7 @@ where
     aa_square(vec2(0, height / 2), width / 2, height / 2, r_bb)
 }
 
-pub fn round_arch<F>(width: i128, height: i128, n_circle_points: usize, r_bb: i128) -> BspTree2D<F>
+pub fn round_arch<F>(width: i128, height: i128, segments_count: usize, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
@@ -121,7 +121,7 @@ where
         vec2(0.0, (height - r).to_f64().unwrap()),
         vec2(0.0, 1.0),
         r.to_f64().unwrap(),
-        n_circle_points,
+        segments_count * 2,
         r_bb,
     );
 
@@ -140,7 +140,7 @@ impl Segmental {
     where
         F: Field + Integer + From<i128>,
     {
-        let mut arch = round_arch(self.radius * 2, height, self.n_circle_points, R_BB);
+        let mut arch = round_arch(self.radius * 2, height, self.segments_count, R_BB);
 
         arch.cut(Line2D::from_n_and_r0(
             vec2(-F::one(), F::zero()),
@@ -167,7 +167,7 @@ impl Pointed {
             .round() as i128; // actual height of pointed arch
         let add_height = self.radius - pointed_arch_height; // height that needs to be added to round arched to get pointed arch of height h
 
-        let mut arch = round_arch(self.radius * 2, height + add_height, self.n_circle_points, R_BB);
+        let mut arch = round_arch(self.radius * 2, height + add_height, self.segments_count, R_BB);
         let mut right_arch = arch.clone();
 
         arch.translate([-d, 0]);
@@ -214,11 +214,14 @@ impl ThreeCentered {
 
         let mut arch = square_arch(width, height - self.arch_height, R_BB);
 
+        let segments_count_small = (self.segments_count as f64 * (r_small_f / (r_small_f + large_r))).round() as usize;
+        let segments_count_large = self.segments_count - segments_count_small;
+
         let small_circle_l = circle(
             vec2(-w_f / 2.0 + r_small_f, h_f - arch_height_f),
             vec2(0.0, 1.0),
             r_small_f,
-            self.n_circle_points,
+            segments_count_small,
             R_BB,
         );
 
@@ -226,11 +229,11 @@ impl ThreeCentered {
             vec2(w_f / 2.0 - r_small_f, h_f - arch_height_f),
             vec2(0.0, 1.0),
             r_small_f,
-            self.n_circle_points,
+            segments_count_small,
             R_BB,
         );
 
-        let mut large_circle = circle(large_center, vec2(0.0, 1.0), large_r, self.n_circle_points, R_BB);
+        let mut large_circle = circle(large_center, vec2(0.0, 1.0), large_r, segments_count_large, R_BB);
 
         // dont extend large circle to the side where it would shadow the small circles.
         large_circle.cut(Line2D::from_n_and_r0(
@@ -266,7 +269,7 @@ impl FourCentered {
         let three_centered = ThreeCentered {
             r_small: self.r_small,
             arch_height: self.arch_height,
-            n_circle_points: self.n_circle_points,
+            segments_count: self.segments_count,
         };
 
         let mut arch = three_centered.build(self.three_centered_width, height);
@@ -288,7 +291,7 @@ impl RoundedCorners {
     {
         let width_inner = width - self.radius * 2;
 
-        let mut arch = round_arch(self.radius * 2, height, self.n_circle_points, R_BB);
+        let mut arch = round_arch(self.radius * 2, height, self.segments_count, R_BB);
         let mut arch_right = arch.clone();
         arch.translate([-width_inner / 2, 0]);
         arch_right.translate([width_inner / 2, 0]);
