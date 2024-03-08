@@ -185,7 +185,7 @@ impl ThreeCentered {
         F: Field + Integer + From<i128>,
     {
         //assert!(self.arch_height > self.r_small);
-        let arch_height = self.arch_height.min(self.r_small);
+        let arch_height = self.arch_height.max(self.r_small);
 
         let h_f = (height).to_f64().unwrap();
         let w_f = (width).to_f64().unwrap();
