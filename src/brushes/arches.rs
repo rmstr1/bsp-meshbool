@@ -115,7 +115,7 @@ where
     F: Field + Integer + From<i128>,
 {
     let r = width / 2;
-    let mut arch = square_arch(width, height - r, r_bb);
+    let mut arch = square_arch(width, height, r_bb);
 
     let circle = circle(
         vec2(0.0, (height - r).to_f64().unwrap()),
@@ -125,12 +125,11 @@ where
         r_bb,
     );
 
-    arch.union(circle);
+    arch.intersect(circle);
 
-    arch.cut(Line2D::from_n_and_r0(
-        vec2(F::zero(), -F::one()),
-        vec2(F::zero(), F::zero()),
-    ));
+    if height > r {
+        arch.union(square_arch(width, height - r, r_bb));
+    }
 
     arch
 }
@@ -271,15 +270,15 @@ impl FourCentered {
             segment_count: self.segment_count,
         };
 
-        let mut arch = three_centered.build(self.three_centered_width, height);
-        let mut right_arch = arch.clone();
+        let mut left_arch = three_centered.build(self.three_centered_width, height);
+        let mut right_arch = left_arch.clone();
 
-        arch.translate([-d, 0]);
+        left_arch.translate([-d, 0]);
         right_arch.translate([d, 0]);
 
-        arch.intersect(right_arch);
+        left_arch.intersect(right_arch);
 
-        arch
+        left_arch
     }
 }
 
