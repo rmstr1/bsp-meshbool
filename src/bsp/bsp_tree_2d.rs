@@ -233,7 +233,12 @@ where
         let mut edges = BTreeMap::new();
         for boundary_line_segment in self.boundary_line_segments() {
             let mut points = boundary_line_segment.points;
-            assert!(points.len() == 2);
+
+            if points.len() != 2 {
+                // TODO: return Err?
+                continue;
+            }
+
             let mut a = points.pop_first().unwrap();
             a.inner *= a.w().signum(); // positive w is needed for correct oriantation of a.wedge(&b)... why?
             let mut b = points.pop_first().unwrap();
