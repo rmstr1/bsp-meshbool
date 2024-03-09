@@ -289,14 +289,15 @@ impl RoundedCorners {
     {
         let width_inner = width - self.radius * 2;
 
-        let mut arch = round_arch(self.radius * 2, height, self.segment_count, R_BB);
-        let mut arch_right = arch.clone();
-        arch.translate([-width_inner / 2, 0]);
-        arch_right.translate([width_inner / 2, 0]);
+        let mut arch_left = round_arch(self.radius * 2, height, self.segment_count, R_BB);
+        arch_left.translate([-width_inner / 2, 0]);
+
+        let mut arch_right = arch_left.clone();
+        arch_right.mirror_x();
 
         let mut base = square_arch(width_inner, height, R_BB);
 
-        base.union(arch);
+        base.union(arch_left);
         base.union(arch_right);
 
         base
