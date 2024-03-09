@@ -225,19 +225,14 @@ impl ThreeCentered {
             vec2(-w_f / 2.0 + r_small_f, h_f - arch_height_f),
             vec2(0.0, 1.0),
             r_small_f,
-            segment_count_small,
+            segment_count_small * 4,
             R_BB,
         );
 
-        let small_circle_r = circle(
-            vec2(w_f / 2.0 - r_small_f, h_f - arch_height_f),
-            vec2(0.0, 1.0),
-            r_small_f,
-            segment_count_small,
-            R_BB,
-        );
+        let mut small_circle_r = small_circle_l.clone();
+        small_circle_r.mirror_x();
 
-        let mut large_circle = circle(large_center, vec2(0.0, 1.0), large_r, segment_count_large, R_BB);
+        let mut large_circle = circle(large_center, vec2(0.0, 1.0), large_r, segment_count_large * 4, R_BB);
 
         // dont extend large circle to the side where it would shadow the small circles.
         large_circle.cut(Line2D::from_n_and_r0(
