@@ -185,12 +185,16 @@ impl ThreeCentered {
         F: Field + Integer + From<i128>,
     {
         //assert!(self.arch_height > self.r_small);
-        let arch_height = self.arch_height.max(self.r_small);
+        if self.arch_height > width / 2 {
+            return round_arch(width, height, self.segment_count, R_BB);
+        }
+
+        let r_small = self.r_small.min(width / 2);
 
         let h_f = (height).to_f64().unwrap();
         let w_f = (width).to_f64().unwrap();
-        let arch_height_f = (arch_height).to_f64().unwrap();
-        let r_small_f = (self.r_small).to_f64().unwrap();
+        let arch_height_f = (self.arch_height).to_f64().unwrap();
+        let r_small_f = (r_small).to_f64().unwrap();
 
         let left_small_center = vec2(-w_f / 2.0 + r_small_f, 0.0);
 
