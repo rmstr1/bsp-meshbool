@@ -1,11 +1,13 @@
 use super::util::{connecting_triangles, loop_connecting_triangles};
-use crate::bsp::BspTree3D;
+use crate::bsp::{BspTree2D, BspTree3D};
+use crate::consts::R_BB;
 use crate::primitives::Plane3D;
 use crate::trait_aliases::OrderedField;
 use gmath::Motor4;
 use gmath::ProjVec4;
-use gmath::{ProjVec3, Vec3};
+use gmath::{vec3, ProjVec3, Vec3};
 use num_integer::Integer;
+use num_traits::ToPrimitive;
 use rand::prelude::*;
 
 pub fn curve_points_to_motors_and_planes(
@@ -111,7 +113,6 @@ where
 }
 
 pub fn sweep_profile<F>(
-    bb_size: F,
     profile_curve: &[ProjVec3<f64>],
     sweep_curve: &[Vec3<f64>],
     start_direction: Vec3<f64>,
@@ -124,7 +125,7 @@ where
     let (verts, mut faces) =
         sweep_profile_as_facelist(profile_curve, sweep_curve, start_direction, end_direction, sweep_loop);
 
-    let mut bsp = BspTree3D::new(bb_size);
+    let mut bsp = BspTree3D::new(F::from(R_BB));
 
     if !sweep_loop {
         // Add caps if profile is not swept along a loop
@@ -151,7 +152,6 @@ where
 }
 
 pub fn sweep_profile_along_loop<F>(
-    bb_size: F,
     profile_curve: &[ProjVec3<f64>],
     sweep_curve: &[Vec3<f64>],
 ) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
@@ -162,7 +162,25 @@ where
     let end_direction = sweep_curve[0] - sweep_curve[sweep_curve.len() - 1];
     let mut sweep_curve_loop = sweep_curve.to_vec();
     sweep_curve_loop.push(sweep_curve_loop[0]);
-    sweep_profile(bb_size, profile_curve, sweep_curve, end_direction, end_direction, true)
+    sweep_profile(profile_curve, sweep_curve, end_direction, end_direction, true)
+}
+
+pub fn sweep_profile_bsp_loop<F>(
+    profile_bsp2d: &BspTree2D<F>,
+    sweep_bsp2d: &BspTree2D<F>,
+) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
+where
+    F: OrderedField + Integer + From<i128> + ToPrimitive + num_bigint::ToBigInt,
+{
+    let profile_loop: Vec<_> = profile_bsp2d.to_simply_connected_curve_f64();
+
+    let sweep_loop: Vec<_> = sweep_bsp2d
+        .to_simply_connected_vec2_curve()
+        .into_iter()
+        .map(|v| vec3(*v.x(), 0.0, *v.y()))
+        .collect();
+
+    sweep_profile_along_loop(&profile_loop, &sweep_loop)
 }
 
 pub fn sweep_multi_profile_curve<F>(

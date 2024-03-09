@@ -181,30 +181,22 @@ mod tests {
         {
             println!("===================== generate profile_bsp ===================== ");
 
-            //let profile_bsp2d = brushes::profiles::concave_bl::<i128>(150, 300, 50, 5, 10000);
+            //let profile_bsp2d = brushes::profiles::concave_bl::<BigInt>(150, 300, 50, 5, 10000);
             //let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
             let variant = ProfileVariant::Concave(Concave { r: 100, n_points: 6 });
-            let profile_bsp2d = variant.build::<i128>(150, 150, true, true);
-            //let profile_bsp2d = brushes::profiles::convex_bl::<i128>(50, 5, 10000);
-            let profile_loop: Vec<_> = profile_bsp2d.to_simply_connected_curve_f64();
+            let profile_bsp2d = variant.build::<BigInt>(150, 150, true, true);
+            //let profile_bsp2d = brushes::profiles::convex_bl::<BigInt>(50, 5, 10000);
 
             let arch = ArchVariant::ThreeCentered(ThreeCentered {
                 r_small: 300,
                 arch_height: 400,
-                n_circle_points: 48,
+                segment_count: 12,
             });
 
             let sweep_bsp2d = arch.build::<BigInt>(1500, 2000);
-
-            let sweep_loop: Vec<_> = sweep_bsp2d
-                .to_simply_connected_vec2_curve()
-                .into_iter()
-                .map(|v| vec3(*v.x(), 0.0, *v.y()))
-                .collect();
             // ---
 
-            let (sweep_bsp, verts, faces) =
-                brushes::sweep::sweep_profile_along_loop(BigInt::from(10000), &profile_loop, &sweep_loop);
+            let (sweep_bsp, verts, faces) = brushes::sweep::sweep_profile_bsp_loop(&profile_bsp2d, &sweep_bsp2d);
             dbg!(sweep_bsp.size());
             println!("sweep_bsp generated!");
 
