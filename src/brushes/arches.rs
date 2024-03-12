@@ -197,6 +197,10 @@ impl Pointed {
 
         // TODO: change to segmental-pointed if arch_height < width/2???
 
+        if width == 0 {
+            return square_arch(width, height, R_BB);
+        }
+
         let radius = (self.arch_height.pow(2) + (width / 2).pow(2)) / width; // TODO: 1 +- u?
         let round_center_shift = radius - width / 2;
 
