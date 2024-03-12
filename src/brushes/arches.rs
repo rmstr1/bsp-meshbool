@@ -156,7 +156,11 @@ impl Segmental {
         //    ArchParam::Radius(radius) => radius,
         //};
 
-        let radius = (self.arch_height.pow(2) + width.pow(2)) / (2 * self.arch_height);
+        if self.arch_height == 0 {
+            return square_arch(width, height, R_BB);
+        }
+
+        let radius = (self.arch_height.pow(2) + (width / 2).pow(2)) / (2 * self.arch_height);
 
         let mut arch = round_arch(radius * 2, height, self.segment_count, R_BB);
 
@@ -190,6 +194,8 @@ impl Pointed {
         //        (radius, arch_height, round_center_shift)
         //    }
         //};
+
+        // TODO: change to segmental-pointed if arch_height < width/2???
 
         let radius = (self.arch_height.pow(2) + (width / 2).pow(2)) / width; // TODO: 1 +- u?
         let round_center_shift = radius - width / 2;
