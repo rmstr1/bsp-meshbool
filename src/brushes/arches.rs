@@ -8,6 +8,18 @@ use gmath::vec2;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 
+#[derive(Copy, Clone, Debug)]
+pub enum ArchParam {
+    Height(i128),
+    Radius(i128),
+}
+
+impl Default for ArchParam {
+    fn default() -> Self {
+        Self::Height(0)
+    }
+}
+
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Round {
     pub segment_count: usize,
@@ -15,13 +27,13 @@ pub struct Round {
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Segmental {
-    pub radius: i128,
+    pub arch_param: ArchParam,
     pub segment_count: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Pointed {
-    pub radius: i128,
+    pub arch_param: ArchParam,
     pub segment_count: usize,
 }
 
@@ -139,7 +151,12 @@ impl Segmental {
     where
         F: Field + Integer + From<i128>,
     {
-        let mut arch = round_arch(self.radius * 2, height, self.segment_count, R_BB);
+        let radius = match self.arch_param {
+            ArchParam::Height(arch_height) => (arch_height.pow(2) + width.pow(2)) / (2 * arch_height),
+            ArchParam::Radius(radius) => radius,
+        };
+
+        let mut arch = round_arch(radius * 2, height, self.segment_count, R_BB);
 
         arch.cut(Line2D::from_n_and_r0(
             vec2(-F::one(), F::zero()),
@@ -159,22 +176,30 @@ impl Pointed {
     where
         F: Field + Integer + From<i128>,
     {
-        let d = width / 2 - self.radius;
+        let (radius, arch_height, round_center_shift) = match self.arch_param {
+            ArchParam::Height(arch_height) => {
+                let radius = (arch_height.pow(2) + (width / 2).pow(2)) / width; // TODO: 1 +- u?
+                let round_center_shift = radius - width / 2;
+                (radius, arch_height, round_center_shift)
+            }
+            ArchParam::Radius(radius) => {
+                let round_center_shift = radius - width / 2;
+                let arch_height = ((radius.pow(2) - round_center_shift.pow(2)) as f64).sqrt().round() as i128;
+                (radius, arch_height, round_center_shift)
+            }
+        };
 
-        let pointed_arch_height = ((self.radius.pow(2) - (self.radius - (width / 2)).pow(2)) as f64)
-            .sqrt()
-            .round() as i128; // actual height of pointed arch
-        let add_height = self.radius - pointed_arch_height; // height that needs to be added to round arched to get pointed arch of height h
+        let add_height = radius - arch_height; // height that needs to be added to round arched to get pointed arch of height h
 
-        let mut arch = round_arch(self.radius * 2, height + add_height, self.segment_count, R_BB);
-        let mut right_arch = arch.clone();
+        let mut left_arch = round_arch(radius * 2, height + add_height, self.segment_count, R_BB);
+        left_arch.translate([-round_center_shift, 0]);
 
-        arch.translate([-d, 0]);
-        right_arch.translate([d, 0]);
+        let mut right_arch = left_arch.clone();
+        right_arch.mirror_x();
 
-        arch.intersect(right_arch);
+        left_arch.intersect(right_arch);
 
-        arch
+        left_arch
     }
 }
 
