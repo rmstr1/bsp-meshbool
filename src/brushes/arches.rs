@@ -8,17 +8,17 @@ use gmath::vec2;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 
-#[derive(Copy, Clone, Debug)]
-pub enum ArchParam {
-    Height(i128),
-    Radius(i128),
-}
-
-impl Default for ArchParam {
-    fn default() -> Self {
-        Self::Height(0)
-    }
-}
+//#[derive(Copy, Clone, Debug)]
+//pub enum ArchParam {
+//    Height(i128),
+//    Radius(i128),
+//}
+//
+//impl Default for ArchParam {
+//    fn default() -> Self {
+//        Self::Height(0)
+//    }
+//}
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Round {
@@ -27,13 +27,13 @@ pub struct Round {
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Segmental {
-    pub arch_param: ArchParam,
+    pub arch_height: i128,
     pub segment_count: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Pointed {
-    pub arch_param: ArchParam,
+    pub arch_height: i128,
     pub segment_count: usize,
 }
 
@@ -151,10 +151,12 @@ impl Segmental {
     where
         F: Field + Integer + From<i128>,
     {
-        let radius = match self.arch_param {
-            ArchParam::Height(arch_height) => (arch_height.pow(2) + width.pow(2)) / (2 * arch_height),
-            ArchParam::Radius(radius) => radius,
-        };
+        //let radius = match self.arch_param {
+        //    ArchParam::Height(arch_height) => (arch_height.pow(2) + width.pow(2)) / (2 * arch_height),
+        //    ArchParam::Radius(radius) => radius,
+        //};
+
+        let radius = (self.arch_height.pow(2) + width.pow(2)) / (2 * self.arch_height);
 
         let mut arch = round_arch(radius * 2, height, self.segment_count, R_BB);
 
@@ -176,20 +178,23 @@ impl Pointed {
     where
         F: Field + Integer + From<i128>,
     {
-        let (radius, arch_height, round_center_shift) = match self.arch_param {
-            ArchParam::Height(arch_height) => {
-                let radius = (arch_height.pow(2) + (width / 2).pow(2)) / width; // TODO: 1 +- u?
-                let round_center_shift = radius - width / 2;
-                (radius, arch_height, round_center_shift)
-            }
-            ArchParam::Radius(radius) => {
-                let round_center_shift = radius - width / 2;
-                let arch_height = ((radius.pow(2) - round_center_shift.pow(2)) as f64).sqrt().round() as i128;
-                (radius, arch_height, round_center_shift)
-            }
-        };
+        //let (radius, arch_height, round_center_shift) = match self.arch_param {
+        //    ArchParam::Height(arch_height) => {
+        //        let radius = (arch_height.pow(2) + (width / 2).pow(2)) / width; // TODO: 1 +- u?
+        //        let round_center_shift = radius - width / 2;
+        //        (radius, arch_height, round_center_shift)
+        //    }
+        //    ArchParam::Radius(radius) => {
+        //        let round_center_shift = radius - width / 2;
+        //        let arch_height = ((radius.pow(2) - round_center_shift.pow(2)) as f64).sqrt().round() as i128;
+        //        (radius, arch_height, round_center_shift)
+        //    }
+        //};
 
-        let add_height = radius - arch_height; // height that needs to be added to round arched to get pointed arch of height h
+        let radius = (self.arch_height.pow(2) + (width / 2).pow(2)) / width; // TODO: 1 +- u?
+        let round_center_shift = radius - width / 2;
+
+        let add_height = radius - self.arch_height; // height that needs to be added to round arched to get pointed arch of height h
 
         let mut left_arch = round_arch(radius * 2, height + add_height, self.segment_count, R_BB);
         left_arch.translate([-round_center_shift, 0]);
