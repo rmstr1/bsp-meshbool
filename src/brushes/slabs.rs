@@ -12,7 +12,7 @@ where
 {
     let mut base = BspTree3D::new(F::from(R_BB));
 
-    let bottom_plane = Plane3D::from_n_and_r0(vec3(F::zero(), F::zero(), -F::one()), Vec3::from_value(F::zero()));
+    let bottom_plane = Plane3D::from_n_and_r0(vec3(F::zero(), F::zero(), -F::one()), Vec3::zero());
     let top_plane = Plane3D::from_n_and_r0(
         vec3(F::zero(), F::zero(), F::one()),
         vec3(F::zero(), F::zero(), F::from(height)),
