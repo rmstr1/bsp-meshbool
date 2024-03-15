@@ -31,20 +31,15 @@ pub struct Convex {
     pub n_points: usize,
 }
 
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, Default)]
 pub enum ProfileVariant {
+    #[default]
     Square,
     Triangle,
     Beveled(Beveled),
     Stepped(Stepped),
     Convex(Convex),
     Concave(Concave),
-}
-
-impl Default for ProfileVariant {
-    fn default() -> Self {
-        Self::Square
-    }
 }
 
 /// NOTE: profiles extend in the top right quadrant.

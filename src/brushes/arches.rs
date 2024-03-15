@@ -63,8 +63,9 @@ pub struct Triangular {
     pub arch_height: i128,
 }
 
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, Default)]
 pub enum ArchVariant {
+    #[default]
     Square,
     Round(Round),
     Segmental(Segmental),
@@ -73,12 +74,6 @@ pub enum ArchVariant {
     FourCentered(FourCentered),
     RoundedCorners(RoundedCorners),
     Triangular(Triangular),
-}
-
-impl Default for ArchVariant {
-    fn default() -> Self {
-        Self::Square
-    }
 }
 
 impl ArchVariant {
