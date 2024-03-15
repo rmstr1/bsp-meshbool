@@ -22,13 +22,13 @@ where
     base
 }
 
-fn profiled_half_slab_core<F>(
+fn profiled_slab_core<F>(
     width: i128,
     depth: i128,
     height: i128,
     profile: &BspTree2D<F>,
     profiled_sides: bool,
-    profiled_back: bool,
+    half_slab: bool,
 ) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
@@ -39,23 +39,22 @@ where
     inverse_profile.subtract(profile.clone()); // profile extent
 
     // back/front
-    let mut front_profile_brush = inverse_profile.extrude_x(F::from(R_BB)); // in -y direction
+    let mut back_profile_brush = inverse_profile.extrude_x(F::from(R_BB)); // in -y direction
+    back_profile_brush.translate([0, depth / 2, 0]);
 
-    if profiled_back {
-        let mut back_profile_brush = front_profile_brush.clone();
-        back_profile_brush.translate([0, depth / 2, 0]);
-        base.subtract(back_profile_brush.clone());
-    } else {
+    if half_slab {
         // cut at x
         let back_plane = Plane3D::from_n_and_r0(
             vec3(F::zero(), F::one(), F::zero()),
             vec3(F::zero(), F::zero(), F::zero()),
         );
         base.cut(back_plane);
+    } else {
+        base.subtract(back_profile_brush.clone());
     }
 
+    let mut front_profile_brush = back_profile_brush.clone();
     front_profile_brush.mirror_y();
-    front_profile_brush.translate([0, -depth / 2, 0]);
     base.subtract(front_profile_brush.clone());
 
     // sides
@@ -88,7 +87,7 @@ pub fn profiled_half_slab<F>(width: i128, depth: i128, height: i128, profile: &B
 where
     F: OrderedField + From<i128>,
 {
-    profiled_half_slab_core(width, depth * 2, height, profile, true, false)
+    profiled_slab_core(width, depth * 2, height, profile, true, true)
 }
 
 /// profiled_half_slab without profiled sides
@@ -96,12 +95,12 @@ pub fn front_profiled_half_slab<F>(width: i128, depth: i128, height: i128, profi
 where
     F: OrderedField + From<i128>,
 {
-    profiled_half_slab_core(width, depth * 2, height, profile, false, false)
+    profiled_slab_core(width, depth * 2, height, profile, false, true)
 }
 
 pub fn profiled_slab<F>(width: i128, depth: i128, height: i128, profile: &BspTree2D<F>) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
 {
-    profiled_half_slab_core(width, depth * 2, height, profile, true, true)
+    profiled_slab_core(width, depth, height, profile, true, false)
 }
