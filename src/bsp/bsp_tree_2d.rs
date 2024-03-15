@@ -24,6 +24,13 @@ where
         }
     }
 
+    pub fn empty(r_bounding_box: F) -> Self {
+        Self {
+            bounding_shape: ConvexShape2D::bounding_box(r_bounding_box),
+            nodes: vec![BspNode::Leaf(false)],
+        }
+    }
+
     /// create bsp tree from counterclockwise vertex loop
     pub fn from_vert_loop(bb_size: F, verts: &[ProjVec3<F>]) -> Self
     where

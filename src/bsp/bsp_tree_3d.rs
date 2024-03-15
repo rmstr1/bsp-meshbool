@@ -24,6 +24,13 @@ where
         }
     }
 
+    pub fn empty(r_bounding_box: F) -> Self {
+        Self {
+            bounding_shape: ConvexShape3D::bounding_box(r_bounding_box),
+            nodes: vec![BspNode::Leaf(false)],
+        }
+    }
+
     pub fn from_facelist(bb_size: F, verts: &[ProjVec4<F>], faces: &[Vec<usize>]) -> Self
     where
         F: Integer,
