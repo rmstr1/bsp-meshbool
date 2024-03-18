@@ -42,7 +42,7 @@ pub fn curve_points_to_motors_and_planes(
                 t.antigprod(&r) // first rotate, then translate
             } else {
                 let normal = origin.with_w(1.0).wedge(current_direction.with_w(1.0));
-                let r = Motor4::screw_motion_from_unitized_lines(base_line, normal).unitize(); // unitize for small angle precision
+                let r = Motor4::from_unitized_lines(base_line, normal).unitize(); // unitize for small angle precision
                 t.antigprod(&r) // first rotate, then translate
             };
             let average_direction = (prev_direction + current_direction).normalize();

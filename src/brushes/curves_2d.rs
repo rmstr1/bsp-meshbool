@@ -1,5 +1,5 @@
 use crate::trait_aliases::Field;
-use gmath::{vec2, Vec2};
+use gmath::{vec2, Motor3, Vec2};
 
 pub fn circle_curve(
     center: Vec2<f64>,
@@ -23,7 +23,7 @@ pub fn quarter_circle_curve(center: Vec2<f64>, r: f64, n_segments: usize) -> imp
 
     let mut points = vec![center, center + x_axis * r];
 
-    points.extend((0..(n_segments.saturating_sub(1))).map(move |index| {
+    points.extend((1..(n_segments.saturating_sub(1))).map(move |index| {
         let phi = (std::f64::consts::TAU / 4.0) * (index as f64 / n_segments as f64);
         let x = phi.cos();
         let y = phi.sin();
@@ -34,6 +34,32 @@ pub fn quarter_circle_curve(center: Vec2<f64>, r: f64, n_segments: usize) -> imp
 
     points.into_iter()
 }
+
+/// circle segment, from start to end
+//pub fn circle_segment_curve(
+//    center: Vec2<f64>,
+//    start: Vec2<f64>,
+//    start_tangent: Vec2<f64>,
+//    end: Vec2<f64>,
+//    end_tangent: Vec2<f64>,
+//    n_segments: usize,
+//) -> impl Iterator<Item = Vec2<f64>> {
+//    let start_line = start.with_w(1.0).wedge((start + start_tangent).with_w(1.0)).unitize();
+//    let end_line = end.with_w(1.0).wedge((end + end_tangent).with_w(1.0)).unitize();
+//    let identity_motor = Motor3::identity();
+//    let motor = Motor3::from_unitized_lines(start_line, end_line);
+//
+//    let mut points = vec![center, center + x_axis * r];
+//
+//    points.extend((1..(n_segments.saturating_sub(1))).map(move |index| {
+//        identity_motor.lerp(motor, index as f64 / n_segments as f64)
+//        center + (x_axis * x + y_axis * y) * r
+//    }));
+//
+//    points.push(center + y_axis * r);
+//
+//    points.into_iter()
+//}
 
 fn box_edge_normals<F>() -> [[F; 2]; 4]
 where
