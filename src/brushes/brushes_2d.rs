@@ -53,6 +53,31 @@ where
     BspTree2D::from_vert_loop(F::from(r_bb), &points)
 }
 
+pub fn aa_quarter_ellipsis<F>(center: Vec2<f64>, rx: f64, ry: f64, n_points: usize, r_bb: i128) -> BspTree2D<F>
+where
+    F: OrderedField + Integer + From<i128>,
+{
+    let r_min = rx.min(ry);
+    let skew = if rx > ry {
+        vec2(rx / ry, 1.0)
+    } else {
+        vec2(1.0, ry / rx)
+    };
+
+    let points: Vec<_> = curves_2d::quarter_circle_curve(vec2(0.0, 0.0), r_min, n_points)
+        .map(|circle_point| {
+            let point = circle_point * skew + center;
+            ProjVec3::new([
+                F::from((*point.x()).round() as i128),
+                F::from((*point.y()).round() as i128),
+                F::one(),
+            ])
+        })
+        .collect();
+
+    BspTree2D::from_vert_loop(F::from(r_bb), &points)
+}
+
 pub fn aa_square<F>(center: Vec2<i128>, rx: i128, ry: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: OrderedField + Integer + From<i128>,

@@ -7,13 +7,32 @@ pub fn circle_curve(
     r: f64,
     n_points: usize,
 ) -> impl Iterator<Item = Vec2<f64>> {
-    let up_vector = Vec2::new([-*start_vector.y(), *start_vector.x()]);
+    let up_vector = vec2(-*start_vector.y(), *start_vector.x());
     (0..n_points).map(move |index| {
         let phi = std::f64::consts::TAU * (index as f64 / n_points as f64);
         let x = phi.cos();
         let y = phi.sin();
         center + (start_vector * x + up_vector * y) * r
     })
+}
+
+/// quarter circle curve, counterclockwise in positive quadrant
+pub fn quarter_circle_curve(center: Vec2<f64>, r: f64, n_segments: usize) -> impl Iterator<Item = Vec2<f64>> {
+    let x_axis = vec2(1.0, 0.0);
+    let y_axis = vec2(0.0, 1.0);
+
+    let mut points = vec![center, center + x_axis * r];
+
+    points.extend((0..(n_segments.saturating_sub(1))).map(move |index| {
+        let phi = (std::f64::consts::TAU / 4.0) * (index as f64 / n_segments as f64);
+        let x = phi.cos();
+        let y = phi.sin();
+        center + (x_axis * x + y_axis * y) * r
+    }));
+
+    points.push(center + y_axis * r);
+
+    points.into_iter()
 }
 
 fn box_edge_normals<F>() -> [[F; 2]; 4]

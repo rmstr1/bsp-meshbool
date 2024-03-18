@@ -1,4 +1,4 @@
-use super::brushes_2d::{aa_ellipsis, circle};
+use super::brushes_2d::aa_quarter_ellipsis;
 use crate::bsp::BspTree2D;
 use crate::consts::R_BB;
 use crate::primitives::Line2D;
@@ -21,12 +21,12 @@ pub struct Stepped {
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Concave {
-    pub n_points: usize,
+    pub segment_count: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Convex {
-    pub n_points: usize,
+    pub segment_count: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
@@ -142,24 +142,7 @@ impl Convex {
     where
         F: Field + Integer + From<i128>,
     {
-        // TODO: w, h
-        let mut base = aa_ellipsis::<F>(
-            vec2(0.0, 0.0),
-            vec2(0.0, 1.0),
-            width as f64,
-            height as f64,
-            self.n_points * 4,
-            R_BB,
-        );
-        base.cut(Line2D::from_n_and_r0(
-            vec2(-F::one(), F::zero()),
-            vec2(F::zero(), F::zero()),
-        ));
-        base.cut(Line2D::from_n_and_r0(
-            vec2(F::zero(), -F::one()),
-            vec2(F::zero(), F::zero()),
-        ));
-        base
+        aa_quarter_ellipsis::<F>(vec2(0.0, 0.0), width as f64, height as f64, self.segment_count, R_BB)
     }
 }
 
@@ -169,15 +152,13 @@ impl Concave {
         F: Field + Integer + From<i128>,
     {
         let mut base = square_tr::<F>(width, height, R_BB);
-        let circle = aa_ellipsis::<F>(
-            vec2(width as f64, height as f64),
-            vec2(0.0, 1.0),
-            width as f64,
-            height as f64,
-            self.n_points * 4,
-            R_BB,
-        );
-        base.subtract(circle);
+        let mut ellipsis =
+            aa_quarter_ellipsis::<F>(vec2(0.0, 0.0), width as f64, height as f64, self.segment_count, R_BB);
+        ellipsis.mirror_x();
+        ellipsis.mirror_y();
+        ellipsis.translate([width, height]);
+
+        base.subtract(ellipsis);
         base
     }
 }
