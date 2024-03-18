@@ -108,7 +108,11 @@ impl Beveled {
         F: Field + Integer + From<i128>,
     {
         let mut base = square_tr(width, height, R_BB);
-        base.cut(Line2D::from_p_q(p, q));
+        base.cut(Line2D::from_p_q(
+            vec2(F::from(width - self.bevel_x), F::from(height)),
+            vec2(F::from(width), F::from(height - self.bevel_y)),
+        ));
+        base
     }
 }
 
