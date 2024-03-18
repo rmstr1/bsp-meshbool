@@ -1,4 +1,4 @@
-use super::brushes_2d::circle;
+use super::brushes_2d::{aa_ellipsis, circle};
 use crate::bsp::BspTree2D;
 use crate::consts::R_BB;
 use crate::primitives::Line2D;
@@ -21,13 +21,11 @@ pub struct Stepped {
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Concave {
-    pub r: i128,
     pub n_points: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Convex {
-    pub r: i128,
     pub n_points: usize,
 }
 
@@ -149,7 +147,14 @@ impl Convex {
         F: Field + Integer + From<i128>,
     {
         // TODO: w, h
-        let mut base = circle::<F>(vec2(0.0, 0.0), vec2(0.0, 1.0), self.r as f64, self.n_points * 4, R_BB);
+        let mut base = aa_ellipsis::<F>(
+            vec2(0.0, 0.0),
+            vec2(0.0, 1.0),
+            width as f64,
+            height as f64,
+            self.n_points * 4,
+            R_BB,
+        );
         base.cut(Line2D::from_n_and_r0(
             vec2(-F::one(), F::zero()),
             vec2(F::zero(), F::zero()),
@@ -168,10 +173,11 @@ impl Concave {
         F: Field + Integer + From<i128>,
     {
         let mut base = square_tr::<F>(width, height, R_BB);
-        let circle = circle::<F>(
+        let circle = aa_ellipsis::<F>(
             vec2(width as f64, height as f64),
             vec2(0.0, 1.0),
-            self.r as f64,
+            width as f64,
+            height as f64,
             self.n_points * 4,
             R_BB,
         );

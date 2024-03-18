@@ -183,8 +183,8 @@ mod tests {
 
             //let profile_bsp2d = brushes::profiles::concave_bl::<BigInt>(150, 300, 50, 5, 10000);
             //let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
-            let variant = ProfileVariant::Concave(Concave { r: 100, n_points: 6 });
-            let profile_bsp2d = variant.build::<BigInt>(150, 150, true, true);
+            let variant = ProfileVariant::Convex(Convex { n_points: 6 });
+            let profile_bsp2d = variant.build::<BigInt>(250, 150, true, true);
             //let profile_bsp2d = brushes::profiles::convex_bl::<BigInt>(50, 5, 10000);
 
             let arch = ArchVariant::ThreeCentered(ThreeCentered {
