@@ -1,4 +1,6 @@
-use super::brushes_2d::{aa_square_base_centered, circle, circle_segment};
+use super::brushes_2d::{
+    aa_circle_segment, aa_square_base_centered, circle, circle_segment, circle_segment_from_sagitta,
+};
 use crate::bsp::BspTree2D;
 use crate::consts::R_BB;
 use crate::primitives::Line2D;
@@ -162,12 +164,9 @@ impl Segmental {
         }
 
         // calculate arc angle from arch_height(sagitta) and width(chord)
-        let radius = (self.arch_height as f64) / 2.0 + ((width / 2).pow(2) as f64) / (self.arch_height * 2) as f64;
-        let angle = 2.0 * (1.0 - self.arch_height as f64 / radius).acos();
-
         let a = vec2((width / 2) as f64, (height - self.arch_height) as f64);
         let b = vec2(-(width / 2) as f64, (height - self.arch_height) as f64);
-        let mut arch = circle_segment(a, b, angle, self.segment_count * 2, R_BB);
+        let mut arch = circle_segment_from_sagitta(a, b, self.arch_height as f64, self.segment_count * 2, R_BB);
 
         arch.union(square_arch(width, height - self.arch_height as i128, R_BB));
 
@@ -186,17 +185,14 @@ impl Pointed {
             return square_arch(width, height, R_BB);
         }
 
-        let radius = (self.arch_height.pow(2) as f64 + (width / 2).pow(2) as f64) / width as f64; // TODO: 1 +- u?
-
+        let radius = height.pow(2) as f64 / width as f64 + width as f64 / 4.0;
         if radius <= (width / 2) as f64 {
             return round_arch(width, height, self.segment_count, R_BB);
         }
 
-        let angle = (self.arch_height as f64 / radius).asin();
-
         let a = vec2((width / 2) as f64, (height - self.arch_height) as f64);
         let b = vec2(0.0, height as f64);
-        let mut right_arch = circle_segment(a, b, angle, self.segment_count, R_BB);
+        let mut right_arch = aa_circle_segment(a, b, self.segment_count, R_BB);
         right_arch.union(BspTree2D::from_points(
             &[
                 vec2(0, height - self.arch_height),
