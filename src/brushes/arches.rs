@@ -41,7 +41,8 @@ pub struct Pointed {
 pub struct ThreeCentered {
     pub r_small: i128,
     pub arch_height: i128, // (from 0 to r)
-    pub segment_count: usize,
+    pub segment_count_large: usize,
+    pub segment_count_small: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
@@ -49,7 +50,8 @@ pub struct FourCentered {
     pub r_small: i128,
     pub arch_height: i128, // (from 0 to r)
     pub three_centered_width: i128,
-    pub segment_count: usize,
+    pub segment_count_large: usize,
+    pub segment_count_small: usize,
 }
 
 #[derive(Copy, Clone, Debug, Default)]
@@ -221,19 +223,18 @@ impl ThreeCentered {
     {
         //assert!(self.arch_height > self.r_small);
         if self.arch_height > width / 2 {
-            return round_arch(width, height, self.segment_count, R_BB);
+            return round_arch(width, height, self.segment_count_large, R_BB);
         }
 
-        let r_small = self.r_small.min(width / 2);
+        let r_small = self.r_small.min(width / 2).to_f64().unwrap();
 
-        let h_f = (height).to_f64().unwrap();
-        let w_f = (width).to_f64().unwrap();
+        let h = (height).to_f64().unwrap();
+        let w = (width).to_f64().unwrap();
         let arch_height_f = (self.arch_height).to_f64().unwrap();
-        let r_small_f = (r_small).to_f64().unwrap();
 
-        let left_small_center = vec2(-w_f / 2.0 + r_small_f, 0.0);
+        let left_small_center = vec2(-w / 2.0 + r_small, 0.0);
 
-        let b = vec2(0.0, arch_height_f - r_small_f);
+        let b = vec2(0.0, arch_height_f - r_small);
         let c = (left_small_center + b) / 2.0;
 
         let bc = left_small_center - b;
@@ -244,30 +245,34 @@ impl ThreeCentered {
             .project_to_vec2();
 
         let large_r = arch_height_f - large_center_offset.y();
-        let large_center = vec2(0.0, h_f - large_r);
+        let large_center = vec2(0.0, h - large_r);
 
         let left_contact_point = large_center_offset + (large_center_offset - left_small_center).normalize() * large_r;
-        // TODO: we could sweep a circle to/from the contact points instead of boolean ops,
-        // so the points are placed more evenly on the arch?
         let large_side_cut_distance = left_contact_point.x().abs();
+        // for curve:
+        let contact_h = left_contact_point.y() - (h - self.arch_height as f64);
+        let small_circle_angle = (left_contact_point.y() / r_small).asin();
 
         let mut arch = square_arch(width, height - self.arch_height, R_BB);
 
-        let segment_count_small = self.segment_count;
-        let segment_count_large = self.segment_count * 2; // TODO: no circle, but curve
-
         let small_circle_l = circle(
-            vec2(-w_f / 2.0 + r_small_f, h_f - arch_height_f),
+            vec2(-w / 2.0 + r_small, h - arch_height_f),
             vec2(0.0, 1.0),
-            r_small_f,
-            segment_count_small * 4,
+            r_small,
+            self.segment_count_small * 4,
             R_BB,
         );
 
         let mut small_circle_r = small_circle_l.clone();
         small_circle_r.mirror_x();
 
-        let mut large_circle = circle(large_center, vec2(0.0, 1.0), large_r, segment_count_large * 4, R_BB);
+        let mut large_circle = circle(
+            large_center,
+            vec2(0.0, 1.0),
+            large_r,
+            self.segment_count_large * 4,
+            R_BB,
+        );
 
         // dont extend large circle to the side where it would shadow the small circles.
         large_circle.cut(Line2D::from_n_and_r0(
@@ -303,7 +308,8 @@ impl FourCentered {
         let three_centered = ThreeCentered {
             r_small: self.r_small,
             arch_height: self.arch_height,
-            segment_count: self.segment_count,
+            segment_count_large: self.segment_count_large,
+            segment_count_small: self.segment_count_small,
         };
 
         let mut left_arch = three_centered.build(self.three_centered_width, height);
