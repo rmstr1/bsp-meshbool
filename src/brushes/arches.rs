@@ -185,7 +185,7 @@ impl Pointed {
             return square_arch(width, height, R_BB);
         }
 
-        let radius = height.pow(2) as f64 / width as f64 + width as f64 / 4.0;
+        let radius = self.arch_height.pow(2) as f64 / width as f64 + width as f64 / 4.0;
         if radius <= (width / 2) as f64 {
             return round_arch(width, height, self.segment_count, R_BB);
         }
