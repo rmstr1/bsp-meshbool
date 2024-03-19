@@ -157,13 +157,13 @@ impl Segmental {
 
         let a_f64 = vec2((width / 2) as f64, (height - self.arch_height) as f64);
         let b_f64 = vec2(-(width / 2) as f64, (height - self.arch_height) as f64);
-        let radius = (self.arch_height as f64) / 2.0 + (width.pow(2) as f64) / (8.0 * self.arch_height as f64);
+        let radius = (self.arch_height as f64) / 2.0 + ((width / 2).pow(2) as f64) / (2.0 * self.arch_height as f64);
 
         if radius >= self.arch_height as f64 {
             return round_arch(width, height, self.segment_count, R_BB);
         }
 
-        let angle = (self.arch_height as f64 / radius - 1.0).acos();
+        let angle = (self.arch_height as f64 / radius + 1.0).acos();
 
         let mut arch = circle_segment(a_f64, b_f64, angle, self.segment_count, R_BB);
         arch.union(square_arch(width, height - self.arch_height as i128, R_BB));
