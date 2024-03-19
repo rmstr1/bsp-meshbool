@@ -8,6 +8,10 @@ pub fn circle<F>(center: Vec2<f64>, up_vector: Vec2<f64>, r: f64, n_points: usiz
 where
     F: OrderedField + Integer + From<i128>,
 {
+    if n_points < 3 {
+        return BspTree2D::empty(F::from(r_bb));
+    }
+
     let points: Vec<_> = curves_2d::circle_curve(center, up_vector, r, n_points)
         .map(|point| {
             ProjVec3::new([
@@ -25,6 +29,10 @@ pub fn circle_segment<F>(start: Vec2<f64>, end: Vec2<f64>, theta: f64, n_segment
 where
     F: OrderedField + Integer + From<i128>,
 {
+    if n_segments < 3 {
+        return BspTree2D::empty(F::from(r_bb));
+    }
+
     let points: Vec<_> = curves_2d::circle_segment_curve(start, end, theta, n_segments)
         .map(|point| {
             ProjVec3::new([
