@@ -1,4 +1,4 @@
-use super::brushes_2d::{aa_square, circle, circle_segment};
+use super::brushes_2d::{aa_square_base_centered, circle, circle_segment};
 use crate::bsp::BspTree2D;
 use crate::consts::R_BB;
 use crate::primitives::Line2D;
@@ -114,7 +114,7 @@ pub fn square_arch<F>(width: i128, height: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    aa_square(vec2(0, height / 2), width / 2, height / 2, r_bb)
+    aa_square_base_centered(vec2(0, 0), width / 2, height, r_bb)
 }
 
 pub fn round_arch<F>(width: i128, height: i128, segment_count: usize, r_bb: i128) -> BspTree2D<F>

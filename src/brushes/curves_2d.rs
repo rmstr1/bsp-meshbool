@@ -79,6 +79,18 @@ where
     ]
 }
 
+fn box_corner_normals_base_centered<F>() -> [[F; 2]; 4]
+where
+    F: Field,
+{
+    [
+        [F::one(), F::zero()],
+        [F::one(), F::one()],
+        [-F::one(), F::one()],
+        [-F::one(), F::zero()],
+    ]
+}
+
 pub fn aa_square_curve<F>(center: Vec2<F>, rx: F, ry: F) -> impl Iterator<Item = Vec2<F>>
 where
     F: Field,
@@ -86,6 +98,15 @@ where
     box_corner_normals()
         .into_iter()
         .map(move |[nx, ny]| center.clone() + vec2(F::from(nx) * rx.clone(), F::from(ny) * ry.clone()))
+}
+
+pub fn aa_square_base_centered_curve<F>(center: Vec2<F>, rx: F, height: F) -> impl Iterator<Item = Vec2<F>>
+where
+    F: Field,
+{
+    box_corner_normals_base_centered()
+        .into_iter()
+        .map(move |[nx, ny]| center.clone() + vec2(F::from(nx) * rx.clone(), F::from(ny) * height.clone()))
 }
 
 pub fn aa_square_beveled_curve<F>(
