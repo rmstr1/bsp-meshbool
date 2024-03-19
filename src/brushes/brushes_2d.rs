@@ -53,7 +53,7 @@ where
 {
     let width = *(start - end).x();
     let height = *(end - start).y();
-    let radius = height.powi(2) / width + width / 4.0;
+    let radius = height.powi(2) / (2.0 * width) + width / 2.0;
     let angle = (height / radius).asin();
     circle_segment(start, end, angle, n_segments, r_bb)
 }
