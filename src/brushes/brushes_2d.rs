@@ -29,7 +29,7 @@ pub fn circle_segment<F>(start: Vec2<f64>, end: Vec2<f64>, theta: f64, n_segment
 where
     F: OrderedField + Integer + From<i128>,
 {
-    if n_segments < 3 {
+    if n_segments < 2 {
         return BspTree2D::empty(F::from(r_bb));
     }
 
