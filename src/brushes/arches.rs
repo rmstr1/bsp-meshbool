@@ -163,7 +163,7 @@ impl Segmental {
             return round_arch(width, height, self.segment_count, R_BB);
         }
 
-        let angle = (self.arch_height as f64 / radius + 1.0).acos();
+        let angle = (1.0 - self.arch_height as f64 / radius).acos();
 
         let mut arch = circle_segment(a_f64, b_f64, angle, self.segment_count, R_BB);
         arch.union(square_arch(width, height - self.arch_height as i128, R_BB));
