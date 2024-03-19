@@ -23,7 +23,7 @@ pub fn quarter_circle_curve(center: Vec2<f64>, r: f64, n_segments: usize) -> imp
 
     [center, center + x_axis * r]
         .into_iter()
-        .chain((1..(n_segments.saturating_sub(1))).map(move |index| {
+        .chain((1..n_segments).map(move |index| {
             let phi = (std::f64::consts::TAU / 4.0) * (index as f64 / n_segments as f64);
             let x = phi.cos();
             let y = phi.sin();
