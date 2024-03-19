@@ -51,9 +51,9 @@ pub fn aa_circle_segment<F>(start: Vec2<f64>, end: Vec2<f64>, n_segments: usize,
 where
     F: OrderedField + Integer + From<i128>,
 {
-    let width = *(end - start).x();
+    let width = *(start - end).x();
     let height = *(end - start).y();
-    let radius = height.powi(2) / width + width / 4.0; // TODO: 1 +- u?
+    let radius = height.powi(2) / width + width / 4.0;
     let angle = (height / radius).asin();
     circle_segment(start, end, angle, n_segments, r_bb)
 }
