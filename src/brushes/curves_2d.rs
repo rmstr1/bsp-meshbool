@@ -21,18 +21,15 @@ pub fn quarter_circle_curve(center: Vec2<f64>, r: f64, n_segments: usize) -> imp
     let x_axis = vec2(1.0, 0.0);
     let y_axis = vec2(0.0, 1.0);
 
-    let mut points = vec![center, center + x_axis * r];
-
-    points.extend((1..(n_segments.saturating_sub(1))).map(move |index| {
-        let phi = (std::f64::consts::TAU / 4.0) * (index as f64 / n_segments as f64);
-        let x = phi.cos();
-        let y = phi.sin();
-        center + (x_axis * x + y_axis * y) * r
-    }));
-
-    points.push(center + y_axis * r);
-
-    points.into_iter()
+    [center, center + x_axis * r]
+        .into_iter()
+        .chain((1..(n_segments.saturating_sub(1))).map(move |index| {
+            let phi = (std::f64::consts::TAU / 4.0) * (index as f64 / n_segments as f64);
+            let x = phi.cos();
+            let y = phi.sin();
+            center + (x_axis * x + y_axis * y) * r
+        }))
+        .chain(std::iter::once(center + y_axis * r))
 }
 
 /// draw a curve from start to end with n_segments equidistant segments;
@@ -56,15 +53,12 @@ pub fn segment_curve(
 
     let start_projvec = start.with_w(1.0);
 
-    let mut points = vec![start];
-    points.extend((1..n_segments).map(move |index| {
-        let motor = identity_motor.lerp(&full_motor, index as f64 / n_segments as f64);
-        motor.transform_kvec(start_projvec).project_to_vec2()
-    }));
-
-    points.push(end);
-
-    points.into_iter()
+    std::iter::once(start)
+        .chain((1..n_segments).map(move |index| {
+            let motor = identity_motor.lerp(&full_motor, index as f64 / n_segments as f64);
+            motor.transform_kvec(start_projvec).project_to_vec2()
+        }))
+        .chain(std::iter::once(end))
 }
 
 fn box_edge_normals<F>() -> [[F; 2]; 4]
