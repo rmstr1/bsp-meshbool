@@ -1,5 +1,6 @@
 use crate::trait_aliases::Field;
 use gmath::{vec2, Motor3, Vec2};
+use std::f64::consts::TAU;
 
 pub fn circle_curve(
     center: Vec2<f64>,
@@ -9,7 +10,7 @@ pub fn circle_curve(
 ) -> impl Iterator<Item = Vec2<f64>> {
     let up_vector = vec2(-*start_vector.y(), *start_vector.x());
     (0..n_points).map(move |index| {
-        let phi = std::f64::consts::TAU * (index as f64 / n_points as f64);
+        let phi = TAU * (index as f64 / n_points as f64);
         let x = phi.cos();
         let y = phi.sin();
         center + (start_vector * x + up_vector * y) * r
@@ -24,7 +25,7 @@ pub fn quarter_circle_curve(center: Vec2<f64>, r: f64, n_segments: usize) -> imp
     [center, center + x_axis * r]
         .into_iter()
         .chain((1..n_segments).map(move |index| {
-            let phi = (std::f64::consts::TAU / 4.0) * (index as f64 / n_segments as f64);
+            let phi = (TAU / 4.0) * (index as f64 / n_segments as f64);
             let x = phi.cos();
             let y = phi.sin();
             center + (x_axis * x + y_axis * y) * r
@@ -32,22 +33,15 @@ pub fn quarter_circle_curve(center: Vec2<f64>, r: f64, n_segments: usize) -> imp
         .chain(std::iter::once(center + y_axis * r))
 }
 
-/// draw a curve from start to end with n_segments equidistant segments;
-/// circular, elliptic or straight (parabolic?, hyperbolic?), depending on the angle of the start/end normal vectors.
-/// i.e. straight if the normal vectors align,
-/// circular if the distance from the points and the intersection of their normal vectors is equel for both points,
-/// elliptic if that distance is not equal
-pub fn segment_curve(
+/// counterclockwise circle segment with angle theta from start to end
+pub fn circle_segment_curve(
     start: Vec2<f64>,
-    start_normal: Vec2<f64>,
     end: Vec2<f64>,
-    end_normal: Vec2<f64>,
+    theta: f64,
     n_segments: usize,
 ) -> impl Iterator<Item = Vec2<f64>> {
     let identity_motor = Motor3::identity();
-
-    let theta_ccw = end_normal.atan2() - start_normal.atan2();
-    let rotation = Motor3::from_center_and_angle(start, theta_ccw);
+    let rotation = Motor3::from_center_and_angle(start, theta);
     let translation = Motor3::from_translation_vector(end - start);
     let full_motor = translation.antigprod(&rotation);
 
@@ -127,21 +121,17 @@ where
 
 #[cfg(test)]
 mod tests {
-    use std::f64::consts::TAU;
-
     use super::*;
+
     #[test]
     fn test_segment_curve() {
-        let a = vec2(1.0, 0.0);
-        let a_normal = vec2(1.0, 0.0).normalize();
-        let b = vec2(0.0, 1.0);
-        let b_normal_straight = vec2(1.0, 0.0).normalize();
-        let b_normal_circular = vec2(0.0, 1.0).normalize();
+        let a = vec2(2.0, 1.0);
+        let b = vec2(1.0, 2.0);
 
-        let curve_straight: Vec<_> = segment_curve(a, a_normal, b, b_normal_straight, 2).collect();
-        assert!(curve_straight[1].is_close(Vec2::splat(0.5), 0.0001));
+        let curve_straight: Vec<_> = circle_segment_curve(a, b, 0.0, 2).collect();
+        assert!(curve_straight[1].is_close(Vec2::splat(1.5), 0.0001));
 
-        let curve_straight: Vec<_> = segment_curve(a, a_normal, b, b_normal_circular, 2).collect();
-        assert!(curve_straight[1].is_close(Vec2::splat((TAU / 8.0).sin()), 0.0001));
+        let curve_straight: Vec<_> = circle_segment_curve(a, b, TAU / 4.0, 2).collect();
+        assert!(curve_straight[1].is_close(Vec2::splat(1.0 + (TAU / 8.0).sin()), 0.0001));
     }
 }
