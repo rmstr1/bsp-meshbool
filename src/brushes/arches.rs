@@ -1,4 +1,4 @@
-use super::brushes_2d::{aa_square, circle};
+use super::brushes_2d::{aa_square, circle, circle_segment};
 use crate::bsp::BspTree2D;
 use crate::consts::R_BB;
 use crate::primitives::Line2D;
@@ -155,18 +155,13 @@ impl Segmental {
             return square_arch(width, height, R_BB);
         }
 
-        let radius = (self.arch_height.pow(2) + (width / 2).pow(2)) / (2 * self.arch_height);
+        let a_f64 = vec2((width / 2) as f64, (height - self.arch_height) as f64);
+        let b_f64 = vec2(-(width / 2) as f64, (height - self.arch_height) as f64);
+        let radius = (self.arch_height as f64) / 2.0 + (width.pow(2) as f64) / (8.0 * self.arch_height as f64);
+        let angle = (self.arch_height as f64 / radius - 1.0).acos();
 
-        let mut arch = round_arch(radius * 2, height, self.segment_count, R_BB);
-
-        arch.cut(Line2D::from_n_and_r0(
-            vec2(-F::one(), F::zero()),
-            vec2(F::from(-width / 2), F::zero()),
-        ));
-        arch.cut(Line2D::from_n_and_r0(
-            vec2(F::one(), F::zero()),
-            vec2(F::from(width / 2), F::zero()),
-        ));
+        let mut arch = circle_segment(a_f64, b_f64, angle, self.segment_count, R_BB);
+        arch.union(square_arch(width, height - self.arch_height as i128, R_BB));
 
         arch
     }

@@ -31,7 +31,6 @@ pub use crate::brushes::{
 mod tests {
     use super::*;
     use crate::arches::ArchVariant;
-    use crate::arches::ThreeCentered;
     use crate::bsp::BspTree3D;
     use crate::param::Param;
     use crate::polymesh::PolyMesh;
@@ -192,8 +191,13 @@ mod tests {
             let profile_bsp2d = variant.build::<BigInt>(250, 150, true, true);
             //let profile_bsp2d = brushes::profiles::convex_bl::<BigInt>(50, 5, 10000);
 
-            let arch = ArchVariant::ThreeCentered(ThreeCentered {
-                r_small: 300,
+            //let arch = ArchVariant::ThreeCentered(ThreeCentered {
+            //    r_small: 300,
+            //    arch_height: 400,
+            //    segment_count: 12,
+            //});
+
+            let arch = ArchVariant::Segmental(arches::Segmental {
                 arch_height: 400,
                 segment_count: 12,
             });
@@ -238,110 +242,5 @@ mod tests {
             let bsp = column_builder.build::<BigInt>(&mut rng);
             simplify_and_save_test_bsp(bsp, "column_type_1");
         }
-
-        /*
-
-
-        // test boxes..
-        {
-            println!("===================== generate test mesh ===================== ");
-            let mut bsp = brushes::aa_box_centered::<i128>(50, 50, 50);
-            let mut brush_1 = brushes::aa_box_centered(40, 40, 40);
-            let mut brush_2 = brush_1.clone();
-
-            brush_1.translate([0, -20, -10]);
-            brush_2.translate([0, 30, 50]);
-            //
-            bsp.union(brush_2);
-            bsp.subtract(brush_1);
-
-            let mut a_mesh = PolyMesh::from_bsp_tree(&bsp);
-            let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh_unsimplified", 1.0 / unit_length);
-            a_mesh.simplify();
-            let _ = a_mesh.save_to_obj_y_up("./meshes", "test_mesh", 1.0 / unit_length);
-        }
-
-        // test vault..
-        {
-            println!("===================== generate vault_mesh... ===================== ");
-            let mut bsp = brushes::aa_box_centered(100, 100, 100);
-
-            let mut brush = brushes::round_arch_3d(20, 80, 700, 5);
-
-            brush.translate([0, 0, 0]);
-
-            bsp.subtract(brush.clone());
-
-            brush.translate([0, -50, 0]);
-            bsp.subtract(brush.clone());
-
-            brush.translate([0, -50, 0]);
-            bsp.subtract(brush.clone());
-
-            brush.translate([0, 50 * 3, 0]);
-            bsp.subtract(brush.clone());
-
-            brush.translate([0, 50, 0]);
-            bsp.subtract(brush.clone());
-
-            // rotate
-            brush.rotate_dim_a_onto_dim_b(0, 1);
-            bsp.subtract(brush.clone());
-
-            brush.translate([-50, 0, 0]);
-            bsp.subtract(brush.clone());
-
-            brush.translate([-50, 0, 0]);
-            bsp.subtract(brush.clone());
-
-            brush.translate([-50, 0, 0]);
-            bsp.subtract(brush.clone());
-
-            brush.translate([-50, 0, 0]);
-            bsp.subtract(brush.clone());
-
-            dbg!("generating polymesh");
-            let mut vault_mesh = PolyMesh::from_bsp_tree(&bsp);
-            let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh_unsimplified", 1.0 / unit_length);
-            dbg!("simplifying");
-            vault_mesh.simplify();
-            let _ = vault_mesh.save_to_obj_y_up("./meshes", "vault_mesh", 1.0 / unit_length);
-            println!("vault_mesh saved!~~~");
-        }
-
-        // test rebuild..
-        {
-            println!("===================== rebuild test mesh ===================== ");
-            //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/test_mesh_unsimplified.obj");
-            let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/portal_mesh.obj");
-            //let (verts3, mut faces) = util::obj_y_up_to_facelist_z_up("./meshes/vault_mesh.obj"); // TODO: crashes for vault_mesh
-            let unit_length = unit_length;
-            let projvecs: Vec<_> = verts3
-                .into_iter()
-                .map(|vert| {
-                    let [x, y, z] = (vert * unit_length).coefs;
-                    vec3::<BigInt>(
-                        BigInt::from(x.round() as i128),
-                        BigInt::from(y.round() as i128),
-                        BigInt::from(z.round() as i128),
-                    )
-                    .with_w(BigInt::one())
-                })
-                .collect();
-
-            // TODO: randomize order
-            faces.shuffle(&mut rng);
-
-            let bsp = BspTree3D::from_facelist(BigInt::from(1000_i128), &projvecs, &faces);
-
-            let mut rebuilt_mesh = PolyMesh::from_bsp_tree(&bsp, |ratio| ratio.to_f64().unwrap());
-            let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh_unsimplified", 1.0 / unit_length, |ratio| {
-                ratio.to_f64().unwrap()
-            });
-            rebuilt_mesh.simplify();
-            let _ = rebuilt_mesh.save_to_obj_y_up("./meshes", "rebuilt_mesh", 1.0 / unit_length, |ratio| {
-                ratio.to_f64().unwrap()
-            });
-        }*/
     }
 }
