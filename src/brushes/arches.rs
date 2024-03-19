@@ -151,7 +151,7 @@ impl Segmental {
         //    ArchParam::Radius(radius) => radius,
         //};
 
-        if self.arch_height == 0 || self.segment_count == 1 {
+        if self.arch_height == 0 || self.segment_count == 0 {
             return square_arch(width, height, R_BB);
         }
 
@@ -159,12 +159,13 @@ impl Segmental {
             return round_arch(width, height, self.segment_count, R_BB);
         }
 
+        // calculate arc angle from arch_height(sagitta) and width(chord)
         let radius = (self.arch_height as f64) / 2.0 + ((width / 2).pow(2) as f64) / (self.arch_height * 2) as f64;
         let angle = 2.0 * (1.0 - self.arch_height as f64 / radius).acos();
 
-        let a_f64 = vec2((width / 2) as f64, (height - self.arch_height) as f64);
-        let b_f64 = vec2(-(width / 2) as f64, (height - self.arch_height) as f64);
-        let mut arch = circle_segment(a_f64, b_f64, angle, self.segment_count, R_BB);
+        let a = vec2((width / 2) as f64, (height - self.arch_height) as f64);
+        let b = vec2(-(width / 2) as f64, (height - self.arch_height) as f64);
+        let mut arch = circle_segment(a, b, angle, self.segment_count * 2, R_BB);
 
         arch.union(square_arch(width, height - self.arch_height as i128, R_BB));
 
@@ -177,39 +178,39 @@ impl Pointed {
     where
         F: Field + Integer + From<i128>,
     {
-        //let (radius, arch_height, round_center_shift) = match self.arch_param {
-        //    ArchParam::Height(arch_height) => {
-        //        let radius = (arch_height.pow(2) + (width / 2).pow(2)) / width; // TODO: 1 +- u?
-        //        let round_center_shift = radius - width / 2;
-        //        (radius, arch_height, round_center_shift)
-        //    }
-        //    ArchParam::Radius(radius) => {
-        //        let round_center_shift = radius - width / 2;
-        //        let arch_height = ((radius.pow(2) - round_center_shift.pow(2)) as f64).sqrt().round() as i128;
-        //        (radius, arch_height, round_center_shift)
-        //    }
-        //};
-
         // TODO: change to segmental-pointed if arch_height < width/2???
 
         if width == 0 {
             return square_arch(width, height, R_BB);
         }
 
-        let radius = (self.arch_height.pow(2) + (width / 2).pow(2)) / width; // TODO: 1 +- u?
-        let round_center_shift = radius - width / 2;
+        let radius = (self.arch_height.pow(2) as f64 + (width / 2).pow(2) as f64) / width as f64; // TODO: 1 +- u?
 
-        let add_height = radius - self.arch_height; // height that needs to be added to round arched to get pointed arch of height h
+        if radius <= (width / 2) as f64 {
+            return round_arch(width, height, self.segment_count, R_BB);
+        }
 
-        let mut left_arch = round_arch(radius * 2, height + add_height, self.segment_count, R_BB);
-        left_arch.translate([-round_center_shift, 0]);
+        let angle = (self.arch_height as f64 / radius).asin();
 
-        let mut right_arch = left_arch.clone();
-        right_arch.mirror_x();
+        let a = vec2((width / 2) as f64, (height - self.arch_height) as f64);
+        let b = vec2(0.0, height as f64);
+        let mut right_arch = circle_segment(a, b, angle, self.segment_count, R_BB);
+        right_arch.union(BspTree2D::from_points(
+            &[
+                vec2(0, height - self.arch_height),
+                vec2(width / 2, height - self.arch_height),
+                vec2(0, height),
+            ],
+            R_BB,
+        ));
 
-        left_arch.intersect(right_arch);
+        let mut left_arch = right_arch.clone();
+        left_arch.mirror_x();
+        right_arch.union(left_arch);
 
-        left_arch
+        right_arch.union(square_arch(width, height - self.arch_height, R_BB));
+
+        right_arch
     }
 }
 

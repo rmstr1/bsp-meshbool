@@ -194,12 +194,17 @@ mod tests {
             //let arch = ArchVariant::ThreeCentered(ThreeCentered {
             //    r_small: 300,
             //    arch_height: 400,
-            //    segment_count: 12,
+            //    segment_count: 6,
             //});
 
-            let arch = ArchVariant::Segmental(arches::Segmental {
-                arch_height: 400,
-                segment_count: 12,
+            //let arch = ArchVariant::Segmental(arches::Segmental {
+            //    arch_height: 400,
+            //    segment_count: 6,
+            //});
+
+            let arch = ArchVariant::Pointed(arches::Pointed {
+                arch_height: 1100,
+                segment_count: 6,
             });
 
             let sweep_bsp2d = arch.build::<BigInt>(1500, 2000);
