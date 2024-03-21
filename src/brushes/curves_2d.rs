@@ -67,12 +67,29 @@ pub fn circle_segment_curve_from_sagitta(
     circle_segment_curve(start, end, angle, n_segments)
 }
 
+/// counterclockwise circle segment curve from start to end, where the arc center lies the line y = start.y
 pub fn aa_circle_segment_curve(start: Vec2<f64>, end: Vec2<f64>, n_segments: usize) -> impl Iterator<Item = Vec2<f64>> {
-    let width = *(start - end).x();
-    let height = *(end - start).y();
-    let radius = height.powi(2) / (2.0 * width) + width / 2.0;
-    let angle = (height / radius).asin();
+    let sagitta = *(start - end).x(); // w
+    let half_chord = *(end - start).y(); // h
+    let radius = sagitta / 2.0 + half_chord.powi(2) / (2.0 * sagitta);
+    let angle = (half_chord / radius).asin();
     circle_segment_curve(start, end, angle, n_segments)
+}
+
+/// counterclockwise circle segment curve from start to end, where the arc center lies on the line through the start point along the start_normal
+pub fn circle_segment_curve_and_crossing_point_from_start_normal(
+    start: Vec2<f64>,
+    end: Vec2<f64>,
+    start_normal: Vec2<f64>,
+    n_segments: usize,
+) -> (impl Iterator<Item = Vec2<f64>>, Vec2<f64>) {
+    let sagitta_line = start.with_w(1.0).wedge((start + start_normal).with_w(1.0));
+    let crossing_point = end.with_w(1.0).project_onto_line(sagitta_line).project_to_vec2(); // crossing point of sagitta and chord
+    let sagitta = (start - crossing_point).norm();
+    let half_chord = (start - crossing_point).norm();
+    let radius = sagitta / 2.0 + half_chord.powi(2) / (2.0 * sagitta);
+    let angle = (half_chord / radius).asin();
+    (circle_segment_curve(start, end, angle, n_segments), crossing_point)
 }
 
 fn box_edge_normals<F>() -> [[F; 2]; 4]

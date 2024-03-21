@@ -1,11 +1,8 @@
-use super::brushes_2d::{
-    aa_circle_segment, aa_square_base_centered, circle, circle_segment, circle_segment_from_sagitta,
-};
+use super::brushes_2d::{aa_circle_segment, aa_square_base_centered, circle, circle_segment_from_sagitta};
 use crate::bsp::BspTree2D;
 use crate::consts::R_BB;
 use crate::primitives::Line2D;
 use crate::trait_aliases::Field;
-use gmath::projvec3;
 use gmath::vec2;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
