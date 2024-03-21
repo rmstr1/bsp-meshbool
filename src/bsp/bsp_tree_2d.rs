@@ -2,7 +2,7 @@ use super::bsp_node::{BspNode, Internal};
 use super::bsp_tree::{BoundaryPolytope, BspTree};
 use super::bsp_tree_3d::BspTree3D;
 use super::convex_shape_2d::ConvexShape2D;
-use crate::primitives::{Line2D, Point2D};
+use crate::primitives::{Line2D, Plane3D, Point2D};
 use crate::trait_aliases::OrderedField;
 use gmath::{ProjVec3, Vec2};
 use num_bigint::ToBigInt;
@@ -59,6 +59,30 @@ where
     {
         let verts_mapped = verts.map(|v| v.with_w(F::one()));
         Self::from_projvec_verts(verts_mapped, bb_size)
+    }
+
+    pub fn from_points(points: impl Iterator<Item = Point2D<F>>, bb_size: F) -> Self
+    where
+        F: Integer,
+    {
+        let verts = points.map(|v| v.inner);
+        Self::from_projvec_verts(verts, bb_size)
+    }
+
+    pub fn reconstruct(self, bb_size: F) -> Self
+    where
+        F: Integer,
+    {
+        let mut curves = self.to_boundary_curves();
+        if let Some(first) = curves.pop() {
+            let mut base = BspTree2D::from_points(first.into_iter(), bb_size.clone());
+            for curve in curves.into_iter() {
+                base.union(BspTree2D::from_points(curve.into_iter(), bb_size.clone()));
+            }
+            base
+        } else {
+            BspTree2D::empty(bb_size)
+        }
     }
 
     /// create bsp tree from counterclockwise vertex loop
@@ -198,7 +222,7 @@ where
         {
             for (line_id, face_shape) in shape.iter_face_shapes() {
                 let line = shape.hyperplane(line_id).clone();
-                let canonically_oriented_line = shape.canonically_oriented_hyperplane(line);
+                let canonically_oriented_line = shape.canonically_oriented_hyperplane(line).unwrap();
 
                 if line_id < self.bounding_shape().n_hyperplanes() {
                     // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.

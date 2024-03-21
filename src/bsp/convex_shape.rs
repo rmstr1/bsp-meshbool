@@ -182,7 +182,9 @@ where
             .hyperplanes
             .iter()
             .filter(|(test_hyperplane_id, _hyperplane)| **test_hyperplane_id != hyperplane_id)
-            .map(|(_test_hyperplane_id, hyperplane)| other_polygon.canonically_oriented_hyperplane(hyperplane.clone()));
+            .filter_map(|(_test_hyperplane_id, hyperplane)| {
+                other_polygon.canonically_oriented_hyperplane(hyperplane.clone())
+            });
 
         for hyperplane in other_outwards_facing_hyperplanes {
             polygon = polygon.split(hyperplane).back()?
@@ -210,23 +212,24 @@ where
         })
     }
 
-    pub fn canonically_oriented_hyperplane(&self, hyperplane: Hyperplane<F, DIM>) -> Hyperplane<F, DIM>
+    /// retirns None if hyperplane is not orientable wrt. points, i.e. includes all points
+    pub fn canonically_oriented_hyperplane(&self, hyperplane: Hyperplane<F, DIM>) -> Option<Hyperplane<F, DIM>>
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
     {
         match self.hyperplane_is_canonically_oriented(&hyperplane) {
             Some(canonical) => {
                 if canonical {
-                    hyperplane
+                    Some(hyperplane)
                 } else {
                     // other points of this convex shape are in front of the hyperplane,
                     // therefore invert the hyperplane so its normal is pointing out of the shape
-                    hyperplane.inverted()
+                    Some(hyperplane.inverted())
                 }
             }
             None => {
-                println!("WARNING: unknown orientation of hyperplane, defaulted to current orientation",);
-                hyperplane
+                println!("WARNING: unknown orientation of hyperplane of DIM {}", DIM);
+                None
             }
         }
     }

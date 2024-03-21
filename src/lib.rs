@@ -75,14 +75,6 @@ mod tests {
         }
 
         // test 2d bsp tree..
-        //{
-        //    let mut bsp_2d = brushes::brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
-        //    dbg!(bsp_2d.to_simply_connected_vec2_curve());
-        //    bsp_2d.translate([10, 10]);
-        //    dbg!(bsp_2d.to_simply_connected_vec2_curve());
-        //}
-
-        // test 2d bsp tree..
         {
             println!("===================== extruded 2d bsp ===================== ");
             //let bsp_2d = brushes::brushes_2d::circle(vec2(0.0, 0.0), vec2(0.0, 1.0), 100.0, 7, 10000);
@@ -93,10 +85,11 @@ mod tests {
             //    bevel_x: 10,
             //    bevel_y: 20,
             //});
-            let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
+            //let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
+            let variant = ProfileVariant::CymaRecta(CymaRecta { segment_count: 4 });
 
             // TODO: concave polygons on bounding box plane are not triangulated correctly.
-            let bsp_2d = variant.build::<BigInt>(50, 50, false, false);
+            let bsp_2d = variant.build::<BigInt>(160, 160, false, false);
 
             save_test_bsp(bsp_2d.extrude_x(BigInt::from(1000)), "extrude_x");
             save_test_bsp(bsp_2d.extrude_y(BigInt::from(1000)), "extrude_y");
@@ -109,17 +102,18 @@ mod tests {
             //let variant = ProfileVariant::Convex(Convex { r: 50, n_points: 12 });
             //let variant = ProfileVariant::Concave(Concave { r: 40, n_points: 12 });
             //let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
-            let variant = ProfileVariant::Triangle;
+            //let variant = ProfileVariant::Triangle;
+            let variant = ProfileVariant::CymaRecta(CymaRecta { segment_count: 4 });
 
             // TODO: concave polygons on bounding box plane are not triangulated correctly.
-            let bsp_2d = variant.build::<BigInt>(50, 50, false, false);
+            let bsp_2d = variant.build::<BigInt>(160, 160, false, false);
 
             let mut inverse_bsp_2d = brushes::brushes_2d::halfspace_x(10000);
             inverse_bsp_2d.subtract(bsp_2d.clone());
 
-            save_test_bsp(inverse_bsp_2d.extrude_x(BigInt::from(100)), "extrude_inv_profile_x");
-            save_test_bsp(inverse_bsp_2d.extrude_y(BigInt::from(100)), "extrude_inv_profile_y");
-            save_test_bsp(inverse_bsp_2d.extrude_z(BigInt::from(100)), "extrude_inv_profile_z");
+            save_test_bsp(inverse_bsp_2d.extrude_x(BigInt::from(1000)), "extrude_inv_profile_x");
+            save_test_bsp(inverse_bsp_2d.extrude_y(BigInt::from(1000)), "extrude_inv_profile_y");
+            save_test_bsp(inverse_bsp_2d.extrude_z(BigInt::from(1000)), "extrude_inv_profile_z");
         }
 
         // test brick
@@ -162,7 +156,8 @@ mod tests {
         // test profiled slab
         {
             println!("===================== generate profiled_slab ===================== ");
-            let variant = ProfileVariant::Stepped(Stepped { n_steps: 4 });
+            //let variant = ProfileVariant::Stepped(Stepped { n_steps: 4 });
+            let variant = ProfileVariant::CymaRecta(CymaRecta { segment_count: 4 });
             //let variant = ProfileVariant::Triangle;
             //let variant = ProfileVariant::Beveled(Beveled {
             //    bevel_x: 10,
@@ -171,8 +166,8 @@ mod tests {
             //let variant = ProfileVariant::Convex(Convex { r: 50, n_points: 6 });
             //let variant = ProfileVariant::Triangle;
             //let variant = ProfileVariant::Concave(Concave { r: 40, n_points: 6 });
-            let profile_bsp2d = variant.build(50, 50, false, true);
-            let bsp = brushes::slabs::profiled_slab::<BigInt>(160, 160, 50, &profile_bsp2d);
+            let profile_bsp2d = variant.build(160, 160, false, true);
+            let bsp = brushes::slabs::profiled_slab::<BigInt>(500, 500, 160, &profile_bsp2d);
             simplify_and_save_test_bsp(bsp, "profiled_slab");
         }
 

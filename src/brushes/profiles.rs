@@ -227,7 +227,9 @@ impl CymaRecta {
         base.union(a);
         base.union(b);
 
-        base
+        // reconstruct because otherwise boundary recontstruction of 3d mesh fails after some boolean ops with extruded profile...
+        // TODO: investigate...
+        base.reconstruct(F::from(R_BB))
     }
 }
 
@@ -259,7 +261,7 @@ impl CymaReversa {
         base.union(a);
         base.union(b);
 
-        base
+        base.reconstruct(F::from(R_BB))
     }
 }
 

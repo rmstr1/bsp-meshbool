@@ -179,7 +179,7 @@ where
 
                 for (plane_id, face_polygon) in shape.iter_face_shapes() {
                     let plane = shape.hyperplane(plane_id).clone();
-                    let outwards_facing_plane = shape.canonically_oriented_hyperplane(plane);
+                    let outwards_facing_plane = shape.canonically_oriented_hyperplane(plane).unwrap();
 
                     if plane_id < self.bounding_shape().n_hyperplanes() {
                         // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
