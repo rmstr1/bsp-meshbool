@@ -236,16 +236,29 @@ impl CymaReversa {
     where
         F: Field + Integer + From<i128>,
     {
-        let mut base = square_tr(width, height, R_BB);
-        let mut cyma_recta = CymaRecta {
+        let a_width = width / 2;
+        let a_height = height / 2;
+
+        let b_width = width - a_width;
+        let b_height = height - a_height;
+
+        let mut base = square_tr(b_width, a_height, R_BB);
+
+        let mut a = Convex {
             segment_count: self.segment_count,
         }
-        .build(width, height);
-        cyma_recta.mirror_x();
-        cyma_recta.mirror_y();
-        cyma_recta.translate([width, height]);
+        .build(a_width, a_height);
+        a.translate([b_width, 0]);
 
-        base.subtract(cyma_recta);
+        let mut b = Concave {
+            segment_count: self.segment_count,
+        }
+        .build(b_width, b_height);
+        b.translate([0, a_height]);
+
+        base.union(a);
+        base.union(b);
+
         base
     }
 }
