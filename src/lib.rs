@@ -157,7 +157,7 @@ mod tests {
         {
             println!("===================== generate profiled_slab ===================== ");
             //let variant = ProfileVariant::Stepped(Stepped { n_steps: 4 });
-            let variant = ProfileVariant::CymaRecta(CymaRecta { segment_count: 4 });
+            let variant = ProfileVariant::CircularBead(CircularBead { segment_count: 7 });
             //let variant = ProfileVariant::Triangle;
             //let variant = ProfileVariant::Beveled(Beveled {
             //    bevel_x: 10,
@@ -166,7 +166,7 @@ mod tests {
             //let variant = ProfileVariant::Convex(Convex { r: 50, n_points: 6 });
             //let variant = ProfileVariant::Triangle;
             //let variant = ProfileVariant::Concave(Concave { r: 40, n_points: 6 });
-            let profile_bsp2d = variant.build(160, 160, false, true);
+            let profile_bsp2d = variant.build(80, 160, false, true);
             let bsp = brushes::slabs::profiled_slab::<BigInt>(500, 500, 160, &profile_bsp2d);
             simplify_and_save_test_bsp(bsp, "profiled_slab");
         }

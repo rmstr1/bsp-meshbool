@@ -50,6 +50,11 @@ pub struct CymaReversa {
 }
 
 #[derive(Copy, Clone, Debug, Default)]
+pub struct CircularBead {
+    pub segment_count: usize,
+}
+
+#[derive(Copy, Clone, Debug, Default)]
 pub enum ProfileVariant {
     #[default]
     Square,
@@ -58,8 +63,11 @@ pub enum ProfileVariant {
     Stepped(Stepped),
     Convex(Convex),
     Concave(Concave),
+    ConvexElliptic(ConvexElliptic),
+    ConcaveElliptic(ConcaveElliptic),
     CymaRecta(CymaRecta),
     CymaReversa(CymaReversa),
+    CircularBead(CircularBead),
 }
 
 /// NOTE: profiles extend in the top right quadrant.
@@ -71,12 +79,15 @@ impl ProfileVariant {
         let mut bsp = match self {
             Self::Square => square_tr(width, height, R_BB),
             Self::Triangle => triangle_tr(width, height, R_BB),
-            Self::Beveled(beveled) => beveled.build(width, height),
-            Self::Stepped(stepped) => stepped.build(width, height),
-            Self::Convex(convex) => convex.build(width, height),
-            Self::Concave(concave) => concave.build(width, height),
-            Self::CymaRecta(cyma_recta) => cyma_recta.build(width, height),
-            Self::CymaReversa(cyma_reversa) => cyma_reversa.build(width, height),
+            Self::Beveled(inner) => inner.build(width, height),
+            Self::Stepped(inner) => inner.build(width, height),
+            Self::Convex(inner) => inner.build(width, height),
+            Self::Concave(inner) => inner.build(width, height),
+            Self::ConvexElliptic(inner) => inner.build(width, height),
+            Self::ConcaveElliptic(inner) => inner.build(width, height),
+            Self::CymaRecta(inner) => inner.build(width, height),
+            Self::CymaReversa(inner) => inner.build(width, height),
+            Self::CircularBead(inner) => inner.build(width, height),
         };
         if invert_x {
             bsp.mirror_x();
@@ -288,5 +299,20 @@ impl ConcaveElliptic {
 
         base.subtract(ellipsis);
         base
+    }
+}
+
+impl CircularBead {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        brushes_2d::circle_segment_from_sagitta::<F>(
+            vec2(0.0, 0.0),
+            vec2(0.0, height as f64),
+            width as f64,
+            self.segment_count,
+            R_BB,
+        )
     }
 }
