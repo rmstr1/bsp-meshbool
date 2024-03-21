@@ -67,10 +67,12 @@ pub fn circle_segment_curve_from_sagitta(
     circle_segment_curve(start, end, angle, n_segments)
 }
 
-/// counterclockwise circle segment curve from start to end, where the arc center lies the line y = start.y
+/// counterclockwise circle segment curve from start to end, where the arc center lies the line y = 0 or x=0, depending on aspec of x/y
 pub fn aa_circle_segment_curve(start: Vec2<f64>, end: Vec2<f64>, n_segments: usize) -> impl Iterator<Item = Vec2<f64>> {
-    let sagitta = *(start - end).x(); // w
-    let half_chord = *(end - start).y(); // h
+    let width = *(start - end).x();
+    let height = *(end - start).y();
+    let sagitta = width.min(height);
+    let half_chord = width.max(height);
     let radius = sagitta / 2.0 + half_chord.powi(2) / (2.0 * sagitta);
     let angle = (half_chord / radius).asin();
     circle_segment_curve(start, end, angle, n_segments)

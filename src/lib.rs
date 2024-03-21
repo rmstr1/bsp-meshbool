@@ -188,7 +188,7 @@ mod tests {
             //    bevel_x: 100,
             //    bevel_y: 50,
             //});
-            let profile_bsp2d = variant.build::<BigInt>(250, 150, true, true);
+            let profile_bsp2d = variant.build::<BigInt>(150, 250, true, true);
             //let profile_bsp2d = brushes::profiles::convex_bl::<BigInt>(50, 5, 10000);
 
             //let arch = ArchVariant::ThreeCentered(ThreeCentered {

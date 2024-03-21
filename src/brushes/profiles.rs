@@ -1,4 +1,4 @@
-use super::brushes_2d::aa_quarter_ellipsis;
+use super::brushes_2d;
 use crate::bsp::BspTree2D;
 use crate::consts::R_BB;
 use crate::primitives::Line2D;
@@ -26,6 +26,16 @@ pub struct Concave {
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Convex {
+    pub segment_count: usize,
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct ConcaveElliptic {
+    pub segment_count: usize,
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct ConvexElliptic {
     pub segment_count: usize,
 }
 
@@ -142,7 +152,15 @@ impl Convex {
     where
         F: Field + Integer + From<i128>,
     {
-        aa_quarter_ellipsis::<F>(vec2(0.0, 0.0), width as f64, height as f64, self.segment_count, R_BB)
+        let mut base = triangle_tr::<F>(width, height, R_BB);
+        let circle_segment = brushes_2d::aa_circle_segment::<F>(
+            vec2(width as f64, 0.0),
+            vec2(0.0, height as f64),
+            self.segment_count,
+            R_BB,
+        );
+        base.union(circle_segment);
+        base
     }
 }
 
@@ -151,9 +169,39 @@ impl Concave {
     where
         F: Field + Integer + From<i128>,
     {
+        let mut base = triangle_tr::<F>(width, height, R_BB);
+        let mut circle_segment = brushes_2d::aa_circle_segment::<F>(
+            vec2(width as f64, 0.0),
+            vec2(0.0, height as f64),
+            self.segment_count,
+            R_BB,
+        );
+        circle_segment.mirror_x();
+        circle_segment.mirror_y();
+        circle_segment.translate([width, height]);
+
+        base.subtract(circle_segment);
+        base
+    }
+}
+
+impl ConvexElliptic {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        brushes_2d::aa_quarter_ellipsis::<F>(vec2(0.0, 0.0), width as f64, height as f64, self.segment_count, R_BB)
+    }
+}
+
+impl ConcaveElliptic {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
         let mut base = square_tr::<F>(width, height, R_BB);
         let mut ellipsis =
-            aa_quarter_ellipsis::<F>(vec2(0.0, 0.0), width as f64, height as f64, self.segment_count, R_BB);
+            brushes_2d::aa_quarter_ellipsis::<F>(vec2(0.0, 0.0), width as f64, height as f64, self.segment_count, R_BB);
         ellipsis.mirror_x();
         ellipsis.mirror_y();
         ellipsis.translate([width, height]);
