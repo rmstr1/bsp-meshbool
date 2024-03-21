@@ -1,3 +1,5 @@
+use std::f64::consts::TAU;
+
 use super::curves_2d;
 use crate::trait_aliases::OrderedField;
 use crate::{bsp::BspTree2D, primitives::Line2D};
@@ -105,6 +107,17 @@ where
     let points = curves_2d::quarter_circle_curve(vec2(0.0, 0.0), r_min, n_points)
         .map(|circle_point| circle_point * skew + center);
     BspTree2D::from_f64_verts(points, F::from(r_bb))
+}
+
+pub fn base_centered_half_ellipsis<F>(w: f64, h: f64, n_points: usize, r_bb: i128) -> BspTree2D<F>
+where
+    F: OrderedField + Integer + From<i128>,
+{
+    BspTree2D::from_f64_verts(
+        curves_2d::circle_segment_curve(vec2(0.0, 0.0), vec2(0.0, h), TAU / 2.0, n_points)
+            .map(|pt| pt * vec2(2.0 * w / h, 1.0)),
+        F::from(r_bb),
+    )
 }
 
 pub fn aa_square<F>(center: Vec2<i128>, rx: i128, ry: i128, r_bb: i128) -> BspTree2D<F>

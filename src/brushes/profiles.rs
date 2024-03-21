@@ -55,6 +55,11 @@ pub struct CircularBead {
 }
 
 #[derive(Copy, Clone, Debug, Default)]
+pub struct EllipticBead {
+    pub segment_count: usize,
+}
+
+#[derive(Copy, Clone, Debug, Default)]
 pub enum ProfileVariant {
     #[default]
     Square,
@@ -68,6 +73,7 @@ pub enum ProfileVariant {
     CymaRecta(CymaRecta),
     CymaReversa(CymaReversa),
     CircularBead(CircularBead),
+    EllipticBead(EllipticBead),
 }
 
 /// NOTE: profiles extend in the top right quadrant.
@@ -88,6 +94,7 @@ impl ProfileVariant {
             Self::CymaRecta(inner) => inner.build(width, height),
             Self::CymaReversa(inner) => inner.build(width, height),
             Self::CircularBead(inner) => inner.build(width, height),
+            Self::EllipticBead(inner) => inner.build(width, height),
         };
         if invert_x {
             bsp.mirror_x();
@@ -314,5 +321,14 @@ impl CircularBead {
             self.segment_count,
             R_BB,
         )
+    }
+}
+
+impl EllipticBead {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        brushes_2d::base_centered_half_ellipsis::<F>(width as f64, height as f64, self.segment_count, R_BB)
     }
 }
