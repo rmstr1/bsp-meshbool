@@ -55,6 +55,26 @@ pub fn circle_segment_curve(
         .chain(std::iter::once(end))
 }
 
+pub fn circle_segment_curve_from_sagitta(
+    start: Vec2<f64>,
+    end: Vec2<f64>,
+    sagitta: f64,
+    n_segments: usize,
+) -> impl Iterator<Item = Vec2<f64>> {
+    let chord = (start - end).norm();
+    let radius = sagitta / 2.0 + chord.powi(2) / (sagitta * 8.0);
+    let angle = 2.0 * (1.0 - sagitta / radius).acos();
+    circle_segment_curve(start, end, angle, n_segments)
+}
+
+pub fn aa_circle_segment_curve(start: Vec2<f64>, end: Vec2<f64>, n_segments: usize) -> impl Iterator<Item = Vec2<f64>> {
+    let width = *(start - end).x();
+    let height = *(end - start).y();
+    let radius = height.powi(2) / (2.0 * width) + width / 2.0;
+    let angle = (height / radius).asin();
+    circle_segment_curve(start, end, angle, n_segments)
+}
+
 fn box_edge_normals<F>() -> [[F; 2]; 4]
 where
     F: Field,

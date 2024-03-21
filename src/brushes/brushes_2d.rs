@@ -4,30 +4,11 @@ use crate::{bsp::BspTree2D, primitives::Line2D};
 use gmath::{vec2, ProjVec3, Vec2};
 use num_integer::Integer;
 
-fn vec2_to_projvec_rounded<F>(point: Vec2<f64>) -> ProjVec3<F>
-where
-    F: OrderedField + Integer + From<i128>,
-{
-    ProjVec3::new([
-        F::from((*point.x()).round() as i128),
-        F::from((*point.y()).round() as i128),
-        F::one(),
-    ])
-}
-
 pub fn circle<F>(center: Vec2<f64>, up_vector: Vec2<f64>, r: f64, n_points: usize, r_bb: i128) -> BspTree2D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
-    if n_points < 3 {
-        return BspTree2D::empty(F::from(r_bb));
-    }
-
-    let points: Vec<_> = curves_2d::circle_curve(center, up_vector, r, n_points)
-        .map(vec2_to_projvec_rounded)
-        .collect();
-
-    BspTree2D::from_vert_loop(F::from(r_bb), &points)
+    BspTree2D::from_f64_verts(curves_2d::circle_curve(center, up_vector, r, n_points), F::from(r_bb))
 }
 
 pub fn circle_segment_from_sagitta<F>(
@@ -40,10 +21,10 @@ pub fn circle_segment_from_sagitta<F>(
 where
     F: OrderedField + Integer + From<i128>,
 {
-    let chord = (start - end).norm();
-    let radius = sagitta / 2.0 + chord.powi(2) / (sagitta * 8.0);
-    let angle = 2.0 * (1.0 - sagitta / radius).acos();
-    circle_segment(start, end, angle, n_segments, r_bb)
+    BspTree2D::from_f64_verts(
+        curves_2d::circle_segment_curve_from_sagitta(start, end, sagitta, n_segments),
+        F::from(r_bb),
+    )
 }
 
 /// ccw, circle through a and b suxh that the circle center lies on the y value as a., e.g. for pointed arch with given height
@@ -51,11 +32,10 @@ pub fn aa_circle_segment<F>(start: Vec2<f64>, end: Vec2<f64>, n_segments: usize,
 where
     F: OrderedField + Integer + From<i128>,
 {
-    let width = *(start - end).x();
-    let height = *(end - start).y();
-    let radius = height.powi(2) / (2.0 * width) + width / 2.0;
-    let angle = (height / radius).asin();
-    circle_segment(start, end, angle, n_segments, r_bb)
+    BspTree2D::from_f64_verts(
+        curves_2d::aa_circle_segment_curve(start, end, n_segments),
+        F::from(r_bb),
+    )
 }
 
 pub fn circle_segment<F>(start: Vec2<f64>, end: Vec2<f64>, theta: f64, n_segments: usize, r_bb: i128) -> BspTree2D<F>
@@ -66,11 +46,10 @@ where
         return BspTree2D::empty(F::from(r_bb));
     }
 
-    let points: Vec<_> = curves_2d::circle_segment_curve(start, end, theta, n_segments)
-        .map(vec2_to_projvec_rounded)
-        .collect();
-
-    BspTree2D::from_vert_loop(F::from(r_bb), &points)
+    BspTree2D::from_f64_verts(
+        curves_2d::circle_segment_curve(start, end, theta, n_segments),
+        F::from(r_bb),
+    )
 }
 
 pub fn aa_ellipsis<F>(
@@ -91,14 +70,9 @@ where
         vec2(1.0, ry / rx)
     };
 
-    let points: Vec<_> = curves_2d::circle_curve(vec2(0.0, 0.0), up_vector, r_min, n_points)
-        .map(|circle_point| {
-            let point = circle_point * skew + center;
-            vec2_to_projvec_rounded(point)
-        })
-        .collect();
-
-    BspTree2D::from_vert_loop(F::from(r_bb), &points)
+    let points = curves_2d::circle_curve(vec2(0.0, 0.0), up_vector, r_min, n_points)
+        .map(|circle_point| circle_point * skew + center);
+    BspTree2D::from_f64_verts(points, F::from(r_bb))
 }
 
 pub fn aa_quarter_ellipsis<F>(center: Vec2<f64>, rx: f64, ry: f64, n_points: usize, r_bb: i128) -> BspTree2D<F>
@@ -112,36 +86,26 @@ where
         vec2(1.0, ry / rx)
     };
 
-    let points: Vec<_> = curves_2d::quarter_circle_curve(vec2(0.0, 0.0), r_min, n_points)
-        .map(|circle_point| {
-            let point = circle_point * skew + center;
-            vec2_to_projvec_rounded(point)
-        })
-        .collect();
-
-    BspTree2D::from_vert_loop(F::from(r_bb), &points)
+    let points = curves_2d::quarter_circle_curve(vec2(0.0, 0.0), r_min, n_points)
+        .map(|circle_point| circle_point * skew + center);
+    BspTree2D::from_f64_verts(points, F::from(r_bb))
 }
 
 pub fn aa_square<F>(center: Vec2<i128>, rx: i128, ry: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
-    let points: Vec<_> = curves_2d::aa_square_curve(center, rx, ry)
-        .map(|point| ProjVec3::new([F::from(point.x().clone()), F::from(point.y().clone()), F::one()]))
-        .collect();
-
-    BspTree2D::from_vert_loop(F::from(r_bb), &points)
+    BspTree2D::from_i128_verts(curves_2d::aa_square_curve(center, rx, ry), F::from(r_bb))
 }
 
 pub fn aa_square_base_centered<F>(center: Vec2<i128>, rx: i128, height: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
-    let points: Vec<_> = curves_2d::aa_square_base_centered_curve(center, rx, height)
-        .map(|point| ProjVec3::new([F::from(point.x().clone()), F::from(point.y().clone()), F::one()]))
-        .collect();
-
-    BspTree2D::from_vert_loop(F::from(r_bb), &points)
+    BspTree2D::from_i128_verts(
+        curves_2d::aa_square_base_centered_curve(center, rx, height),
+        F::from(r_bb),
+    )
 }
 
 pub fn halfspace_x<F>(r_bb: i128) -> BspTree2D<F>

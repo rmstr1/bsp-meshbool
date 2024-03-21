@@ -193,13 +193,14 @@ impl Pointed {
         let a = vec2((width / 2) as f64, (height - self.arch_height) as f64);
         let b = vec2(0.0, height as f64);
         let mut right_arch = aa_circle_segment(a, b, self.segment_count, R_BB);
-        right_arch.union(BspTree2D::from_points(
-            &[
+        right_arch.union(BspTree2D::from_i128_verts(
+            [
                 vec2(0, height - self.arch_height),
                 vec2(width / 2, height - self.arch_height),
                 vec2(0, height),
-            ],
-            R_BB,
+            ]
+            .into_iter(),
+            F::from(R_BB),
         ));
 
         let mut left_arch = right_arch.clone();
@@ -351,14 +352,14 @@ impl Triangular {
         let rx = F::from(width / 2);
 
         let points: Vec<_> = vec![
-            projvec3(rx.clone(), F::zero(), F::one()),
-            projvec3(rx.clone(), F::from(height - self.arch_height), F::one()),
-            projvec3(F::zero(), F::from(height), F::one()),
-            projvec3(-rx.clone(), F::from(height - self.arch_height), F::one()),
-            projvec3(-rx, F::zero(), F::one()),
+            vec2(rx.clone(), F::zero()),
+            vec2(rx.clone(), F::from(height - self.arch_height)),
+            vec2(F::zero(), F::from(height)),
+            vec2(-rx.clone(), F::from(height - self.arch_height)),
+            vec2(-rx, F::zero()),
         ];
 
-        BspTree2D::from_vert_loop(F::from(R_BB), &points)
+        BspTree2D::from_verts(points.into_iter(), F::from(R_BB))
     }
 }
 

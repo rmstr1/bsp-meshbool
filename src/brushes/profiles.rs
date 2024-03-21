@@ -89,9 +89,9 @@ pub fn square_tr<F>(width: i128, height: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    BspTree2D::from_points(
-        &[vec2(0, 0), vec2(width, 0), vec2(width, height), vec2(0, height)],
-        r_bb,
+    BspTree2D::from_i128_verts(
+        [vec2(0, 0), vec2(width, 0), vec2(width, height), vec2(0, height)].into_iter(),
+        F::from(r_bb),
     )
 }
 
@@ -99,7 +99,7 @@ pub fn triangle_tr<F>(width: i128, height: i128, r_bb: i128) -> BspTree2D<F>
 where
     F: Field + Integer + From<i128>,
 {
-    BspTree2D::from_points(&[vec2(0, 0), vec2(width, 0), vec2(0, height)], r_bb)
+    BspTree2D::from_i128_verts([vec2(0, 0), vec2(width, 0), vec2(0, height)].into_iter(), F::from(r_bb))
 }
 
 impl Beveled {
@@ -133,7 +133,7 @@ impl Stepped {
         points.push(vec2(width - dx * (self.n_steps as i128 - 1), height));
         points.push(vec2(0, height));
 
-        BspTree2D::from_points(&points, R_BB)
+        BspTree2D::from_i128_verts(points.into_iter(), F::from(R_BB))
     }
 }
 

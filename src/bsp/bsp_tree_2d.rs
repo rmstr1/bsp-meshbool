@@ -31,18 +31,51 @@ where
         }
     }
 
-    /// create bsp tree from counterclockwise vertex loop
-    pub fn from_vert_loop(bb_size: F, verts: &[ProjVec3<F>]) -> Self
+    pub fn from_f64_verts(verts: impl Iterator<Item = Vec2<f64>>, bb_size: F) -> Self
+    where
+        F: Integer + From<i128>,
+    {
+        let verts_mapped = verts.map(|v| {
+            ProjVec3::new([
+                F::from((*v.x()).round() as i128),
+                F::from((*v.y()).round() as i128),
+                F::one(),
+            ])
+        });
+        Self::from_projvec_verts(verts_mapped, bb_size)
+    }
+
+    pub fn from_i128_verts(verts: impl Iterator<Item = Vec2<i128>>, bb_size: F) -> Self
+    where
+        F: Integer + From<i128>,
+    {
+        let verts_mapped = verts.map(|v| ProjVec3::new([F::from(*v.x()), F::from(*v.y()), F::one()]));
+        Self::from_projvec_verts(verts_mapped, bb_size)
+    }
+
+    pub fn from_verts(verts: impl Iterator<Item = Vec2<F>>, bb_size: F) -> Self
     where
         F: Integer,
     {
-        assert!(verts.len() > 2);
+        let verts_mapped = verts.map(|v| v.with_w(F::one()));
+        Self::from_projvec_verts(verts_mapped, bb_size)
+    }
+
+    /// create bsp tree from counterclockwise vertex loop
+    pub fn from_projvec_verts(verts: impl Iterator<Item = ProjVec3<F>>, bb_size: F) -> Self
+    where
+        F: Integer,
+    {
+        let mut positive_w_vert_loop: Vec<_> = verts.map(|v| v.clone() * v.w().signum()).collect();
+        positive_w_vert_loop.push(positive_w_vert_loop[0].clone());
+
+        if positive_w_vert_loop.len() < 3 {
+            return Self::empty(bb_size);
+        }
+
         let mut bsp = Self::new(bb_size);
 
-        let mut positive_w_verts: Vec<_> = verts.iter().map(|v| v.clone() * v.w().signum()).collect();
-        positive_w_verts.push(positive_w_verts[0].clone());
-
-        for window in positive_w_verts.windows(2) {
+        for window in positive_w_vert_loop.windows(2) {
             let a = window[0].clone();
             let b = window[1].clone();
 
@@ -64,18 +97,6 @@ where
         }
 
         bsp
-    }
-
-    pub fn from_points(points: &[Vec2<i128>], r_bb: i128) -> BspTree2D<F>
-    where
-        F: Integer + From<i128>,
-    {
-        let proj_points: Vec<_> = points
-            .iter()
-            .map(|point| ProjVec3::new([F::from(point.x().clone()), F::from(point.y().clone()), F::one()]))
-            .collect();
-
-        BspTree2D::from_vert_loop(F::from(r_bb), &proj_points)
     }
 
     /// used to construct bsp tree from polygonal faces.
