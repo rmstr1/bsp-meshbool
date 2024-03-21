@@ -40,6 +40,16 @@ pub struct ConvexElliptic {
 }
 
 #[derive(Copy, Clone, Debug, Default)]
+pub struct CymaRecta {
+    pub segment_count: usize,
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct CymaReversa {
+    pub segment_count: usize,
+}
+
+#[derive(Copy, Clone, Debug, Default)]
 pub enum ProfileVariant {
     #[default]
     Square,
@@ -48,6 +58,8 @@ pub enum ProfileVariant {
     Stepped(Stepped),
     Convex(Convex),
     Concave(Concave),
+    CymaRecta(CymaRecta),
+    CymaReversa(CymaReversa),
 }
 
 /// NOTE: profiles extend in the top right quadrant.
@@ -63,6 +75,8 @@ impl ProfileVariant {
             Self::Stepped(stepped) => stepped.build(width, height),
             Self::Convex(convex) => convex.build(width, height),
             Self::Concave(concave) => concave.build(width, height),
+            Self::CymaRecta(cyma_recta) => cyma_recta.build(width, height),
+            Self::CymaReversa(cyma_reversa) => cyma_reversa.build(width, height),
         };
         if invert_x {
             bsp.mirror_x();
@@ -181,6 +195,57 @@ impl Concave {
         circle_segment.translate([width, height]);
 
         base.subtract(circle_segment);
+        base
+    }
+}
+
+impl CymaRecta {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        let a_width = width / 2;
+        let a_height = height / 2;
+
+        let b_width = width - a_width;
+        let b_height = height - a_height;
+
+        let mut base = square_tr(b_width, a_height, R_BB);
+
+        let mut a = Concave {
+            segment_count: self.segment_count,
+        }
+        .build(a_width, a_height);
+        a.translate([b_width, 0]);
+
+        let mut b = Convex {
+            segment_count: self.segment_count,
+        }
+        .build(b_width, b_height);
+        b.translate([0, a_height]);
+
+        base.union(a);
+        base.union(b);
+
+        base
+    }
+}
+
+impl CymaReversa {
+    pub fn build<F>(&self, width: i128, height: i128) -> BspTree2D<F>
+    where
+        F: Field + Integer + From<i128>,
+    {
+        let mut base = square_tr(width, height, R_BB);
+        let mut cyma_recta = CymaRecta {
+            segment_count: self.segment_count,
+        }
+        .build(width, height);
+        cyma_recta.mirror_x();
+        cyma_recta.mirror_y();
+        cyma_recta.translate([width, height]);
+
+        base.subtract(cyma_recta);
         base
     }
 }

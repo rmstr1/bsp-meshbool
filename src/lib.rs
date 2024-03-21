@@ -183,7 +183,8 @@ mod tests {
             //let profile_bsp2d = brushes::profiles::concave_bl::<BigInt>(150, 300, 50, 5, 10000);
             //let variant = ProfileVariant::Stepped(Stepped { n_steps: 3 });
             //let variant = ProfileVariant::Convex(Convex { segment_count: 6 });
-            let variant = ProfileVariant::Concave(Concave { segment_count: 6 });
+            //let variant = ProfileVariant::Concave(Concave { segment_count: 6 });
+            let variant = ProfileVariant::CymaReversa(CymaReversa { segment_count: 4 });
             //let variant = ProfileVariant::Beveled(Beveled {
             //    bevel_x: 100,
             //    bevel_y: 50,
