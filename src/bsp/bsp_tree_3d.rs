@@ -4,10 +4,10 @@ use super::convex_shape_3d::ConvexShape3D;
 use crate::polymesh::PolyMesh;
 use crate::primitives::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
-use gmath::ProjVec4;
+use gmath::{vec3, ProjVec4};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
-use num_traits::ToPrimitive;
+use num_traits::{FromPrimitive, ToPrimitive};
 use rayon::prelude::*;
 use std::collections::{BTreeSet, HashMap};
 
@@ -363,6 +363,49 @@ where
                 }
             })
             .collect()
+    }
+
+    //
+    pub fn clamp_x(&mut self, min: i128, max: i128)
+    where
+        F: Integer + From<i128>,
+    {
+        self.cut(Plane3D::from_n_and_r0(
+            vec3(F::from(-1), F::zero(), F::zero()),
+            vec3(F::from(min), F::zero(), F::zero()),
+        ));
+        self.cut(Plane3D::from_n_and_r0(
+            vec3(F::from(1), F::zero(), F::zero()),
+            vec3(F::from(max), F::zero(), F::zero()),
+        ));
+    }
+
+    pub fn clamp_y(&mut self, min: i128, max: i128)
+    where
+        F: Integer + From<i128>,
+    {
+        self.cut(Plane3D::from_n_and_r0(
+            vec3(F::zero(), F::from(-1), F::zero()),
+            vec3(F::zero(), F::from(min), F::zero()),
+        ));
+        self.cut(Plane3D::from_n_and_r0(
+            vec3(F::zero(), F::from(1), F::zero()),
+            vec3(F::zero(), F::from(max), F::zero()),
+        ));
+    }
+
+    pub fn clamp_z(&mut self, min: i128, max: i128)
+    where
+        F: Integer + From<i128>,
+    {
+        self.cut(Plane3D::from_n_and_r0(
+            vec3(F::zero(), F::zero(), F::from(-1)),
+            vec3(F::zero(), F::zero(), F::from(min)),
+        ));
+        self.cut(Plane3D::from_n_and_r0(
+            vec3(F::zero(), F::zero(), F::from(1)),
+            vec3(F::zero(), F::zero(), F::from(max)),
+        ));
     }
 
     // -- transforms
