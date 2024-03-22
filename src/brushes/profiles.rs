@@ -78,43 +78,43 @@ pub enum ProfileVariant {
 
 /// NOTE: profiles extend in the top right quadrant.
 impl ProfileVariant {
-    pub fn beveled<F>(bevel_x: i128, bevel_y: i128) -> Self {
+    pub fn beveled(bevel_x: i128, bevel_y: i128) -> Self {
         Self::Beveled(Beveled { bevel_x, bevel_y })
     }
 
-    pub fn stepped<F>(n_steps: usize) -> Self {
+    pub fn stepped(n_steps: usize) -> Self {
         Self::Stepped(Stepped { n_steps })
     }
 
-    pub fn concave<F>(segment_count: usize) -> Self {
+    pub fn concave(segment_count: usize) -> Self {
         Self::Concave(Concave { segment_count })
     }
 
-    pub fn convex<F>(segment_count: usize) -> Self {
+    pub fn convex(segment_count: usize) -> Self {
         Self::Convex(Convex { segment_count })
     }
 
-    pub fn concave_elliptic<F>(segment_count: usize) -> Self {
+    pub fn concave_elliptic(segment_count: usize) -> Self {
         Self::ConcaveElliptic(ConcaveElliptic { segment_count })
     }
 
-    pub fn convex_elliptic<F>(segment_count: usize) -> Self {
+    pub fn convex_elliptic(segment_count: usize) -> Self {
         Self::ConvexElliptic(ConvexElliptic { segment_count })
     }
 
-    pub fn cyma_recta<F>(segment_count: usize) -> Self {
+    pub fn cyma_recta(segment_count: usize) -> Self {
         Self::CymaRecta(CymaRecta { segment_count })
     }
 
-    pub fn cyma_reversa<F>(segment_count: usize) -> Self {
+    pub fn cyma_reversa(segment_count: usize) -> Self {
         Self::CymaReversa(CymaReversa { segment_count })
     }
 
-    pub fn circular_bead<F>(segment_count: usize) -> Self {
+    pub fn circular_bead(segment_count: usize) -> Self {
         Self::CircularBead(CircularBead { segment_count })
     }
 
-    pub fn elliptic_bead<F>(segment_count: usize) -> Self {
+    pub fn elliptic_bead(segment_count: usize) -> Self {
         Self::EllipticBead(EllipticBead { segment_count })
     }
 
