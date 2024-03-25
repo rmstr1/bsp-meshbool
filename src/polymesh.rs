@@ -370,18 +370,23 @@ where
         (verts_f32, faces)
     }
 
+    pub fn facelist_as_obj_str_scaled(&self, scale: f64) -> String
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        self.halfedge_mesh.facelist_as_obj_string(|pt| {
+            let [x, y, z] = (pt.to_vec3_f64() * scale).coefs;
+            format!("v {:.15} {:.15} {:.15}", x, z, -y)
+        })
+    }
+
     pub fn save_to_obj_y_up(&self, save_dir: &str, filename: &str, scale: f64) -> Result<()>
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
         let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
-            let pt_f64 = pt.to_vec3_f64();
-            format!(
-                "v {:.15} {:.15} {:.15}",
-                pt_f64.x() * scale,
-                pt_f64.z() * scale,
-                -pt_f64.y() * scale
-            )
+            let [x, y, z] = (pt.to_vec3_f64() * scale).coefs;
+            format!("v {:.15} {:.15} {:.15}", y, z, -y)
         });
         res
     }
