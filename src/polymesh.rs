@@ -386,7 +386,7 @@ where
     {
         let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
             let [x, y, z] = (pt.to_vec3_f64() * scale).coefs;
-            format!("v {:.15} {:.15} {:.15}", y, z, -y)
+            format!("v {:.15} {:.15} {:.15}", x, z, -y)
         });
         res
     }

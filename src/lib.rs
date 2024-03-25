@@ -32,6 +32,7 @@ mod tests {
     use super::*;
     use crate::arches::ArchVariant;
     use crate::bsp::BspTree3D;
+    use crate::consts::R_BB;
     use crate::param::Param;
     use crate::polymesh::PolyMesh;
     use crate::trait_aliases::OrderedField;
@@ -206,25 +207,11 @@ mod tests {
             let sweep_bsp2d = arch.build::<BigInt>(1500, 2000);
             // ---
 
-            let (sweep_bsp, verts, faces) = brushes::sweep::sweep_profile_bsp_loop(&profile_bsp2d, &sweep_bsp2d);
+            let sweep_bsp = brushes::sweep::sweep_profile_bsp_loop(&profile_bsp2d, &sweep_bsp2d);
+            dbg!(sweep_bsp.size());
+            let sweep_bsp = sweep_bsp.reconstruct(BigInt::from(R_BB));
             dbg!(sweep_bsp.size());
             println!("sweep_bsp generated!");
-
-            // test rm
-            let test_verts: Vec<_> = verts
-                .iter()
-                .map(|v| {
-                    gmath::Vec3::<f64>::new([
-                        v.x().to_f64().unwrap(),
-                        v.y().to_f64().unwrap(),
-                        v.z().to_f64().unwrap(),
-                    ]) / v.w().to_f64().unwrap()
-                })
-                .collect();
-
-            let _ = crate::util::save_facelist_to_obj_y_up("meshes", "test_faces_from_sweep", &test_verts, &faces);
-            println!("test_faces_from_sweep saved!");
-            //----
 
             simplify_and_save_test_bsp(sweep_bsp, "sweep_mesh");
         }

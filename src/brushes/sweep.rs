@@ -118,7 +118,7 @@ pub fn sweep_profile<F>(
     start_direction: Vec3<f64>,
     end_direction: Vec3<f64>,
     sweep_loop: bool,
-) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
+) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
@@ -146,15 +146,12 @@ where
 
     let mut rng = thread_rng();
     faces.shuffle(&mut rng);
-    bsp.add_facelist(&verts, &faces);
+    bsp.add_facelist(verts.into_iter(), &faces);
 
-    (bsp, verts, faces)
+    bsp
 }
 
-pub fn sweep_profile_along_loop<F>(
-    profile_curve: &[ProjVec3<f64>],
-    sweep_curve: &[Vec3<f64>],
-) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
+pub fn sweep_profile_along_loop<F>(profile_curve: &[ProjVec3<f64>], sweep_curve: &[Vec3<f64>]) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
@@ -165,10 +162,7 @@ where
     sweep_profile(profile_curve, sweep_curve, end_direction, end_direction, true)
 }
 
-pub fn sweep_profile_bsp_loop<F>(
-    profile_bsp2d: &BspTree2D<F>,
-    sweep_bsp2d: &BspTree2D<F>,
-) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
+pub fn sweep_profile_bsp_loop<F>(profile_bsp2d: &BspTree2D<F>, sweep_bsp2d: &BspTree2D<F>) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + num_bigint::ToBigInt,
 {
@@ -189,7 +183,7 @@ pub fn sweep_multi_profile_curve<F>(
     start_direction: Vec3<f64>,
     end_direction: Vec3<f64>,
     sweep_loop: bool,
-) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
+) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
@@ -263,9 +257,9 @@ where
 
     let mut rng = thread_rng();
     faces.shuffle(&mut rng);
-    bsp.add_facelist(&verts, &faces);
+    bsp.add_facelist(verts.into_iter(), &faces);
 
-    (bsp, verts, faces)
+    bsp
 }
 
 // TODO: capped loop sweep

@@ -15,7 +15,7 @@ pub fn extrude_profile_curve<F>(
     forward_vector: Vec3<f64>,
     up_vector: Vec3<f64>,
     thickness: f64,
-) -> (BspTree3D<F>, Vec<ProjVec4<F>>, Vec<Vec<usize>>)
+) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
@@ -45,7 +45,7 @@ where
 
     let mut rng = thread_rng();
     faces.shuffle(&mut rng);
-    bsp.add_facelist(&verts, &faces);
+    bsp.add_facelist(verts.into_iter(), &faces);
 
     let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
 
@@ -59,5 +59,5 @@ where
         convert(center + forward_vector * thickness / 2.0),
     ));
 
-    (bsp, verts, faces)
+    bsp
 }

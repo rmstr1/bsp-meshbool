@@ -15,7 +15,7 @@ pub fn notch<F>(
     notch_direction: Vec3<f64>,
     up_vector: Vec3<f64>,
     //right_plane_normal: Vec3<f64>,
-) -> (BspTree3D<F>, Vec<gmath::ProjVec4<F>>, Vec<Vec<usize>>)
+) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {
@@ -79,6 +79,6 @@ impl NotchBuilder {
         let edge_normal = (left_plane_normal + right_plane_normal).normalize();
         let notch_direction = edge_direction.cross(edge_normal);
 
-        notch::<F>(penetration_depth, width, skew, center, notch_direction, edge_normal).0
+        notch::<F>(penetration_depth, width, skew, center, notch_direction, edge_normal)
     }
 }

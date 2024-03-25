@@ -134,7 +134,6 @@ where
         vec3(0.0, 0.0, 1.0),
         false,
     )
-    .0
 }
 
 pub fn brick_clipped<F>(size: [i128; 3], clip_depth: i128) -> BspTree3D<F>

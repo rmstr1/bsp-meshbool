@@ -31,7 +31,7 @@ where
         }
     }
 
-    pub fn from_facelist(bb_size: F, verts: &[ProjVec4<F>], faces: &[Vec<usize>]) -> Self
+    pub fn from_facelist(bb_size: F, verts: impl Iterator<Item = ProjVec4<F>>, faces: &[Vec<usize>]) -> Self
     where
         F: Integer,
     {
@@ -42,11 +42,20 @@ where
         bsp
     }
 
-    pub fn add_facelist(&mut self, verts: &[ProjVec4<F>], faces: &[Vec<usize>])
+    pub fn reconstruct(self, bb_size: F) -> Self
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        let polymesh = PolyMesh::preview_from_bsp_tree(&self);
+        let (verts, faces) = polymesh.as_facelist();
+        Self::from_facelist(bb_size, verts.into_iter().map(|vert| vert.inner), &faces)
+    }
+
+    pub fn add_facelist(&mut self, verts: impl Iterator<Item = ProjVec4<F>>, faces: &[Vec<usize>])
     where
         F: Integer,
     {
-        let positive_w_verts: Vec<_> = verts.iter().map(|v| v.clone() * v.w().signum()).collect();
+        let positive_w_verts: Vec<_> = verts.map(|v| v.clone() * v.w().signum()).collect();
 
         for face in faces.into_iter() {
             assert!(face.len() > 2);
