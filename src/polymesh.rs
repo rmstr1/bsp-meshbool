@@ -281,8 +281,8 @@ where
         Ok(remove_count)
     }
 
-    pub fn merge(&mut self, other: Self) {
-        self.halfedge_mesh.merge(other.halfedge_mesh);
+    pub fn merge(&mut self, other: &Self) {
+        self.halfedge_mesh.merge(&other.halfedge_mesh);
     }
 
     /// http://www.cs.uu.nl/research/techreps/repo/CS-1980/1980-03.pdf
