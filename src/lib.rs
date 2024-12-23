@@ -37,7 +37,6 @@ mod tests {
     use crate::polymesh::PolyMesh;
     use crate::trait_aliases::OrderedField;
     use brushes::profiles::*;
-    use gmath::vec3;
     use num_bigint::BigInt;
     use num_traits::ToPrimitive;
     use rand::prelude::*;

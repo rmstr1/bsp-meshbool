@@ -7,7 +7,7 @@ use crate::trait_aliases::OrderedField;
 use gmath::{vec3, ProjVec4};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
-use num_traits::{FromPrimitive, ToPrimitive};
+use num_traits::ToPrimitive;
 use rayon::prelude::*;
 use std::collections::{BTreeSet, HashMap};
 
@@ -305,7 +305,7 @@ where
         F: ToPrimitive,
     {
         let mut polymesh = PolyMesh::from_bsp_tree(self);
-        polymesh.simplify();
+        let _remove_count = polymesh.simplify();
         polymesh
             .halfedge_mesh
             .verts
@@ -331,7 +331,7 @@ where
         F: ToPrimitive,
     {
         let mut polymesh = PolyMesh::from_bsp_tree(self);
-        polymesh.simplify();
+        let _remove_count = polymesh.simplify();
         polymesh.interior_edges()
     }
 

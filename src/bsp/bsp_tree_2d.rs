@@ -2,7 +2,7 @@ use super::bsp_node::{BspNode, Internal};
 use super::bsp_tree::{BoundaryPolytope, BspTree};
 use super::bsp_tree_3d::BspTree3D;
 use super::convex_shape_2d::ConvexShape2D;
-use crate::primitives::{Line2D, Plane3D, Point2D};
+use crate::primitives::{Line2D, Point2D};
 use crate::trait_aliases::OrderedField;
 use gmath::{ProjVec3, Vec2};
 use num_bigint::ToBigInt;
