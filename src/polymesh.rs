@@ -2,7 +2,7 @@ use crate::bsp::BspTree;
 use crate::primitives::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::Vec3;
-use halfedge::halfedge_mesh::{Face, HalfedgeMesh};
+use halfedge::{Face, HalfedgeTopology};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Result;
 
 pub struct PolyMesh<F> {
-    pub halfedge_mesh: HalfedgeMesh<Point3D<F>, Plane3D<F>>,
+    pub halfedge_topo: HalfedgeTopology<Point3D<F>, Plane3D<F>>,
     vertex_reverse_mapping: BTreeMap<Point3D<F>, usize>, // TODO: move to builder structure? only used during build.
 }
 
@@ -20,7 +20,7 @@ where
 {
     pub fn new() -> Self {
         Self {
-            halfedge_mesh: HalfedgeMesh::new(),
+            halfedge_topo: HalfedgeTopology::new(),
             vertex_reverse_mapping: BTreeMap::new(),
         }
     }
@@ -85,7 +85,7 @@ where
                 if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
                     *vert_id
                 } else {
-                    let vert_id = self.halfedge_mesh.add_vertex(pt.clone());
+                    let vert_id = self.halfedge_topo.add_vertex(pt.clone());
                     self.vertex_reverse_mapping.insert(pt, vert_id);
                     vert_id
                 }
@@ -106,12 +106,12 @@ where
             .collect();
 
         for tri in tris {
-            if let Ok(_face_id) = self.halfedge_mesh.add_face_unconnected(face.clone(), &tri, he_mapping) {
+            if let Ok(_face_id) = self.halfedge_topo.add_face_unconnected(face.clone(), &tri, he_mapping) {
                 //...
             } else {
                 // try reverse order
                 if let Ok(_face_id) =
-                    self.halfedge_mesh
+                    self.halfedge_topo
                         .add_face_unconnected(face.clone(), &[tri[2], tri[1], tri[0]], he_mapping)
                 {
                     println!("inserted face {:?} in reverse order.", &tri);
@@ -134,7 +134,7 @@ where
             polymesh.add_face(face.hyperplane, face.points, &mut he_mapping);
         }
 
-        polymesh.halfedge_mesh.connect_boundaries(&he_mapping);
+        polymesh.halfedge_topo.connect_boundaries(&he_mapping);
 
         polymesh
     }
@@ -156,11 +156,11 @@ where
 
     pub fn simplify(&mut self) -> std::result::Result<u32, ()> {
         let holes_count = self
-            .halfedge_mesh
+            .halfedge_topo
             .verts
             .iter()
             .filter(|(vert_id, _vert)| {
-                self.halfedge_mesh
+                self.halfedge_topo
                     .iter_vert_outgoing_halfedges(*vert_id)
                     .any(|(_, he)| he.face_id.is_none())
             })
@@ -172,7 +172,7 @@ where
 
         // dont keep vert data in the queue because it might get updated during collapse.
         let mut vert_ids_queue: Vec<_> = self
-            .halfedge_mesh
+            .halfedge_topo
             .verts
             .iter()
             .map(|(vert_id, _vert)| vert_id)
@@ -180,15 +180,15 @@ where
 
         let mut remove_count = 0;
         while let Some(vert_id) = vert_ids_queue.pop() {
-            if !self.halfedge_mesh.verts.contains(vert_id) {
+            if !self.halfedge_topo.verts.contains(vert_id) {
                 continue;
             }
 
-            let ff = self.halfedge_mesh.iter_vert_adjacent_faces(vert_id).next();
+            let ff = self.halfedge_topo.iter_vert_adjacent_faces(vert_id).next();
             if let Some((_fist_face_id, first_face)) = ff {
                 let mut second_face: Option<Face<Plane3D<F>>> = None;
                 if self
-                    .halfedge_mesh
+                    .halfedge_topo
                     .iter_vert_adjacent_faces(vert_id)
                     .skip(1)
                     .all(|(_id, check_face)| {
@@ -202,24 +202,24 @@ where
                             }
                     })
                 {
-                    let vert = self.halfedge_mesh.vert(vert_id).clone();
+                    let vert = self.halfedge_topo.vert(vert_id).clone();
 
                     if second_face.is_none() {
                         // all neighbouring faces of the vertex are in the same plane
 
                         let fill_face_data = self
-                            .halfedge_mesh
+                            .halfedge_topo
                             .iter_vert_adjacent_faces(vert_id)
                             .next()
                             .unwrap()
                             .1
                             .data;
-                        let fill_face_id = self.halfedge_mesh.delete_vert(vert_id, Some(fill_face_data)).unwrap();
-                        let fill_face = self.halfedge_mesh.face(fill_face_id);
+                        let fill_face_id = self.halfedge_topo.delete_vert(vert_id, Some(fill_face_data)).unwrap();
+                        let fill_face = self.halfedge_topo.face(fill_face_id);
 
                         // triangulate fill face
-                        if self.halfedge_mesh.iter_halfedge_loop(fill_face.halfedge_id).count() == 2 {
-                            self.halfedge_mesh.fuse_2_vertex_face(fill_face_id);
+                        if self.halfedge_topo.iter_halfedge_loop(fill_face.halfedge_id).count() == 2 {
+                            self.halfedge_topo.fuse_2_vertex_face(fill_face_id);
                         } else {
                             self.triangulate_star_shaped_polygon(
                                 fill_face.halfedge_id,
@@ -231,12 +231,12 @@ where
                         // all neighbouring faces of the vertex are in one of exactly two differen planes
 
                         let border_hes: Vec<_> = self
-                            .halfedge_mesh
+                            .halfedge_topo
                             .iter_vert_outgoing_halfedges(vert_id)
                             .filter(|(_, he)| {
-                                let twin = self.halfedge_mesh.halfedge(he.twin_id);
-                                let face_a = self.halfedge_mesh.face(he.face_id.unwrap());
-                                let face_b = self.halfedge_mesh.face(twin.face_id.unwrap());
+                                let twin = self.halfedge_topo.halfedge(he.twin_id);
+                                let face_a = self.halfedge_topo.face(he.face_id.unwrap());
+                                let face_b = self.halfedge_topo.face(twin.face_id.unwrap());
                                 face_a.data != face_b.data
                             })
                             .collect();
@@ -246,29 +246,29 @@ where
                         let (_, a_he) = border_hes[0];
                         let (_, b_he) = border_hes[1];
 
-                        let a_face_data = self.halfedge_mesh.face(a_he.face_id.unwrap()).data.clone();
-                        let b_face_data = self.halfedge_mesh.face(b_he.face_id.unwrap()).data.clone();
+                        let a_face_data = self.halfedge_topo.face(a_he.face_id.unwrap()).data.clone();
+                        let b_face_data = self.halfedge_topo.face(b_he.face_id.unwrap()).data.clone();
 
                         let a_connect_he_id = a_he.next_id;
                         let b_connect_he_id = b_he.next_id;
 
                         // remove vertex, split resulting hole where vertes was connected between the two planes; fill holes with saved face data.
-                        self.halfedge_mesh.delete_vert(vert_id, None);
+                        self.halfedge_topo.delete_vert(vert_id, None);
 
-                        let _ = self.halfedge_mesh.split_hole(a_connect_he_id, b_connect_he_id);
+                        let _ = self.halfedge_topo.split_hole(a_connect_he_id, b_connect_he_id);
 
-                        let a_face_id = self.halfedge_mesh.fill_hole(a_connect_he_id, a_face_data.clone());
-                        let b_face_id = self.halfedge_mesh.fill_hole(b_connect_he_id, b_face_data.clone());
+                        let a_face_id = self.halfedge_topo.fill_hole(a_connect_he_id, a_face_data.clone());
+                        let b_face_id = self.halfedge_topo.fill_hole(b_connect_he_id, b_face_data.clone());
 
                         // triangulate polygon on each side
-                        if self.halfedge_mesh.iter_halfedge_loop(a_connect_he_id).count() == 2 {
-                            self.halfedge_mesh.fuse_2_vertex_face(a_face_id);
+                        if self.halfedge_topo.iter_halfedge_loop(a_connect_he_id).count() == 2 {
+                            self.halfedge_topo.fuse_2_vertex_face(a_face_id);
                         } else {
                             self.triangulate_star_shaped_polygon(a_connect_he_id, a_face_data, vert.data.clone());
                         }
 
-                        if self.halfedge_mesh.iter_halfedge_loop(b_connect_he_id).count() == 2 {
-                            self.halfedge_mesh.fuse_2_vertex_face(b_face_id);
+                        if self.halfedge_topo.iter_halfedge_loop(b_connect_he_id).count() == 2 {
+                            self.halfedge_topo.fuse_2_vertex_face(b_face_id);
                         } else {
                             self.triangulate_star_shaped_polygon(b_connect_he_id, b_face_data, vert.data);
                         }
@@ -282,7 +282,7 @@ where
     }
 
     pub fn merge(&mut self, other: &Self) {
-        self.halfedge_mesh.merge(&other.halfedge_mesh);
+        self.halfedge_topo.merge(&other.halfedge_topo);
     }
 
     /// http://www.cs.uu.nl/research/techreps/repo/CS-1980/1980-03.pdf
@@ -296,11 +296,11 @@ where
         let mut stopcheck_he_id = a_he_id;
         let mut skip_checks = false;
         loop {
-            let a_he = self.halfedge_mesh.halfedge(a_he_id);
+            let a_he = self.halfedge_topo.halfedge(a_he_id);
             let b_he_id = a_he.next_id;
-            let b_he = self.halfedge_mesh.halfedge(b_he_id);
+            let b_he = self.halfedge_topo.halfedge(b_he_id);
             let c_he_id = b_he.next_id;
-            let c_he = self.halfedge_mesh.halfedge(c_he_id);
+            let c_he = self.halfedge_topo.halfedge(c_he_id);
 
             if c_he.next_id == a_he_id {
                 // remaining face is a triangle;
@@ -308,9 +308,9 @@ where
             }
 
             let can_triangulate = skip_checks || {
-                let a_pt = &self.halfedge_mesh.vert(a_he.origin_id).data;
-                let b_pt = &self.halfedge_mesh.vert(b_he.origin_id).data;
-                let c_pt = &self.halfedge_mesh.vert(c_he.origin_id).data;
+                let a_pt = &self.halfedge_topo.vert(a_he.origin_id).data;
+                let b_pt = &self.halfedge_topo.vert(b_he.origin_id).data;
+                let c_pt = &self.halfedge_topo.vert(c_he.origin_id).data;
 
                 let test_plane = face_plane.perpendicular_plane_containing_points(a_pt, c_pt);
                 let b_classify = b_pt.classify_by(&test_plane);
@@ -320,7 +320,7 @@ where
             };
 
             if can_triangulate {
-                if let Some(((_, right_he_id), _)) = self.halfedge_mesh.split_face(a_he_id, c_he_id) {
+                if let Some(((_, right_he_id), _)) = self.halfedge_topo.split_face(a_he_id, c_he_id) {
                     last_loop_cut_count += 1;
                     stopcheck_he_id = right_he_id;
                 }
@@ -343,14 +343,14 @@ where
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
-        self.halfedge_mesh.as_facelist()
+        self.halfedge_topo.as_facelist()
     }
 
     pub fn as_facelist_f64_scaled(&self, scale: f64) -> (Vec<Vec3<f64>>, Vec<Vec<usize>>)
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
-        let (verts, faces) = self.halfedge_mesh.as_facelist();
+        let (verts, faces) = self.halfedge_topo.as_facelist();
         let verts_f64 = verts.into_iter().map(|pt| pt.to_vec3_f64() * scale).collect();
         (verts_f64, faces)
     }
@@ -359,7 +359,7 @@ where
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
-        let (verts, faces) = self.halfedge_mesh.as_facelist();
+        let (verts, faces) = self.halfedge_topo.as_facelist();
         let verts_f32 = verts
             .into_iter()
             .map(|pt| {
@@ -374,7 +374,7 @@ where
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
-        self.halfedge_mesh.facelist_as_obj_string(|pt| {
+        self.halfedge_topo.facelist_as_obj_string(|pt| {
             let [x, y, z] = (pt.to_vec3_f64() * scale).coefs;
             format!("v {:.15} {:.15} {:.15}", x, z, -y)
         })
@@ -384,7 +384,7 @@ where
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
-        let res = self.halfedge_mesh.save_facelist_to_obj(save_dir, filename, |pt| {
+        let res = self.halfedge_topo.save_facelist_to_obj(save_dir, filename, |pt| {
             let [x, y, z] = (pt.to_vec3_f64() * scale).coefs;
             format!("v {:.15} {:.15} {:.15}", x, z, -y)
         });
@@ -394,6 +394,6 @@ where
     // from halfedge_mesh
 
     pub fn interior_edges(&self) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])> {
-        self.halfedge_mesh.interior_edges()
+        self.halfedge_topo.interior_edges()
     }
 }

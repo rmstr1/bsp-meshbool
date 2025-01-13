@@ -307,12 +307,12 @@ where
         let mut polymesh = PolyMesh::from_bsp_tree(self);
         let _remove_count = polymesh.simplify();
         polymesh
-            .halfedge_mesh
+            .halfedge_topo
             .verts
             .iter()
             .map(|(vert_id, vert)| {
                 let mut faces: Vec<_> = polymesh
-                    .halfedge_mesh
+                    .halfedge_topo
                     .iter_vert_adjacent_faces(vert_id)
                     .map(|(_, face)| face.data)
                     .collect();
