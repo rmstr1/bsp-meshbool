@@ -1,9 +1,8 @@
 use super::consts::R_BB;
+use crate::bsp::BspTree3D;
 use crate::primitives::Plane3D;
 use crate::trait_aliases::OrderedField;
-use crate::{bsp::BspTree3D, primitives::Point3D};
 use gmath::{Vec2, Vec3};
-use num_bigint::BigInt;
 
 pub fn cliff_square<F>(bl: Vec2<i128>, tr: Vec2<i128>, h: i128) -> BspTree3D<F>
 where
@@ -15,15 +14,15 @@ where
     let [right, back] = tr.coefs;
 
     for (normal, r) in [
-        (-Vec3::nx(), F::from(left)),
-        (Vec3::nx(), F::from(right)),
-        (-Vec3::ny(), F::from(front)),
-        (Vec3::ny(), F::from(back)),
-        (-Vec3::nz(), F::from(0)),
-        (Vec3::nz(), F::from(h)),
+        (-Vec3::nx(), left),
+        (Vec3::nx(), right),
+        (-Vec3::ny(), front),
+        (Vec3::ny(), back),
+        (-Vec3::nz(), 0),
+        (Vec3::nz(), h),
     ] {
         let cut_plane = Plane3D::from_n_and_r0(normal.clone(), normal * r);
-        bsp.cut(cut_plane);
+        bsp.cut(cut_plane.convert_into());
     }
 
     bsp

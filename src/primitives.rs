@@ -94,6 +94,22 @@ where
         &self.inner.coefs[DIM]
     }
 
+    pub fn convert_from<FFrom>(from: Point<FFrom, DIM>) -> Self
+    where
+        F: From<FFrom>,
+    {
+        Self {
+            inner: KVec::new(from.inner.coefs.map(|coef| coef.into())),
+        }
+    }
+
+    pub fn convert_into<FInto>(self) -> Point<FInto, DIM>
+    where
+        FInto: Field + From<F>,
+    {
+        Point::convert_from(self)
+    }
+
     pub fn simplify_integer_coefs(&mut self)
     where
         F: Integer,
@@ -201,6 +217,22 @@ where
     }
 
     pub const W_ID: usize = Self::dual_coef_index_mapping(DIM);
+
+    pub fn convert_from<FFrom>(from: Hyperplane<FFrom, DIM>) -> Self
+    where
+        F: From<FFrom>,
+    {
+        Self {
+            inner: KVec::new(from.inner.coefs.map(|coef| coef.into())),
+        }
+    }
+
+    pub fn convert_into<FInto>(self) -> Hyperplane<FInto, DIM>
+    where
+        FInto: Field + From<F>,
+    {
+        Hyperplane::convert_from(self)
+    }
 
     #[inline]
     pub fn non_proj_coefs(&self) -> impl Iterator<Item = &F> + '_ {
