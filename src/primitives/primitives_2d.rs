@@ -14,6 +14,13 @@ where
     F: Field,
 {
     #[inline]
+    pub fn from_vec2(v: Vec2<F>) -> Self {
+        Self {
+            inner: v.with_w(F::one()),
+        }
+    }
+
+    #[inline]
     pub fn x(&self) -> &F {
         self.inner.x()
     }
