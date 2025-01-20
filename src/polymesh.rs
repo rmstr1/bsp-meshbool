@@ -287,8 +287,8 @@ where
 
     /// http://www.cs.uu.nl/research/techreps/repo/CS-1980/1980-03.pdf
     /// a_he_id: id of a inner halfedge of the polygon
-    /// face_normal: face normal of the polygon
-    /// t_vec: a point in the kernel of the star shaped polygon
+    /// face_plane: face plane of the polygon
+    /// t_pt: a point in the kernel of the star shaped polygon
     ///
     /// TODO: dont convert to f64 points; use exact arithmetic to test concavity of edges etc.
     fn triangulate_star_shaped_polygon(&mut self, mut a_he_id: usize, face_plane: Plane3D<F>, t_pt: Point3D<F>) {
