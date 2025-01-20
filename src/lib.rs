@@ -1,5 +1,4 @@
 #![feature(generic_const_exprs)]
-#![allow(dead_code)]
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486

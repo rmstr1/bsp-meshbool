@@ -7,18 +7,6 @@ use gmath::vec2;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 
-//#[derive(Copy, Clone, Debug)]
-//pub enum ArchParam {
-//    Height(i128),
-//    Radius(i128),
-//}
-//
-//impl Default for ArchParam {
-//    fn default() -> Self {
-//        Self::Height(0)
-//    }
-//}
-
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Round {
     pub segment_count: usize,

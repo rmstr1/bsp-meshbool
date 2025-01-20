@@ -1,10 +1,8 @@
-use super::brushes_2d::halfspace_x;
 use super::consts::R_BB;
-use crate::bsp::BspTree2D;
 use crate::bsp::BspTree3D;
 use crate::primitives::Plane3D;
 use crate::trait_aliases::OrderedField;
-use gmath::{vec3, Vec2, Vec3};
+use gmath::{Vec2, Vec3};
 
 pub fn cliff_square<F>(bl: Vec2<i128>, tr: Vec2<i128>, h: i128) -> BspTree3D<F>
 where

@@ -10,36 +10,6 @@ use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 
-fn brick_edge_normals() -> Vec<[i128; 3]> {
-    vec![
-        [1, 1, 0],
-        [-1, 1, 0],
-        [1, -1, 0],
-        [-1, -1, 0],
-        [1, 0, 1],
-        [-1, 0, 1],
-        [1, 0, -1],
-        [-1, 0, -1],
-        [0, 1, 1],
-        [0, -1, 1],
-        [0, 1, -1],
-        [0, -1, -1],
-    ]
-}
-
-fn brick_corner_normals() -> Vec<[i128; 3]> {
-    vec![
-        [1, 1, 1],
-        [-1, 1, 1],
-        [1, -1, 1],
-        [1, 1, -1],
-        [-1, -1, 1],
-        [1, -1, -1],
-        [-1, 1, -1],
-        [-1, -1, -1],
-    ]
-}
-
 pub fn brick<F>(size: [i128; 3]) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,

@@ -61,9 +61,9 @@ where
         &self.bounding_shape
     }
 
-    pub(crate) fn node(&self, index: NodeIndex) -> Option<&BspNode<F, DIM>> {
-        self.nodes.get(index)
-    }
+    //pub(crate) fn node(&self, index: NodeIndex) -> Option<&BspNode<F, DIM>> {
+    //    self.nodes.get(index)
+    //}
 
     // ===== iterators =====
 
@@ -82,10 +82,10 @@ where
     }
 
     /// iter subtree leafs at index
-    pub(crate) fn iter_subtree_inner_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
-        self.iter_subtree(index)
-            .filter(|node_id| self.nodes[*node_id].is_leaf_inside())
-    }
+    //pub(crate) fn iter_subtree_inner_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+    //    self.iter_subtree(index)
+    //        .filter(|node_id| self.nodes[*node_id].is_leaf_inside())
+    //}
 
     /// iter subtree leafs at index
     pub(crate) fn iter_subtree_outer_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
