@@ -9,7 +9,7 @@ use crate::sampling;
 use crate::trait_aliases::OrderedField;
 use gmath::KVec;
 use gmath::Vec2;
-use gmath::{vec3, Vec3};
+use gmath::{Vec3, vec3};
 use num_integer::Integer;
 
 fn plane_coords_from_n_and_r0(n: Vec3<f64>, r0: Vec3<f64>) -> [f64; 4] {
@@ -198,7 +198,9 @@ where
 {
     let direction = vec3(0.0, 0.0, 1.0);
     sampling::random_points_on_curve_with_min_distance(&[start, end], sample_min_distance, n_samples, rng)
-        .map(move |(pos, _)| notch_builder.build(pos, direction, edge_normal, edge_normal, rng))
+        .collect::<Vec<_>>()
+        .into_iter()
+        .map(|(pos, _)| notch_builder.build(pos, direction, edge_normal, edge_normal, rng))
         .collect()
 }
 
