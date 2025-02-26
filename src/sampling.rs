@@ -7,24 +7,24 @@ use gmath::{vec2, Vec2};
 
 //// sample from uniform distribution on unit circle
 pub fn random_direction(rng: &mut impl rand::Rng) -> Vec2<f64> {
-    let phi = rng.gen::<f64>() * std::f64::consts::TAU;
+    let phi = rng.r#gen::<f64>() * std::f64::consts::TAU;
     Vec2::new([phi.cos(), phi.sin()])
 }
 
 /// sample from uniform distribution on unit disk
 pub fn random_uniform_on_disk(rng: &mut impl rand::Rng) -> Vec2<f64> {
-    let phi = rng.gen::<f64>() * std::f64::consts::TAU;
-    let r = rng.gen::<f64>().sqrt();
+    let phi = rng.r#gen::<f64>() * std::f64::consts::TAU;
+    let r = rng.r#gen::<f64>().sqrt();
     Vec2::new([r * phi.cos(), r * phi.sin()])
 }
 
 /// sample from uniform distribution on annulus (ring brtween r1 and r2)
 /// NOTE: assumes r_min < r_max
 pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl rand::Rng) -> Vec2<f64> {
-    let theta = std::f64::consts::TAU * rng.gen::<f64>();
+    let theta = std::f64::consts::TAU * rng.r#gen::<f64>();
     let rmin_sqared = r_min * r_min;
     let rmax_sqared = r_max * r_max;
-    let r = (rng.gen::<f64>() * (rmax_sqared - rmin_sqared) + rmin_sqared).sqrt();
+    let r = (rng.r#gen::<f64>() * (rmax_sqared - rmin_sqared) + rmin_sqared).sqrt();
     vec2(theta.cos(), theta.sin()) * r
 }
 
@@ -40,8 +40,8 @@ where
 {
     let ab = *b - a;
     let ac = *c - a;
-    let s = rng.gen::<f64>();
-    let t = rng.gen::<f64>();
+    let s = rng.r#gen::<f64>();
+    let t = rng.r#gen::<f64>();
     if s + t <= 1.0 {
         *a + ab * s + ac * t
     } else {
@@ -101,7 +101,7 @@ pub fn poisson_disk_2d<const K: usize>(
 
     let mut grid: Vec<Vec<_>> = vec![vec![None; grid_height]; grid_width];
 
-    let p = vec2(width * rng.gen::<f64>(), height * rng.gen::<f64>());
+    let p = vec2(width * rng.r#gen::<f64>(), height * rng.r#gen::<f64>());
     let mut active_list = vec![p];
 
     let (grid_x, grid_y) = grid_coords(p, cell_size);
@@ -145,7 +145,7 @@ pub fn poisson_disk_2d<const K: usize>(
 
 /// sample random points on curve; remove points that are too close
 pub fn random_samples_sorted_min_diff(n_samples: usize, dt_min: f64, rng: &mut impl rand::Rng) -> Vec<f64> {
-    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.gen::<f64>()).collect();
+    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.r#gen::<f64>()).collect();
     ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
 
     // filter out ts that are too close to the previous t
@@ -245,7 +245,7 @@ where
         .iter()
         .fold(0.0, |acc, (_, _, length)| acc + length);
 
-    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.gen::<f64>()).collect();
+    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.r#gen::<f64>()).collect();
     ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
 
     ts.into_iter()

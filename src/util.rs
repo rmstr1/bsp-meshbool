@@ -15,7 +15,7 @@ pub fn obj_y_up_to_facelist_z_up(filename: &str) -> (Vec<Vec3<f64>>, Vec<Vec<usi
     let mut verts = Vec::new();
     let mut faces = Vec::new();
 
-    if let Ok(lines) = read_lines(filename) {
+    match read_lines(filename) { Ok(lines) => {
         // Consumes the iterator, returns an (Optional) String
         for line in lines {
             if let Ok(l) = line {
@@ -34,9 +34,9 @@ pub fn obj_y_up_to_facelist_z_up(filename: &str) -> (Vec<Vec3<f64>>, Vec<Vec<usi
                 }
             }
         }
-    } else {
+    } _ => {
         println!("file with path {} not found.", filename)
-    }
+    }}
 
     (verts, faces)
 }
