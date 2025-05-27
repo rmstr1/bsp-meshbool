@@ -117,7 +117,7 @@ mod tests {
 
     #[test]
     fn test_brick_notched() {
-        let mut rng = thread_rng();
+        let mut rng = rand::rng();
         let bsp = brushes::bricks::brick_notched::<BigInt>(
             [160, 160, 800],
             [9, 110],
@@ -203,7 +203,7 @@ mod tests {
 
     #[test]
     fn test_column() {
-        let mut rng = thread_rng();
+        let mut rng = rand::rng();
         let column_builder = architecture::column::ColumnBuilder {
             width: Param::Value(160),
             base_height: Param::Value(400),

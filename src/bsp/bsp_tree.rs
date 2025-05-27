@@ -68,7 +68,7 @@ where
     // ===== iterators =====
 
     /// iter subtree at index
-    pub(crate) fn iter_subtree(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+    pub(crate) fn iter_subtree(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> {
         TreeDepthFirstIter::new(index, |node: &usize| match &self.nodes[*node] {
             BspNode::Internal(internal) => vec![internal.front, internal.back],
             BspNode::Leaf(_) => vec![],
@@ -76,25 +76,25 @@ where
     }
 
     /// iter subtree leafs at index
-    pub(crate) fn iter_subtree_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+    pub(crate) fn iter_subtree_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> {
         self.iter_subtree(index)
             .filter(|node_id| self.nodes[*node_id].is_leaf())
     }
 
     /// iter subtree leafs at index
-    //pub(crate) fn iter_subtree_inner_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+    //pub(crate) fn iter_subtree_inner_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> {
     //    self.iter_subtree(index)
     //        .filter(|node_id| self.nodes[*node_id].is_leaf_inside())
     //}
 
     /// iter subtree leafs at index
-    pub(crate) fn iter_subtree_outer_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
+    pub(crate) fn iter_subtree_outer_leafs(&self, index: NodeIndex) -> impl Iterator<Item = NodeIndex> {
         self.iter_subtree(index)
             .filter(|node_id| self.nodes[*node_id].is_leaf_outside())
     }
 
     /// accumulate shapes and iterate over leaf nodes with shapes
-    pub(crate) fn iter_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
+    pub(crate) fn iter_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> {
         let start_node = (0, self.bounding_shape.clone());
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>)| {
             let (node_id, shape) = node;
@@ -110,7 +110,7 @@ where
     }
 
     /// accumulate shapes and iterate over leaf nodes with shapes
-    pub(crate) fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
+    pub(crate) fn iter_leafs_with_shapes(&self) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> {
         self.iter_shapes()
             .filter(|(node_id, _shape)| self.nodes[*node_id].is_leaf())
     }
@@ -119,7 +119,7 @@ where
     pub(crate) fn iter_leafs_with_shapes_masked(
         &self,
         is_inside: bool,
-    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> + '_ {
+    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>)> {
         self.iter_shapes()
             .filter(move |(node_id, _shape)| self.nodes[*node_id].is_leaf_masked(is_inside))
     }
@@ -128,7 +128,7 @@ where
     /// NOTE: expects non-splitting planes to be pruned before this function is called
     pub(crate) fn iter_shapes_with_sibling_mapping(
         &self,
-    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>, SiblingMapping)> + '_ {
+    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>, SiblingMapping)> {
         let start_node = (0, self.bounding_shape.clone(), HashMap::new());
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>, SiblingMapping)| {
             let (node_id, shape, sibling_mapping) = node;
@@ -164,7 +164,7 @@ where
     fn iter_subtree_shapes_with_parent_update(
         &self,
         start_node: (NodeIndex, ConvexShape<F, DIM>, ParentUpdate),
-    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>, ParentUpdate)> + '_ {
+    ) -> impl Iterator<Item = (NodeIndex, ConvexShape<F, DIM>, ParentUpdate)> {
         TreeDepthFirstIter::new(start_node, |node: &(NodeIndex, ConvexShape<F, DIM>, ParentUpdate)| {
             fn _children<F, const DIM: usize>(
                 tree: &BspTree<F, DIM>,

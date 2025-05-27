@@ -5,7 +5,7 @@ use crate::primitives::Plane3D;
 use crate::trait_aliases::OrderedField;
 use gmath::Motor4;
 use gmath::ProjVec4;
-use gmath::{vec3, ProjVec3, Vec3};
+use gmath::{ProjVec3, Vec3, vec3};
 use num_integer::Integer;
 use num_traits::ToPrimitive;
 use rand::prelude::*;
@@ -144,7 +144,7 @@ where
 
     // TODO: cap for open profiles, i.e. a column defined by its profile and swept in a loop.
 
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     faces.shuffle(&mut rng);
     bsp.add_facelist(verts.into_iter(), &faces);
 
@@ -255,7 +255,7 @@ where
         ));
     }
 
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     faces.shuffle(&mut rng);
     bsp.add_facelist(verts.into_iter(), &faces);
 

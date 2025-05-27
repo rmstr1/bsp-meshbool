@@ -10,7 +10,7 @@ num-traits = "0.2"
 num-integer = "0.1"
 num-bigint = "0.4"
 num-rational = "0.4"
-rand = "0.8"
+rand = "0.9"
 rayon = "1.10"
 gmath = { git = "https://github.com/rmstr1/gmath" }
 halfedge = { git = "https://github.com/rmstr1/halfedge" }

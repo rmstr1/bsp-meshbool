@@ -43,7 +43,7 @@ where
 
     let mut bsp = BspTree3D::new(bb_size);
 
-    let mut rng = thread_rng();
+    let mut rng = rand::rng();
     faces.shuffle(&mut rng);
     bsp.add_facelist(verts.into_iter(), &faces);
 

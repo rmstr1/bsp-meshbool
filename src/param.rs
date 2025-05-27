@@ -1,4 +1,4 @@
-use rand::distributions::{uniform::SampleUniform, WeightedIndex};
+use rand::distr::{uniform::SampleUniform, weighted::WeightedIndex};
 use rand::prelude::*;
 
 #[derive(Clone, Debug)]

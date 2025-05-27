@@ -1,5 +1,5 @@
 use crate::trait_aliases::Field;
-use gmath::{combinatorics::binomial, Clif, KVec};
+use gmath::{Clif, KVec, combinatorics::binomial};
 use num_integer::Integer;
 use std::{cmp::Ordering, fmt::Debug};
 
@@ -85,7 +85,7 @@ where
     [(); DIM + 0 + 1 + 1]:,
 {
     #[inline]
-    pub fn non_proj_coefs(&self) -> impl Iterator<Item = &F> + '_ {
+    pub fn non_proj_coefs(&self) -> impl Iterator<Item = &F> {
         self.inner.coefs[0..DIM].iter()
     }
 
@@ -235,7 +235,7 @@ where
     }
 
     #[inline]
-    pub fn non_proj_coefs(&self) -> impl Iterator<Item = &F> + '_ {
+    pub fn non_proj_coefs(&self) -> impl Iterator<Item = &F> {
         self.inner.coefs[0..Self::W_ID]
             .iter()
             .chain(self.inner.coefs[Self::W_ID..].iter())

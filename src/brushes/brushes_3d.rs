@@ -19,7 +19,7 @@ fn plane_coords_from_n_and_r0(n: Vec3<f64>, r0: Vec3<f64>) -> [f64; 4] {
 
 /// generate random Vec3 uniformly distributed on teh surface of the unit sphere
 pub fn random_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
-    //let mut rng = rand::thread_rng();
+    //let mut rng = rand::rand::rng();
     let u = 2.0 * rng.r#gen::<f64>() - 1.0;
     let phi = 2.0 * std::f64::consts::PI * rng.r#gen::<f64>();
     let x = (1.0 - u * u).sqrt() * phi.cos();

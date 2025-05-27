@@ -84,7 +84,7 @@ where
         &self.points
     }
 
-    pub fn points(&self) -> impl Iterator<Item = Point<F, DIM>> + '_ {
+    pub fn points(&self) -> impl Iterator<Item = Point<F, DIM>> {
         self.points.iter().map(|(point, _)| point.clone())
     }
 
@@ -92,15 +92,15 @@ where
         &self.hyperplanes[&index]
     }
 
-    pub fn hyperplanes(&self) -> impl Iterator<Item = (&HyperplaneIndex, &Hyperplane<F, DIM>)> + '_ {
+    pub fn hyperplanes(&self) -> impl Iterator<Item = (&HyperplaneIndex, &Hyperplane<F, DIM>)> {
         self.hyperplanes.iter()
     }
 
-    pub fn hyperplane_ids(&self) -> impl Iterator<Item = &HyperplaneIndex> + '_ {
+    pub fn hyperplane_ids(&self) -> impl Iterator<Item = &HyperplaneIndex> {
         self.hyperplanes.keys()
     }
 
-    pub fn hyperplane_values(&self) -> impl Iterator<Item = &Hyperplane<F, DIM>> + '_ {
+    pub fn hyperplane_values(&self) -> impl Iterator<Item = &Hyperplane<F, DIM>> {
         self.hyperplanes.values()
     }
 
@@ -123,7 +123,7 @@ where
             .retain(|hyperplane_id, _| keep_indices.contains(hyperplane_id));
     }
 
-    pub fn iter_face_shapes(&self) -> impl Iterator<Item = (HyperplaneIndex, Self)> + '_ {
+    pub fn iter_face_shapes(&self) -> impl Iterator<Item = (HyperplaneIndex, Self)> {
         let mut faces = HashMap::new();
         for (point, hyperplane_ids) in self.point_entries().iter() {
             for hyperplane_id in hyperplane_ids {
