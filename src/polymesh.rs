@@ -339,6 +339,8 @@ where
         }
     }
 
+    // TODO: as triangle soup with normals
+
     pub fn as_facelist(&self) -> (Vec<Point3D<F>>, Vec<Vec<usize>>)
     where
         F: Integer + ToPrimitive + ToBigInt,
