@@ -339,8 +339,8 @@ where
         }
     }
 
-    // TODO: as triangle soup with normals
-    pub fn faces_f32(&self) -> Vec<(Vec<Vec3<f32>>, Vec3<f32>)>
+    /// Triangle soup
+    pub fn faces_f32(&self, scale: f32) -> Vec<(Vec<Vec3<f32>>, Vec3<f32>)>
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
@@ -349,7 +349,7 @@ where
             .into_iter()
             .map(|(pts, plane)| {
                 (
-                    pts.into_iter().map(|pt| pt.to_vec3_f32()).collect(),
+                    pts.into_iter().map(|pt| pt.to_vec3_f32() * scale).collect(),
                     plane.normal_vector_f32(),
                 )
             })
