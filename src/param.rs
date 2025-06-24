@@ -16,7 +16,7 @@ where
     pub fn value(&self, rng: &mut impl rand::Rng) -> T {
         match self {
             Param::Value(val) => val.clone(),
-            Param::UniformRange([a, b]) => rng.gen_range(a.clone()..=b.clone()),
+            Param::UniformRange([a, b]) => rng.random_range(a.clone()..=b.clone()),
             Param::Choices(vals) => vals.choose(rng).unwrap().clone(),
             Param::WeightedChoices(items) => {
                 let dist = WeightedIndex::new(items.iter().map(|item| item.1)).unwrap(); // TODO: perf for multiple samples...

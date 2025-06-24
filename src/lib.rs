@@ -38,7 +38,6 @@ mod tests {
     use brushes::profiles::*;
     use num_bigint::BigInt;
     use num_traits::ToPrimitive;
-    use rand::prelude::*;
 
     fn simplify_and_save_test_bsp<F>(bsp: BspTree3D<F>, name: &str)
     where

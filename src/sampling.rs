@@ -1,30 +1,30 @@
 use crate::interpolation::lerp;
 use crate::sh_grid::ShGrid;
-use gmath::combinatorics::binomial;
 use gmath::KVec;
 use gmath::Vec3;
-use gmath::{vec2, Vec2};
+use gmath::combinatorics::binomial;
+use gmath::{Vec2, vec2};
 
 //// sample from uniform distribution on unit circle
 pub fn random_direction(rng: &mut impl rand::Rng) -> Vec2<f64> {
-    let phi = rng.r#gen::<f64>() * std::f64::consts::TAU;
+    let phi = rng.random::<f64>() * std::f64::consts::TAU;
     Vec2::new([phi.cos(), phi.sin()])
 }
 
 /// sample from uniform distribution on unit disk
 pub fn random_uniform_on_disk(rng: &mut impl rand::Rng) -> Vec2<f64> {
-    let phi = rng.r#gen::<f64>() * std::f64::consts::TAU;
-    let r = rng.r#gen::<f64>().sqrt();
+    let phi = rng.random::<f64>() * std::f64::consts::TAU;
+    let r = rng.random::<f64>().sqrt();
     Vec2::new([r * phi.cos(), r * phi.sin()])
 }
 
 /// sample from uniform distribution on annulus (ring brtween r1 and r2)
 /// NOTE: assumes r_min < r_max
 pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl rand::Rng) -> Vec2<f64> {
-    let theta = std::f64::consts::TAU * rng.r#gen::<f64>();
+    let theta = std::f64::consts::TAU * rng.random::<f64>();
     let rmin_sqared = r_min * r_min;
     let rmax_sqared = r_max * r_max;
-    let r = (rng.r#gen::<f64>() * (rmax_sqared - rmin_sqared) + rmin_sqared).sqrt();
+    let r = (rng.random::<f64>() * (rmax_sqared - rmin_sqared) + rmin_sqared).sqrt();
     vec2(theta.cos(), theta.sin()) * r
 }
 
@@ -40,8 +40,8 @@ where
 {
     let ab = *b - a;
     let ac = *c - a;
-    let s = rng.r#gen::<f64>();
-    let t = rng.r#gen::<f64>();
+    let s = rng.random::<f64>();
+    let t = rng.random::<f64>();
     if s + t <= 1.0 {
         *a + ab * s + ac * t
     } else {
@@ -101,14 +101,14 @@ pub fn poisson_disk_2d<const K: usize>(
 
     let mut grid: Vec<Vec<_>> = vec![vec![None; grid_height]; grid_width];
 
-    let p = vec2(width * rng.r#gen::<f64>(), height * rng.r#gen::<f64>());
+    let p = vec2(width * rng.random::<f64>(), height * rng.random::<f64>());
     let mut active_list = vec![p];
 
     let (grid_x, grid_y) = grid_coords(p, cell_size);
     grid[grid_x][grid_y] = Some(p);
 
     while !active_list.is_empty() {
-        let index = rng.gen_range(0..active_list.len());
+        let index = rng.random_range(0..active_list.len());
         let q = active_list[index];
 
         let mut found = false;
@@ -145,7 +145,7 @@ pub fn poisson_disk_2d<const K: usize>(
 
 /// sample random points on curve; remove points that are too close
 pub fn random_samples_sorted_min_diff(n_samples: usize, dt_min: f64, rng: &mut impl rand::Rng) -> Vec<f64> {
-    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.r#gen::<f64>()).collect();
+    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.random::<f64>()).collect();
     ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
 
     // filter out ts that are too close to the previous t
@@ -245,7 +245,7 @@ where
         .iter()
         .fold(0.0, |acc, (_, _, length)| acc + length);
 
-    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.r#gen::<f64>()).collect();
+    let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.random::<f64>()).collect();
     ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
 
     ts.into_iter()
@@ -288,7 +288,7 @@ pub fn random_xs_even_spaced_with_uniform_jitter(
 ) -> Vec<f64> {
     let d = max / (n_samples + 1) as f64;
     (0..n_samples)
-        .map(|index| d * (index + 1) as f64 + rng.gen_range(-jitter..=jitter))
+        .map(|index| d * (index + 1) as f64 + rng.random_range(-jitter..=jitter))
         .collect()
 }
 
@@ -296,5 +296,5 @@ pub fn keep_with_prob<T>(samples: &[T], keep_prob: f64, rng: &mut impl rand::Rng
 where
     T: Clone,
 {
-    samples.iter().cloned().filter(|_| rng.gen_bool(keep_prob)).collect()
+    samples.iter().cloned().filter(|_| rng.random_bool(keep_prob)).collect()
 }
