@@ -41,6 +41,14 @@ where
         }
     }
 
+    pub fn to_vec3_f32(&self) -> Vec3<f32>
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        let coefs = core::array::from_fn(|index| self.inner.coefs[index].clone());
+        Vec3::new(coefs.map(|coef| Ratio::new_raw(coef, self.w().clone()).to_f32().unwrap()))
+    }
+
     pub fn to_vec3_f64(&self) -> Vec3<f64>
     where
         F: Integer + ToPrimitive + ToBigInt,
@@ -152,6 +160,14 @@ where
         let left_complement = self.inner.clone().left_complement();
         let [normal_coefs @ .., _w] = left_complement.coefs;
         Vec3::new(normal_coefs)
+    }
+
+    pub fn normal_vector_f32(&self) -> Vec3<f32>
+    where
+        F: ToPrimitive,
+    {
+        let res = Vec3::new(self.normal_direction().coefs.map(|coef| coef.to_f32().unwrap()));
+        res.normalize()
     }
 
     pub fn normal_vector_f64(&self) -> Vec3<f64>

@@ -340,6 +340,21 @@ where
     }
 
     // TODO: as triangle soup with normals
+    pub fn faces_f32(&self) -> Vec<(Vec<Vec3<f32>>, Vec3<f32>)>
+    where
+        F: Integer + ToPrimitive + ToBigInt,
+    {
+        self.halfedge_topo
+            .faces()
+            .into_iter()
+            .map(|(pts, plane)| {
+                (
+                    pts.into_iter().map(|pt| pt.to_vec3_f32()).collect(),
+                    plane.normal_vector_f32(),
+                )
+            })
+            .collect()
+    }
 
     pub fn as_facelist(&self) -> (Vec<Point3D<F>>, Vec<Vec<usize>>)
     where
