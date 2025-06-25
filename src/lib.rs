@@ -48,7 +48,7 @@ mod tests {
         let unit_length: f64 = 100.0; // 1m
         let mut mesh = PolyMesh::from_bsp_tree(&bsp);
         let res = mesh.simplify();
-        assert!(!res.is_err());
+        assert!(!res.is_err()); // TODO: sometimes fails for sweep mesh??
         let _ = mesh.save_to_obj_y_up("./meshes", name, 1.0 / unit_length);
         println!("{name} saved!~~~");
     }
