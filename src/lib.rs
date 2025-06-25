@@ -225,6 +225,13 @@ mod tests {
     }
 
     #[test]
+    fn test_random_convex_top() {
+        let mut rng = rand::rng();
+        let bsp = random_convex_top::<BigInt>(100, 6, &mut rng);
+        simplify_and_save_test_bsp(bsp, "random_convex_top");
+    }
+
+    #[test]
     fn test_cylinder() {
         let bsp = cylinder::<BigInt>(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), 10, 50, 9);
         simplify_and_save_test_bsp(bsp, "cylinder");

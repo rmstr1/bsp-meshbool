@@ -38,11 +38,35 @@ where
 {
     let dir_prec = 1000.0;
 
-    //let mut bsp = BspTree3D::<F>::new(F::from(R_BB));
     let mut bsp = aa_box_centered(r, r, r);
 
     for _ in 0..n_planes {
         let dir = random_direction(rng);
+        let split_plane = plane_from_dir_and_r0(dir * dir_prec, dir * r as f64);
+        bsp.cut(split_plane);
+    }
+    bsp
+}
+
+pub fn random_convex_top<F>(r: i128, n_planes: usize, rng: &mut impl rand::Rng) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    /// generate random Vec3 uniformly distributed on the upper heimespere of the surface of the unit sphere
+    fn random_direction_up(rng: &mut impl rand::Rng) -> Vec3<f64> {
+        let cos_theta: f64 = rng.random_range(0.0..1.0);
+        let phi: f64 = rng.random_range(0.0..std::f64::consts::TAU);
+        let x = (1.0 - cos_theta * cos_theta).sqrt() * phi.cos();
+        let y = (1.0 - cos_theta * cos_theta).sqrt() * phi.sin();
+        vec3(x, y, cos_theta)
+    }
+
+    let dir_prec = 1000.0;
+
+    let mut bsp = aa_box_centered(r, r, r);
+
+    for _ in 0..n_planes {
+        let dir = random_direction_up(rng);
         let split_plane = plane_from_dir_and_r0(dir * dir_prec, dir * r as f64);
         bsp.cut(split_plane);
     }
