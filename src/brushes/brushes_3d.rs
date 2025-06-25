@@ -11,17 +11,6 @@ use gmath::Vec2;
 use gmath::{Vec3, vec3};
 use num_integer::Integer;
 
-fn plane_from_dir_and_r0<F>(dir: Vec3<f64>, r0: Vec3<f64>) -> Plane3D<F>
-where
-    F: OrderedField + From<i128>,
-{
-    let w = F::from((-dir.dot(r0)).round() as i128);
-    let x = F::from((*dir.x()).round() as i128);
-    let y = F::from((*dir.y()).round() as i128);
-    let z = F::from((*dir.z()).round() as i128);
-    Plane3D::from_projvec_coords(x, y, z, w)
-}
-
 /// generate random Vec3 uniformly distributed on the surface of the unit sphere
 /// from: https://mathworld.wolfram.com/SpherePointPicking.html (6), (7), (8)
 pub fn random_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
@@ -42,7 +31,7 @@ where
 
     for _ in 0..n_planes {
         let dir = random_direction(rng);
-        let split_plane = plane_from_dir_and_r0(dir * dir_prec, dir * r as f64);
+        let split_plane = Plane3D::<F>::from_dir_and_r0(dir * dir_prec, dir * r as f64);
         bsp.cut(split_plane);
     }
     bsp
@@ -67,7 +56,7 @@ where
 
     for _ in 0..n_planes {
         let dir = random_direction_up(rng);
-        let split_plane = plane_from_dir_and_r0(dir * dir_prec, dir * r as f64);
+        let split_plane = Plane3D::<F>::from_dir_and_r0(dir * dir_prec, dir * r as f64);
         bsp.cut(split_plane);
     }
     bsp
@@ -84,9 +73,9 @@ where
 
     let mut brush_bsptree = BspTree3D::<F>::new(F::from(R_BB));
 
-    let top_plane = plane_from_dir_and_r0(axis * dir_prec, axis * h as f64);
+    let top_plane = Plane3D::<F>::from_dir_and_r0(axis * dir_prec, axis * h as f64);
 
-    let bottom_plane = plane_from_dir_and_r0(axis * -dir_prec, Vec3::zero());
+    let bottom_plane = Plane3D::<F>::from_dir_and_r0(axis * -dir_prec, Vec3::zero());
 
     brush_bsptree.cut(top_plane);
     brush_bsptree.cut(bottom_plane);
@@ -98,7 +87,7 @@ where
 
         let dir = start_vector * x + up_vector * y;
 
-        let split_plane = plane_from_dir_and_r0(dir * dir_prec, dir * r as f64);
+        let split_plane = Plane3D::<F>::from_dir_and_r0(dir * dir_prec, dir * r as f64);
 
         brush_bsptree.cut(split_plane);
     }

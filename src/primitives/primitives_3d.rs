@@ -1,5 +1,5 @@
 use super::{Hyperplane, Intersect, Point};
-use crate::trait_aliases::Field;
+use crate::trait_aliases::{Field, OrderedField};
 use gmath::{KVec, ProjVec4, Vec3};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
@@ -103,6 +103,17 @@ where
         Self {
             inner: projvec4.right_complement(),
         }
+    }
+
+    pub fn from_dir_and_r0(dir: Vec3<f64>, r0: Vec3<f64>) -> Self
+    where
+        F: OrderedField + From<i128>,
+    {
+        let w = F::from((-dir.dot(r0)).round() as i128);
+        let x = F::from((*dir.x()).round() as i128);
+        let y = F::from((*dir.y()).round() as i128);
+        let z = F::from((*dir.z()).round() as i128);
+        Self::from_projvec_coords(x, y, z, w)
     }
 
     pub fn from_n_and_r0(n: Vec3<F>, r0: Vec3<F>) -> Self {
