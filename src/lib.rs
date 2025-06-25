@@ -30,12 +30,14 @@ pub use crate::brushes::{
 mod tests {
     use super::*;
     use crate::arches::ArchVariant;
+    use crate::brushes_3d::*;
     use crate::bsp::BspTree3D;
     use crate::consts::R_BB;
     use crate::param::Param;
     use crate::polymesh::PolyMesh;
     use crate::trait_aliases::OrderedField;
     use brushes::profiles::*;
+    use gmath::vec3;
     use num_bigint::BigInt;
     use num_traits::ToPrimitive;
 
@@ -213,5 +215,18 @@ mod tests {
 
         let bsp = column_builder.build::<BigInt>(&mut rng);
         simplify_and_save_test_bsp(bsp, "column_type_1");
+    }
+
+    #[test]
+    fn test_random_convex() {
+        let mut rng = rand::rng();
+        let bsp = random_convex::<BigInt>(100, 10, &mut rng);
+        simplify_and_save_test_bsp(bsp, "random_convex");
+    }
+
+    #[test]
+    fn test_cylinder() {
+        let bsp = cylinder::<BigInt>(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), 10, 50, 9);
+        simplify_and_save_test_bsp(bsp, "cylinder");
     }
 }

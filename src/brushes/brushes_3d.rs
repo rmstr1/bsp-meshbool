@@ -7,62 +7,62 @@ use crate::param::Param;
 use crate::primitives::Plane3D;
 use crate::sampling;
 use crate::trait_aliases::OrderedField;
-use gmath::KVec;
 use gmath::Vec2;
 use gmath::{Vec3, vec3};
 use num_integer::Integer;
 
-fn plane_coords_from_n_and_r0(n: Vec3<f64>, r0: Vec3<f64>) -> [f64; 4] {
-    let w = -n.dot(r0);
-    [*n.x(), *n.y(), *n.z(), w]
-}
-
-/// generate random Vec3 uniformly distributed on teh surface of the unit sphere
-pub fn random_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
-    //let mut rng = rand::rand::rng();
-    let u = 2.0 * rng.random::<f64>() - 1.0;
-    let phi = 2.0 * std::f64::consts::PI * rng.random::<f64>();
-    let x = (1.0 - u * u).sqrt() * phi.cos();
-    let y = (1.0 - u * u).sqrt() * phi.sin();
-    let z = u;
-    Vec3::new([x, y, z])
-}
-
-pub fn random_convex<F>(r: f64, n_planes: usize, rng: &mut impl rand::Rng) -> BspTree3D<F>
+fn plane_from_dir_and_r0<F>(dir: Vec3<f64>, r0: Vec3<f64>) -> Plane3D<F>
 where
     F: OrderedField + From<i128>,
 {
-    let mut brush_bsptree = BspTree3D::<F>::new(F::from(R_BB));
+    let w = F::from((-dir.dot(r0)).round() as i128);
+    let x = F::from((*dir.x()).round() as i128);
+    let y = F::from((*dir.y()).round() as i128);
+    let z = F::from((*dir.z()).round() as i128);
+    Plane3D::from_projvec_coords(x, y, z, w)
+}
+
+/// generate random Vec3 uniformly distributed on the surface of the unit sphere
+/// from: https://mathworld.wolfram.com/SpherePointPicking.html (6), (7), (8)
+pub fn random_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
+    let cos_theta: f64 = rng.random_range(-1.0..1.0);
+    let phi: f64 = rng.random_range(0.0..std::f64::consts::TAU);
+    let x = (1.0 - cos_theta * cos_theta).sqrt() * phi.cos();
+    let y = (1.0 - cos_theta * cos_theta).sqrt() * phi.sin();
+    vec3(x, y, cos_theta)
+}
+
+pub fn random_convex<F>(r: i128, n_planes: usize, rng: &mut impl rand::Rng) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let dir_prec = 1000.0;
+
+    //let mut bsp = BspTree3D::<F>::new(F::from(R_BB));
+    let mut bsp = aa_box_centered(r, r, r);
+
     for _ in 0..n_planes {
         let dir = random_direction(rng);
-
-        let coords = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
-        let split_plane = Plane3D {
-            inner: KVec::new(coords.map(|coord| F::from(coord.round() as i128))),
-        };
-
-        brush_bsptree.cut(split_plane);
+        let split_plane = plane_from_dir_and_r0(dir * dir_prec, dir * r as f64);
+        bsp.cut(split_plane);
     }
-    brush_bsptree
+    bsp
 }
 
-pub fn cylinder<F>(axis: Vec3<f64>, start_vector: Vec3<f64>, r: f64, h: f64, n_planes: usize) -> BspTree3D<F>
+// base centered cylinder
+pub fn cylinder<F>(axis: Vec3<f64>, start_vector: Vec3<f64>, r: i128, h: i128, n_planes: usize) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
 {
+    let dir_prec = 1000.0;
+
     let up_vector = axis.cross(start_vector);
 
     let mut brush_bsptree = BspTree3D::<F>::new(F::from(R_BB));
 
-    let top_coords = plane_coords_from_n_and_r0(axis * 1000.0, axis * h / 2.0);
-    let top_plane = Plane3D {
-        inner: KVec::new(top_coords.map(|coord| F::from(coord.round() as i128))),
-    };
+    let top_plane = plane_from_dir_and_r0(axis * dir_prec, axis * h as f64);
 
-    let bottom_coords = plane_coords_from_n_and_r0(axis * -1000.0, axis * h / -2.0);
-    let bottom_plane = Plane3D {
-        inner: KVec::new(bottom_coords.map(|coord| F::from(coord.round() as i128))),
-    };
+    let bottom_plane = plane_from_dir_and_r0(axis * -dir_prec, Vec3::zero());
 
     brush_bsptree.cut(top_plane);
     brush_bsptree.cut(bottom_plane);
@@ -74,10 +74,7 @@ where
 
         let dir = start_vector * x + up_vector * y;
 
-        let coords = plane_coords_from_n_and_r0(dir * 1000.0, dir * r);
-        let split_plane = Plane3D {
-            inner: KVec::new(coords.map(|coord| F::from(coord.round() as i128))),
-        };
+        let split_plane = plane_from_dir_and_r0(dir * dir_prec, dir * r as f64);
 
         brush_bsptree.cut(split_plane);
     }
