@@ -89,27 +89,28 @@ where
     // TODO: gap in z_range ? / 2 z-rages(<0, >0)
 
     let dir_prec = 1000.0;
+    let corners = vec![
+        vec3(1.0, 1.0, 1.0),
+        vec3(-1.0, 1.0, 1.0),
+        vec3(-1.0, -1.0, 1.0),
+        vec3(1.0, -1.0, 1.0),
+        vec3(1.0, 1.0, -1.0),
+        vec3(-1.0, 1.0, -1.0),
+        vec3(-1.0, -1.0, -1.0),
+        vec3(1.0, -1.0, -1.0),
+    ];
 
     for _ in 0..n_planes {
         let cut_normal = random_vec3_on_sphere_segment(z_range.clone(), rng); // params
         let cut_depth = rng.random_range(depth_range.clone()); // params
 
-        let corners = vec![
-            vec3(1.0, 1.0, 1.0),
-            vec3(-1.0, 1.0, 1.0),
-            vec3(-1.0, -1.0, 1.0),
-            vec3(1.0, -1.0, 1.0),
-            vec3(1.0, 1.0, -1.0),
-            vec3(-1.0, 1.0, -1.0),
-            vec3(-1.0, -1.0, -1.0),
-            vec3(1.0, -1.0, -1.0),
-        ];
-        let cut_corner = corners
+        let cut_corner = *corners
             .iter()
             .max_by_key(|corner| ordered_float::OrderedFloat(corner.dot(cut_normal)))
             .unwrap_or(&corners[0]);
-        let cut_pos = (cut_corner.xy() * (size.xy() / 2.0 - cut_depth))
-            .with_z(cut_corner.z().max(0.0) * (*size.z() - cut_depth * cut_corner.z()) as f64);
+
+        let cut_depth_offset = cut_corner * -cut_depth;
+        let cut_pos = (cut_corner + vec3(0.0, 0.0, 1.0)) * size * 0.5 + cut_depth_offset;
 
         let cut_plane = Plane3D::from_dir_and_r0(cut_normal * dir_prec, cut_pos);
         bsp.cut(cut_plane);
