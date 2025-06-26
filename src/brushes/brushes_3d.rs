@@ -70,11 +70,25 @@ pub fn random_convex_quad_slab<F>(
 where
     F: OrderedField + From<i128>,
 {
+    let bsp = aa_box_base_centered::<F>(*size.x() as i128 / 2, *size.y() as i128 / 2, *size.z() as i128);
+    aa_base_centered_quad_cutter(bsp, size, n_planes, z_range, depth_range, rng)
+}
+
+pub fn aa_base_centered_quad_cutter<F>(
+    mut bsp: BspTree3D<F>,
+    size: Vec3<f64>,
+    n_planes: usize,
+    z_range: Range<f64>,
+    depth_range: Range<f64>,
+    rng: &mut impl rand::Rng,
+) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
     // TODO: any convex shape
     // TODO: gap in z_range ? / 2 z-rages(<0, >0)
-    let dir_prec = 1000.0;
 
-    let mut bsp = aa_box_base_centered::<F>(*size.x() as i128 / 2, *size.y() as i128 / 2, *size.z() as i128);
+    let dir_prec = 1000.0;
 
     for _ in 0..n_planes {
         let cut_normal = random_vec3_on_sphere_segment(z_range.clone(), rng); // params
@@ -95,7 +109,7 @@ where
             .max_by_key(|corner| ordered_float::OrderedFloat(corner.dot(cut_normal)))
             .unwrap_or(&corners[0]);
         let cut_pos = (cut_corner.xy() * (size.xy() / 2.0 - cut_depth))
-            .with_z(cut_corner.z().max(0.0) * (*size.z() - cut_depth) as f64);
+            .with_z(cut_corner.z().max(0.0) * (*size.z() - cut_depth * cut_corner.z()) as f64);
 
         let cut_plane = Plane3D::from_dir_and_r0(cut_normal * dir_prec, cut_pos);
         bsp.cut(cut_plane);

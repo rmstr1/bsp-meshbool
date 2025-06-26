@@ -1,5 +1,6 @@
 brushes:
-- rancom convex slate/slab: like random convex quad, but with any convex base shape, directions snapped to its verts, angles on sphere segment
+- random convex slate/slab: like random convex quad, but with any convex base shape, directions snapped to its verts, angles on sphere segment
+- fractuere cut: split mesh, get convex verts along split plane, then do cut proceture like convex slab cuts, but witth direction sppere z pointind up from plane, with variable allowed angles/cut depth....
 
 simplify:
 - handle degenerate tris during simplify
