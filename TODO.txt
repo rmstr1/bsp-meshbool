@@ -1,3 +1,6 @@
+brushes:
+- rancom convex slate/slab: like random convex quad, but with any convex base shape, directions snapped to its verts, angles on sphere segment
+
 simplify:
 - handle degenerate tris during simplify
 - remove degenerate triangles/polygons after simplify OR: rotate long edge of degenerate faces! (blender: mesh -> clean up -> degenerate dissolve, mltiple times)

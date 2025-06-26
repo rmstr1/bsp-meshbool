@@ -7,18 +7,24 @@ use crate::param::Param;
 use crate::primitives::Plane3D;
 use crate::sampling;
 use crate::trait_aliases::OrderedField;
+use core::ops::Range;
 use gmath::Vec2;
 use gmath::{Vec3, vec3};
 use num_integer::Integer;
 
-/// generate random Vec3 uniformly distributed on the surface of the unit sphere
-/// from: https://mathworld.wolfram.com/SpherePointPicking.html (6), (7), (8)
-pub fn random_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
-    let cos_theta: f64 = rng.random_range(-1.0..1.0);
+/// generate vec3 uniformly distributed on the surface of the unit sphere, between z values min, and max (-1.0, 1.0 for full sphere)
+/// assumes min < max, min >= -1.0, max <= 1.0
+pub fn random_vec3_on_sphere_segment(z_range: Range<f64>, rng: &mut impl rand::Rng) -> Vec3<f64> {
+    let cos_theta: f64 = rng.random_range(z_range);
     let phi: f64 = rng.random_range(0.0..std::f64::consts::TAU);
     let x = (1.0 - cos_theta * cos_theta).sqrt() * phi.cos();
     let y = (1.0 - cos_theta * cos_theta).sqrt() * phi.sin();
     vec3(x, y, cos_theta)
+}
+
+/// generate vec3 uniformly distributed on the surface of the unit sphere
+pub fn random_vec3_uniform_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
+    random_vec3_on_sphere_segment(-1.0..1.0, rng)
 }
 
 pub fn random_convex<F>(r: i128, n_planes: usize, rng: &mut impl rand::Rng) -> BspTree3D<F>
@@ -30,7 +36,7 @@ where
     let mut bsp = aa_box_centered(r, r, r);
 
     for _ in 0..n_planes {
-        let dir = random_direction(rng);
+        let dir = random_vec3_uniform_direction(rng);
         let split_plane = Plane3D::<F>::from_dir_and_r0(dir * dir_prec, dir * r as f64);
         bsp.cut(split_plane);
     }
@@ -41,24 +47,60 @@ pub fn random_convex_top<F>(r: i128, n_planes: usize, rng: &mut impl rand::Rng) 
 where
     F: OrderedField + From<i128>,
 {
-    /// generate random Vec3 uniformly distributed on the upper heimespere of the surface of the unit sphere
-    fn random_direction_up(rng: &mut impl rand::Rng) -> Vec3<f64> {
-        let cos_theta: f64 = rng.random_range(0.0..1.0);
-        let phi: f64 = rng.random_range(0.0..std::f64::consts::TAU);
-        let x = (1.0 - cos_theta * cos_theta).sqrt() * phi.cos();
-        let y = (1.0 - cos_theta * cos_theta).sqrt() * phi.sin();
-        vec3(x, y, cos_theta)
-    }
-
     let dir_prec = 1000.0;
 
     let mut bsp = aa_box_centered(r, r, r);
 
     for _ in 0..n_planes {
-        let dir = random_direction_up(rng);
+        let dir = random_vec3_on_sphere_segment(0.0..1.0, rng);
         let split_plane = Plane3D::<F>::from_dir_and_r0(dir * dir_prec, dir * r as f64);
         bsp.cut(split_plane);
     }
+    bsp
+}
+
+// bace centered slap, with randomy cut corners
+pub fn random_convex_quad_slab<F>(
+    size: Vec3<f64>,
+    n_planes: usize,
+    z_range: Range<f64>,
+    depth_range: Range<f64>,
+    rng: &mut impl rand::Rng,
+) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    // TODO: any convex shape
+    // TODO: gap in z_range ? / 2 z-rages(<0, >0)
+    let dir_prec = 1000.0;
+
+    let mut bsp = aa_box_base_centered::<F>(*size.x() as i128 / 2, *size.y() as i128 / 2, *size.z() as i128);
+
+    for _ in 0..n_planes {
+        let cut_normal = random_vec3_on_sphere_segment(z_range.clone(), rng); // params
+        let cut_depth = rng.random_range(depth_range.clone()); // params
+
+        let corners = vec![
+            vec3(1.0, 1.0, 1.0),
+            vec3(-1.0, 1.0, 1.0),
+            vec3(-1.0, -1.0, 1.0),
+            vec3(1.0, -1.0, 1.0),
+            vec3(1.0, 1.0, -1.0),
+            vec3(-1.0, 1.0, -1.0),
+            vec3(-1.0, -1.0, -1.0),
+            vec3(1.0, -1.0, -1.0),
+        ];
+        let cut_corner = corners
+            .iter()
+            .max_by_key(|corner| ordered_float::OrderedFloat(corner.dot(cut_normal)))
+            .unwrap_or(&corners[0]);
+        let cut_pos = (cut_corner.xy() * (size.xy() / 2.0 - cut_depth))
+            .with_z(cut_corner.z().max(0.0) * (*size.z() - cut_depth) as f64);
+
+        let cut_plane = Plane3D::from_dir_and_r0(cut_normal * dir_prec, cut_pos);
+        bsp.cut(cut_plane);
+    }
+
     bsp
 }
 

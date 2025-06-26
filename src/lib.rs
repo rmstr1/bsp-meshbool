@@ -232,6 +232,13 @@ mod tests {
     }
 
     #[test]
+    fn test_random_convex_quad_slab() {
+        let mut rng = rand::rng();
+        let bsp = random_convex_quad_slab::<BigInt>(vec3(240.0, 320.0, 480.0), 6, -0.25..0.9, 20.0..60.0, &mut rng);
+        simplify_and_save_test_bsp(bsp, "random_convex_quad_slab");
+    }
+
+    #[test]
     fn test_cylinder() {
         let bsp = cylinder::<BigInt>(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), 10, 50, 9);
         simplify_and_save_test_bsp(bsp, "cylinder");

@@ -17,3 +17,4 @@ rand = "0.9"
 rayon = "1.10"
 gmath = { git = "https://github.com/rmstr1/gmath" }
 halfedge = { git = "https://github.com/rmstr1/halfedge" }
+ordered-float = "5.0"
