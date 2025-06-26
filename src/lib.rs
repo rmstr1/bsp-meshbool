@@ -234,8 +234,18 @@ mod tests {
     #[test]
     fn test_random_convex_quad_slab() {
         let mut rng = rand::rng();
-        let bsp = random_convex_quad_slab::<BigInt>(vec3(240.0, 320.0, 480.0), 12, -0.5..0.9, 20.0..60.0, &mut rng);
-        simplify_and_save_test_bsp(bsp, "random_convex_quad_slab");
+
+        let mut bsp1 =
+            random_convex_quad_slab::<BigInt>(vec3(240.0, 320.0, 480.0), 12, -0.5..0.9, 0.0, 34.0..103.0, &mut rng);
+        bsp1.translate([-200, 0, 0]);
+
+        let mut bsp2 =
+            random_convex_quad_slab::<BigInt>(vec3(240.0, 320.0, 480.0), 64, -0.99..0.99, 60.0, 0.0..10.0, &mut rng);
+        bsp2.translate([200, 0, 0]);
+
+        bsp1.union(bsp2);
+
+        simplify_and_save_test_bsp(bsp1, "random_convex_quad_slab");
     }
 
     #[test]
