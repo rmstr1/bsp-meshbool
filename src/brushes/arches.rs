@@ -148,6 +148,15 @@ impl Segmental {
             return round_arch(width, height, self.segment_count, R_BB);
         }
 
+        // TODO: use rational coords??
+        // TODO: use formulas derived from  rational basis spline interpolation, e.g.:
+        /// interpolated point with interpolation param t: [0.0, 1.0] along circular arc from [-1, 0] to [1, 0], with sagitta(bulge) h.
+        //function arcInterpolation(t, h) {
+        //    const u = 2 * t - 1;
+        //    const denom = 1 + h * h * u * u;
+        //    return [u * (1 + h * h) / denom, (h * (1 - u * u)) / denom];
+        //}
+
         // calculate arc angle from arch_height(sagitta) and width(chord)
         let a = vec2((width / 2) as f64, (height - self.arch_height) as f64);
         let b = vec2(-(width / 2) as f64, (height - self.arch_height) as f64);
