@@ -228,6 +228,42 @@ where
     base
 }
 
+// 3d box cross polytope
+pub fn aa_octahedron<F>(rx: (i128, i128), ry: (i128, i128), rz: (i128, i128)) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut base = BspTree3D::<F>::new(F::from(R_BB));
+    let x0 = vec3(F::one(), F::zero(), F::zero()) * F::from(rx.0);
+    let x1 = vec3(F::one(), F::zero(), F::zero()) * F::from(rx.1);
+    let y0 = vec3(F::zero(), F::one(), F::zero()) * F::from(ry.0);
+    let y1 = vec3(F::zero(), F::one(), F::zero()) * F::from(ry.1);
+    let z0 = vec3(F::zero(), F::zero(), F::one()) * F::from(rz.0);
+    let z1 = vec3(F::zero(), F::zero(), F::one()) * F::from(rz.1);
+
+    let cut_plane = Plane3D::from_positions(x1.clone(), y1.clone(), z1.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(y1.clone(), x0.clone(), z1.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(x0.clone(), y0.clone(), z1.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(y0.clone(), x1.clone(), z1.clone());
+    base.cut(cut_plane);
+
+    //---
+
+    let cut_plane = Plane3D::from_positions(y1.clone(), x1.clone(), z0.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(x1.clone(), y0.clone(), z0.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(x0.clone(), y1.clone(), z0.clone());
+    base.cut(cut_plane);
+    let cut_plane = Plane3D::from_positions(y0.clone(), x0.clone(), z0.clone());
+    base.cut(cut_plane);
+
+    base
+}
+
 pub fn aa_box_base_centered<F>(rx: i128, ry: i128, h: i128) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
