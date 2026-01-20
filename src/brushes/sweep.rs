@@ -244,6 +244,8 @@ where
     if !sweep_loop {
         let convert = |v: Vec3<f64>| Vec3::<F>::new(v.coefs.map(|coef| F::from((coef * 1.0).round() as i128)));
 
+        // TODO: better handling of integers..
+
         bsp.cut(Plane3D::from_n_and_r0(
             convert(-start_direction * 1000.0),
             convert(profiles[0].0),

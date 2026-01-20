@@ -293,6 +293,14 @@ where
         *self.w_mut() -= w * sign;
     }
 
+    pub fn scale(&mut self, scale: &F)
+    where
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
+    {
+        *self.w_mut() *= scale; // TODO why scale w, not coords? because this is a plane?
+    }
+
     /// Returns true if the three planes are linear dependent; false otherwise
     pub fn linear_dependent(inputs: [&Self; DIM]) -> bool
     where

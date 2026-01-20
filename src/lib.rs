@@ -259,15 +259,17 @@ mod tests {
 
     #[test]
     fn test_scythe() {
-        let length = 15.0;
-        let rx = 1.0;
-        let ry = 2.0;
+        let scale = 1; // TODO Fix broken mesh with larger scale
+        let length = 12.0 * scale as f64;
+        let rx = 1.0 * scale as f64;
+        let ry = 2.0 * scale as f64;
+        let curvature_scale = 1.0 * scale as f64;
 
         let c1: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 1.0 * rx, 1.0 * ry)
             .map(|v| v.with_w(1.0))
             .collect();
 
-        let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 0.8 * rx, 0.9 * ry)
+        let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 0.75 * rx, 0.9 * ry)
             .map(|v| v.with_w(1.0))
             .collect();
 
@@ -275,25 +277,28 @@ mod tests {
             .map(|v| v.with_w(1.0))
             .collect();
 
-        let c4: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 0.0, 0.0)
+        let c4: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 0.0 * rx, 0.0 * ry)
             .map(|v| v.with_w(1.0))
             .collect();
         let profiles = vec![
-            (vec3(0.0, -0.0 * length, 0.0), c1.clone()),
-            (vec3(0.0, -0.33 * length, 0.5), c2.clone()),
-            (vec3(0.0, -0.66 * length, 0.33), c3.clone()),
-            (vec3(0.0, -1.0 * length, -1.0), c4.clone()),
+            (vec3(0.0, -0.0 * length, 0.0 * curvature_scale), c1.clone()),
+            (vec3(0.0, -0.33 * length, 0.3 * curvature_scale), c2.clone()),
+            (vec3(0.0, -0.66 * length, -0.5 * curvature_scale), c3.clone()),
+            (vec3(0.0, -1.0 * length, -2.0 * curvature_scale), c4.clone()),
         ];
 
-        let sweep_bsp = sweep::sweep_multi_profile_curve(
-            num_bigint::BigInt::from(1000),
+        let mut head = sweep::sweep_multi_profile_curve(
+            BigInt::from(1000 * scale),
             &profiles,
             vec3(0.0, -1.0, 0.0),
             vec3(0.0, -1.0, 0.0),
             false,
         );
 
-        simplify_and_save_test_bsp(sweep_bsp, "scythe");
+        head.scale(36);
+
+        simplify_and_save_test_bsp(head, "scythe");
+        //save_test_bsp(head, "scythe");
     }
 
     #[test]

@@ -367,25 +367,24 @@ where
     }
     // ===== edit ops =====
 
-    pub fn mirror_dim(&mut self, dim: usize) {
+    fn map(&mut self, map_fn: impl Fn(&mut Hyperplane<F, DIM>)) {
         for node in self.nodes.iter_mut() {
             match node {
-                BspNode::Internal(node) => node.splitter.mirror_dim(dim),
+                BspNode::Internal(node) => (map_fn)(&mut node.splitter),
                 BspNode::Leaf(_) => (),
             }
         }
     }
 
+    pub fn mirror_dim(&mut self, dim: usize) {
+        self.map(|hyperplane| hyperplane.mirror_dim(dim));
+    }
+
     pub fn rotate_dim_a_onto_dim_b(&mut self, dim_a: usize, dim_b: usize) {
-        for node in self.nodes.iter_mut() {
-            match node {
-                BspNode::Internal(node) => {
-                    node.splitter.swap_dims(dim_a, dim_b);
-                    node.splitter.mirror_dim(dim_a)
-                }
-                BspNode::Leaf(_) => (),
-            }
-        }
+        self.map(|hyperplane| {
+            hyperplane.swap_dims(dim_a, dim_b);
+            hyperplane.mirror_dim(dim_a);
+        });
     }
 
     // === transformations ===
@@ -397,12 +396,17 @@ where
         F: From<T>,
     {
         let translate_by_converted = translate_by.map(|v| F::from(v));
-        for node in self.nodes.iter_mut() {
-            match node {
-                BspNode::Internal(node) => node.splitter.translate(&translate_by_converted),
-                BspNode::Leaf(_) => (),
-            }
-        }
+        self.map(|hyperplane| hyperplane.translate(&translate_by_converted));
+    }
+
+    pub fn scale<T>(&mut self, scale: T)
+    where
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,
+        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
+        F: From<T>,
+    {
+        let scale_converted = F::from(scale);
+        self.map(|hyperplane| hyperplane.scale(&scale_converted));
     }
 
     // TODO: scale, shear, twist, screw, sweep 3d, extrude, grow, shrink etc
