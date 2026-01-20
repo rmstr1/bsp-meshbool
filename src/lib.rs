@@ -253,4 +253,82 @@ mod tests {
         let bsp = cylinder::<BigInt>(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), 10, 50, 9);
         simplify_and_save_test_bsp(bsp, "cylinder");
     }
+
+    #[test]
+    fn test_scythe() {
+        let length = 15.0;
+        let rx = 1.0;
+        let ry = 2.0;
+
+        let c1: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 1.0 * rx, 1.0 * ry)
+            .map(|v| v.with_w(1.0))
+            .collect();
+
+        let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 0.8 * rx, 0.9 * ry)
+            .map(|v| v.with_w(1.0))
+            .collect();
+
+        let c3: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 0.5 * rx, 0.5 * ry)
+            .map(|v| v.with_w(1.0))
+            .collect();
+
+        let c4: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 0.0, 0.0)
+            .map(|v| v.with_w(1.0))
+            .collect();
+        let profiles = vec![
+            (vec3(0.0, -0.0 * length, 0.0), c1.clone()),
+            (vec3(0.0, -0.33 * length, 0.5), c2.clone()),
+            (vec3(0.0, -0.66 * length, 0.33), c3.clone()),
+            (vec3(0.0, -1.0 * length, -1.0), c4.clone()),
+        ];
+
+        let sweep_bsp = sweep::sweep_multi_profile_curve(
+            num_bigint::BigInt::from(1000),
+            &profiles,
+            vec3(0.0, -1.0, 0.0),
+            vec3(0.0, -1.0, 0.0),
+            false,
+        );
+
+        simplify_and_save_test_bsp(sweep_bsp, "scythe");
+    }
+
+    #[test]
+    fn this_fails_ata_simplify_fix_this() {
+        let length = 15.0;
+        let rx = 1.0;
+        let ry = 2.0;
+
+        let c1: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 1.0, ry * 2.0)
+            .map(|v| v.with_w(rx * 1.0))
+            .collect();
+
+        let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 0.875, ry * 1.8)
+            .map(|v| v.with_w(1.0))
+            .collect();
+
+        let c3: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 0.5, ry * 1.0)
+            .map(|v| v.with_w(1.0))
+            .collect();
+
+        let c4: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 0.0, ry * 0.0)
+            .map(|v| v.with_w(1.0))
+            .collect();
+        let profiles = vec![
+            (vec3(0.0, 0.0, 0.0 * length), c1.clone()),
+            (vec3(0.0, 0.5, 0.25 * length), c2.clone()),
+            (vec3(0.0, 0.0, 0.5 * length), c3.clone()), //<< problem is y value here
+            (vec3(0.0, -2.0, 1.0 * length), c4.clone()), //<< and y value here
+        ];
+
+        let sweep_bsp = sweep::sweep_multi_profile_curve(
+            num_bigint::BigInt::from(1000),
+            &profiles,
+            vec3(0.0, 0.0, 1.0),
+            vec3(0.0, 0.0, 1.0),
+            false,
+        );
+
+        simplify_and_save_test_bsp(sweep_bsp, "scythe");
+    }
 }
