@@ -26,6 +26,9 @@ pub use crate::brushes::{
     arches, bricks, brushes_2d, brushes_3d, cliffs, consts, curves_2d, extrude, notch, profiles, slabs, sweep,
 };
 
+// re-export BigInt
+pub use num_bigint::BigInt;
+
 #[cfg(test)]
 mod tests {
     use super::*;
