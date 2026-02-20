@@ -4,15 +4,16 @@ use gmath::KVec;
 use gmath::Vec3;
 use gmath::combinatorics::binomial;
 use gmath::{Vec2, vec2};
+use rand::prelude::*;
 
 //// sample from uniform distribution on unit circle
-pub fn random_direction(rng: &mut impl rand::Rng) -> Vec2<f64> {
+pub fn random_direction(rng: &mut impl Rng) -> Vec2<f64> {
     let phi = rng.random::<f64>() * std::f64::consts::TAU;
     Vec2::new([phi.cos(), phi.sin()])
 }
 
 /// sample from uniform distribution on unit disk
-pub fn random_uniform_on_disk(rng: &mut impl rand::Rng) -> Vec2<f64> {
+pub fn random_uniform_on_disk(rng: &mut impl Rng) -> Vec2<f64> {
     let phi = rng.random::<f64>() * std::f64::consts::TAU;
     let r = rng.random::<f64>().sqrt();
     Vec2::new([r * phi.cos(), r * phi.sin()])
@@ -20,7 +21,7 @@ pub fn random_uniform_on_disk(rng: &mut impl rand::Rng) -> Vec2<f64> {
 
 /// sample from uniform distribution on annulus (ring brtween r1 and r2)
 /// NOTE: assumes r_min < r_max
-pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl rand::Rng) -> Vec2<f64> {
+pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl Rng) -> Vec2<f64> {
     let theta = std::f64::consts::TAU * rng.random::<f64>();
     let rmin_sqared = r_min * r_min;
     let rmax_sqared = r_max * r_max;
@@ -31,7 +32,7 @@ pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl rand::Rn
 /// sample from uniform distribution on triangle
 pub fn random_uniform_on_triangle<const DIM: usize>(
     [a, b, c]: &[KVec<f64, 1, DIM, 0, 0>; 3],
-    rng: &mut impl rand::Rng,
+    rng: &mut impl Rng,
 ) -> KVec<f64, 1, DIM, 0, 0>
 where
     [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
@@ -57,7 +58,7 @@ pub fn poisson_disk_2d<const K: usize>(
     width: f64,
     height: f64,
     min_dist: f64,
-    rng: &mut impl rand::Rng,
+    rng: &mut impl Rng,
 ) -> impl Iterator<Item = Vec2<f64>> {
     // get grid cell from point coords; TODO: wrap index?
     fn grid_coords(p: Vec2<f64>, cell_size: f64) -> (usize, usize) {
@@ -144,7 +145,7 @@ pub fn poisson_disk_2d<const K: usize>(
 }
 
 /// sample random points on curve; remove points that are too close
-pub fn random_samples_sorted_min_diff(n_samples: usize, dt_min: f64, rng: &mut impl rand::Rng) -> Vec<f64> {
+pub fn random_samples_sorted_min_diff(n_samples: usize, dt_min: f64, rng: &mut impl Rng) -> Vec<f64> {
     let mut ts: Vec<f64> = (0..n_samples).map(|_| rng.random::<f64>()).collect();
     ts.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
 
@@ -182,7 +183,7 @@ pub fn random_points_on_curve_with_min_distance<const DIM: usize>(
     curve: &[KVec<f64, 1, DIM, 0, 0>],
     min_distance_on_curve: f64,
     n_samples: usize,
-    rng: &mut impl rand::Rng,
+    rng: &mut impl Rng,
 ) -> impl Iterator<Item = (KVec<f64, 1, DIM, 0, 0>, usize)>
 where
     [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
@@ -225,7 +226,7 @@ where
 pub fn random_points_on_segments<const DIM: usize>(
     segments: &[[KVec<f64, 1, DIM, 0, 0>; 2]],
     n_samples: usize,
-    rng: &mut impl rand::Rng,
+    rng: &mut impl Rng,
 ) -> impl Iterator<Item = (KVec<f64, 1, DIM, 0, 0>, usize)>
 where
     [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
@@ -270,7 +271,7 @@ pub fn random_points_on_segments_with_min_distance(
     segments: &[[Vec3<f64>; 2]],
     min_distance: f64,
     n_samples: usize,
-    rng: &mut impl rand::Rng,
+    rng: &mut impl Rng,
 ) -> Vec<(Vec3<f64>, usize)> {
     let mut sh_grid = ShGrid::<usize>::new(min_distance);
     for point in random_points_on_segments(segments, n_samples, rng) {
@@ -284,7 +285,7 @@ pub fn random_xs_even_spaced_with_uniform_jitter(
     max: f64,
     jitter: f64,
     n_samples: usize,
-    rng: &mut impl rand::Rng,
+    rng: &mut impl Rng,
 ) -> Vec<f64> {
     let d = max / (n_samples + 1) as f64;
     (0..n_samples)
@@ -292,7 +293,7 @@ pub fn random_xs_even_spaced_with_uniform_jitter(
         .collect()
 }
 
-pub fn keep_with_prob<T>(samples: &[T], keep_prob: f64, rng: &mut impl rand::Rng) -> Vec<T>
+pub fn keep_with_prob<T>(samples: &[T], keep_prob: f64, rng: &mut impl Rng) -> Vec<T>
 where
     T: Clone,
 {

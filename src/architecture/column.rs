@@ -3,6 +3,7 @@ use crate::sampling;
 use crate::{brushes::bricks, brushes::brushes_3d, bsp::BspTree3D, trait_aliases::OrderedField};
 use gmath::vec2;
 use num_integer::Integer;
+use rand::prelude::*;
 
 pub struct ColumnBuilder {
     pub width: Param<i128>,
@@ -13,7 +14,7 @@ pub struct ColumnBuilder {
 }
 
 impl ColumnBuilder {
-    pub fn build<F>(&self, rng: &mut impl rand::Rng) -> BspTree3D<F>
+    pub fn build<F>(&self, rng: &mut impl Rng) -> BspTree3D<F>
     where
         F: OrderedField + Integer + From<i128>,
     {

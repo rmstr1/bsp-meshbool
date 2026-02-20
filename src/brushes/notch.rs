@@ -3,9 +3,10 @@ use super::extrude::extrude_profile_curve;
 use crate::bsp::BspTree3D;
 use crate::param::Param;
 use crate::trait_aliases::OrderedField;
-use gmath::vec2;
 use gmath::Vec3;
+use gmath::vec2;
 use num_integer::Integer;
+use rand::prelude::*;
 
 pub fn notch<F>(
     pen_depth: f64,
@@ -66,7 +67,7 @@ impl NotchBuilder {
         edge_direction: Vec3<f64>,
         left_plane_normal: Vec3<f64>,
         right_plane_normal: Vec3<f64>,
-        rng: &mut impl rand::Rng,
+        rng: &mut impl Rng,
     ) -> BspTree3D<F>
     where
         F: OrderedField + Integer + From<i128>,

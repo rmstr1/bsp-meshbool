@@ -9,6 +9,7 @@ use gmath::{Vec3, vec2, vec3};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
+use rand::prelude::*;
 
 pub fn brick<F>(size: [i128; 3]) -> BspTree3D<F>
 where
@@ -137,7 +138,7 @@ pub fn brick_notched<F>(
     max_edge_interior_angle: f64,
     notch_min_distance: f64,
     n_samples: usize,
-    rng: &mut impl rand::Rng,
+    rng: &mut impl Rng,
 ) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
@@ -201,7 +202,7 @@ impl Default for BrickBuilder {
 }
 
 impl BrickBuilder {
-    pub fn build<F>(&self, rng: &mut impl rand::Rng) -> BspTree3D<F>
+    pub fn build<F>(&self, rng: &mut impl Rng) -> BspTree3D<F>
     where
         F: OrderedField + Integer + From<i128> + ToPrimitive + ToBigInt,
     {

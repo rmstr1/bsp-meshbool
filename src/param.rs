@@ -13,7 +13,7 @@ impl<T> Param<T>
 where
     T: Clone + SampleUniform + std::cmp::PartialOrd,
 {
-    pub fn value(&self, rng: &mut impl rand::Rng) -> T {
+    pub fn value(&self, rng: &mut impl Rng) -> T {
         match self {
             Param::Value(val) => val.clone(),
             Param::UniformRange([a, b]) => rng.random_range(a.clone()..=b.clone()),

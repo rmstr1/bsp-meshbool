@@ -11,10 +11,11 @@ use core::ops::Range;
 use gmath::Vec2;
 use gmath::{Vec3, vec3};
 use num_integer::Integer;
+use rand::prelude::*;
 
 /// generate vec3 uniformly distributed on the surface of the unit sphere, between z values min, and max (-1.0, 1.0 for full sphere)
 /// assumes min < max, min >= -1.0, max <= 1.0
-pub fn random_vec3_on_sphere_segment(z_range: Range<f64>, rng: &mut impl rand::Rng) -> Vec3<f64> {
+pub fn random_vec3_on_sphere_segment(z_range: Range<f64>, rng: &mut impl Rng) -> Vec3<f64> {
     let cos_theta: f64 = rng.random_range(z_range);
     let phi: f64 = rng.random_range(0.0..std::f64::consts::TAU);
     let x = (1.0 - cos_theta * cos_theta).sqrt() * phi.cos();
@@ -23,11 +24,11 @@ pub fn random_vec3_on_sphere_segment(z_range: Range<f64>, rng: &mut impl rand::R
 }
 
 /// generate vec3 uniformly distributed on the surface of the unit sphere
-pub fn random_vec3_uniform_direction(rng: &mut impl rand::Rng) -> Vec3<f64> {
+pub fn random_vec3_uniform_direction(rng: &mut impl Rng) -> Vec3<f64> {
     random_vec3_on_sphere_segment(-1.0..1.0, rng)
 }
 
-pub fn random_convex<F>(r: i128, n_planes: usize, rng: &mut impl rand::Rng) -> BspTree3D<F>
+pub fn random_convex<F>(r: i128, n_planes: usize, rng: &mut impl Rng) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
 {
@@ -43,7 +44,7 @@ where
     bsp
 }
 
-pub fn random_convex_top<F>(r: i128, n_planes: usize, rng: &mut impl rand::Rng) -> BspTree3D<F>
+pub fn random_convex_top<F>(r: i128, n_planes: usize, rng: &mut impl Rng) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
 {
@@ -66,7 +67,7 @@ pub fn random_convex_quad_slab<F>(
     z_range: Range<f64>,
     corner_radius: f64,
     depth_range: Range<f64>,
-    rng: &mut impl rand::Rng,
+    rng: &mut impl Rng,
 ) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
@@ -82,7 +83,7 @@ pub fn aa_base_centered_quad_cutter<F>(
     z_range: Range<f64>,
     corner_radius: f64,
     depth_range: Range<f64>,
-    rng: &mut impl rand::Rng,
+    rng: &mut impl Rng,
 ) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
@@ -296,7 +297,7 @@ pub fn notches_on_z_edge<F>(
     n_samples: usize,
     sample_min_distance: f64,
     notch_builder: &NotchBuilder,
-    rng: &mut impl rand::Rng,
+    rng: &mut impl Rng,
 ) -> Vec<BspTree3D<F>>
 where
     F: OrderedField + Integer + From<i128>,
@@ -310,12 +311,7 @@ where
 }
 
 /// bevel defines distance on face-plane of new edge from original edge
-pub fn column_notched<F>(
-    size: [i128; 3],
-    notch_size: [i128; 2],
-    n_notches: usize,
-    rng: &mut impl rand::Rng,
-) -> BspTree3D<F>
+pub fn column_notched<F>(size: [i128; 3], notch_size: [i128; 2], n_notches: usize, rng: &mut impl Rng) -> BspTree3D<F>
 where
     F: OrderedField + Integer + From<i128>,
 {

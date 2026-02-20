@@ -51,6 +51,7 @@ where
             println!("colinear face not inserted");
         }
 
+        // TODO sort vertices ccw without any conversions to f64
         let verts: Vec<_> = proj_verts
             .into_iter()
             .map(|pt| {
@@ -109,7 +110,7 @@ where
             if let Ok(_face_id) = self.halfedge_topo.add_face_unconnected(face.clone(), &tri, he_mapping) {
                 //...
             } else {
-                // try reverse order
+                // try reverse order // TODO:there must be a better way
                 if let Ok(_face_id) =
                     self.halfedge_topo
                         .add_face_unconnected(face.clone(), &[tri[2], tri[1], tri[0]], he_mapping)
