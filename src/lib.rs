@@ -26,8 +26,15 @@ pub use crate::brushes::{
     arches, bricks, brushes_2d, brushes_3d, cliffs, consts, curves_2d, extrude, notch, profiles, slabs, sweep,
 };
 
-// re-export BigInt
-pub use num_bigint::BigInt;
+// re-exports
+pub mod external {
+    pub use gmath;
+    pub use num_bigint;
+    pub use num_bigint::BigInt;
+    pub use num_integer;
+    pub use num_rational;
+    pub use rand;
+}
 
 #[cfg(test)]
 mod tests {
