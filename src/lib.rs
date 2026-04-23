@@ -266,14 +266,27 @@ mod tests {
 
         for x in 0..5 {
             for y in 0..5 {
-                //let mut cliff = cliff_2::<BigInt>(vec3(240.0, 320.0, 480.0), 12, -0.5..0.9, 0.0, 34.0..103.0, &mut rng); // v1
+                //let w = 16;
+                //let h = 15;
+                //let size = vec3(w as f64, h as f64, 16.0 + (x * 4 + y * 4) as f64);
+                //let mut cliff = cliff_2::<BigInt>(size, 12, 2.0..6.0, &mut rng); // small
 
-                let mut cliff =
-                    cliff_2::<BigInt>(vec3(32.0, 30.0, 16.0 + (x * 4 + y * 4) as f64), 12, 4.0..12.0, &mut rng); // v2
+                let w = 16 * 3;
+                let h = 15 * 2;
+                let size = vec3(w as f64, h as f64, 16.0 + (x * 4 + y * 4) as f64);
+                let mut cliff = cliff_2::<BigInt>(size, 12, 4.0..12.0, &mut rng); // med
 
-                //let mut cliff = cliff_2::<BigInt>(vec3(240.0, 320.0, 480.0), 64, -0.99..0.99, 60.0, 0.0..10.0, &mut rng);
+                //let w = 16 * 5;
+                //let h = 15 * 4;
+                //let size = vec3(w as f64, h as f64, 32.0 + (x * 4 + y * 4) as f64);
+                //let mut cliff = cliff_2::<BigInt>(size, 12, 6.0..24.0, &mut rng); // large
 
-                cliff.translate([x * 48, y * 45, 0]);
+                //let w = 16 * 5;
+                //let h = 15 * 4;
+                //let size = vec3(w as f64, h as f64, 16.0 + (x * 8 + y * 8) as f64);
+                //let mut cliff = cliff_2::<BigInt>(size, 12, 16.0..32.0, &mut rng); // v2
+
+                cliff.translate([x * (w * 2), y * (h * 2), 0]);
 
                 bsp.union(cliff);
             }
