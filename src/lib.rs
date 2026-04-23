@@ -259,6 +259,36 @@ mod tests {
     }
 
     #[test]
+    fn test_cliff_2() {
+        let mut rng = rand::rng();
+
+        let mut bsp = BspTree3D::<BigInt>::empty(BigInt::from(10000));
+
+        for x in 0..5 {
+            for y in 0..5 {
+                //let mut cliff = cliff_2::<BigInt>(vec3(240.0, 320.0, 480.0), 12, -0.5..0.9, 0.0, 34.0..103.0, &mut rng); // v1
+
+                let mut cliff = cliff_2::<BigInt>(
+                    vec3(320.0, 480.0, 480.0 + (x * 32 + y * 32) as f64),
+                    8,
+                    -0.1..0.9,
+                    0.0,
+                    40.0..160.0,
+                    &mut rng,
+                ); // v2
+
+                //let mut cliff = cliff_2::<BigInt>(vec3(240.0, 320.0, 480.0), 64, -0.99..0.99, 60.0, 0.0..10.0, &mut rng);
+
+                cliff.translate([x * 500, y * 600, 0]);
+
+                bsp.union(cliff);
+            }
+        }
+
+        simplify_and_save_test_bsp(bsp, "cliff_2");
+    }
+
+    #[test]
     fn test_cylinder() {
         let bsp = cylinder::<BigInt>(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), 10, 50, 9);
         simplify_and_save_test_bsp(bsp, "cylinder");

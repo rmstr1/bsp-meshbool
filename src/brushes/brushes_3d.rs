@@ -8,8 +8,7 @@ use crate::primitives::Plane3D;
 use crate::sampling;
 use crate::trait_aliases::OrderedField;
 use core::ops::Range;
-use gmath::Vec2;
-use gmath::{Vec3, vec3};
+use gmath::{Vec2, Vec3, vec2, vec3};
 use num_integer::Integer;
 use rand::prelude::*;
 
@@ -60,6 +59,71 @@ where
     bsp
 }
 
+// from base_direction, get a uniformly distributed vec in the angel jitter_angle in rad around the base direction,
+fn random_vec2_direction_jittered(base_direction: Vec2<f64>, jitter_angle: f64, rng: &mut impl Rng) -> Vec2<f64> {
+    let theta = (rng.random::<f64>() - 0.5) * jitter_angle;
+    base_direction.rotate(theta)
+}
+
+// bace centered slap, with randomy cut corners
+pub fn cliff_2<F>(
+    size: Vec3<f64>,
+    n_planes: usize,
+    z_range: Range<f64>,
+    corner_radius: f64,
+    depth_range: Range<f64>,
+    rng: &mut impl Rng,
+) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut bsp = aa_box_base_centered::<F>(*size.x() as i128 / 2, *size.y() as i128 / 2, *size.z() as i128);
+
+    let dir_prec = 1000.0;
+    let corners = vec![
+        vec3(1.0, 1.0, 1.0),
+        vec3(-1.0, 1.0, 1.0),
+        vec3(-1.0, -1.0, 1.0),
+        vec3(1.0, -1.0, 1.0),
+        vec3(1.0, 1.0, -1.0),
+        vec3(-1.0, 1.0, -1.0),
+        vec3(-1.0, -1.0, -1.0),
+        vec3(1.0, -1.0, -1.0),
+    ];
+
+    let mut cut_normals: Vec<_> = (0..n_planes)
+        .map(|_| random_vec3_on_sphere_segment(z_range.clone(), rng).normalize())
+        .collect();
+
+    for n in [vec2(1.0, 1.0), vec2(1.0, -1.0), vec2(-1.0, -1.0), vec2(-1.0, 1.0)] {
+        cut_normals.push(
+            random_vec2_direction_jittered(n, std::f64::consts::TAU / 8.0, rng)
+                .with_z(rng.random_range(0.33..0.66))
+                .normalize(),
+        )
+    }
+
+    for cut_normal in cut_normals {
+        let cut_depth = rng.random_range(depth_range.clone()); // params
+
+        let (cut_corner, cos_theta) = corners
+            .iter()
+            .map(|corner| (*corner, ordered_float::OrderedFloat(corner.normalize().dot(cut_normal))))
+            .max_by_key(|(_, cos_theta)| *cos_theta)
+            .unwrap();
+
+        if cos_theta.into_inner() > 0.89 {
+            let cut_depth_offset = cut_corner * -corner_radius + cut_normal * (corner_radius - cut_depth);
+            let cut_pos = (cut_corner + vec3(0.0, 0.0, 1.0)) * size * 0.5 + cut_depth_offset;
+
+            let cut_plane = Plane3D::from_dir_and_r0(cut_normal * dir_prec, cut_pos);
+            bsp.cut(cut_plane);
+        }
+    }
+
+    bsp
+}
+
 // bace centered slap, with randomy cut corners
 pub fn random_convex_quad_slab<F>(
     size: Vec3<f64>,
@@ -72,24 +136,7 @@ pub fn random_convex_quad_slab<F>(
 where
     F: OrderedField + From<i128>,
 {
-    let bsp = aa_box_base_centered::<F>(*size.x() as i128 / 2, *size.y() as i128 / 2, *size.z() as i128);
-    aa_base_centered_quad_cutter(bsp, size, n_planes, z_range, corner_radius, depth_range, rng)
-}
-
-pub fn aa_base_centered_quad_cutter<F>(
-    mut bsp: BspTree3D<F>,
-    size: Vec3<f64>,
-    n_planes: usize,
-    z_range: Range<f64>,
-    corner_radius: f64,
-    depth_range: Range<f64>,
-    rng: &mut impl Rng,
-) -> BspTree3D<F>
-where
-    F: OrderedField + From<i128>,
-{
-    // TODO: any convex shape
-    // TODO: gap in z_range ? / 2 z-rages(<0, >0)
+    let mut bsp = aa_box_base_centered::<F>(*size.x() as i128 / 2, *size.y() as i128 / 2, *size.z() as i128);
 
     let dir_prec = 1000.0;
     let corners = vec![
