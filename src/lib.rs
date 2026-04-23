@@ -268,18 +268,12 @@ mod tests {
             for y in 0..5 {
                 //let mut cliff = cliff_2::<BigInt>(vec3(240.0, 320.0, 480.0), 12, -0.5..0.9, 0.0, 34.0..103.0, &mut rng); // v1
 
-                let mut cliff = cliff_2::<BigInt>(
-                    vec3(320.0, 480.0, 480.0 + (x * 32 + y * 32) as f64),
-                    8,
-                    -0.1..0.9,
-                    0.0,
-                    40.0..160.0,
-                    &mut rng,
-                ); // v2
+                let mut cliff =
+                    cliff_2::<BigInt>(vec3(32.0, 30.0, 16.0 + (x * 4 + y * 4) as f64), 12, 4.0..12.0, &mut rng); // v2
 
                 //let mut cliff = cliff_2::<BigInt>(vec3(240.0, 320.0, 480.0), 64, -0.99..0.99, 60.0, 0.0..10.0, &mut rng);
 
-                cliff.translate([x * 500, y * 600, 0]);
+                cliff.translate([x * 48, y * 45, 0]);
 
                 bsp.union(cliff);
             }

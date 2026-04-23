@@ -66,14 +66,7 @@ fn random_vec2_direction_jittered(base_direction: Vec2<f64>, jitter_angle: f64, 
 }
 
 // bace centered slap, with randomy cut corners
-pub fn cliff_2<F>(
-    size: Vec3<f64>,
-    n_planes: usize,
-    z_range: Range<f64>,
-    corner_radius: f64,
-    depth_range: Range<f64>,
-    rng: &mut impl Rng,
-) -> BspTree3D<F>
+pub fn cliff_2<F>(size: Vec3<f64>, n_planes: usize, depth_range: Range<f64>, rng: &mut impl Rng) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
 {
@@ -91,6 +84,7 @@ where
         vec3(1.0, -1.0, -1.0),
     ];
 
+    let z_range = -0.1..0.9;
     let mut cut_normals: Vec<_> = (0..n_planes)
         .map(|_| random_vec3_on_sphere_segment(z_range.clone(), rng).normalize())
         .collect();
@@ -112,8 +106,9 @@ where
             .max_by_key(|(_, cos_theta)| *cos_theta)
             .unwrap();
 
-        if cos_theta.into_inner() > 0.89 {
-            let cut_depth_offset = cut_corner * -corner_radius + cut_normal * (corner_radius - cut_depth);
+        // dont allow cuts that are nearly parallel to the side planes, but alow cuts that are nearly parallel to the top plane
+        if cos_theta.into_inner() > 0.89 || vec3(0.0, 0.0, 1.0).dot(cut_normal) > 0.7 {
+            let cut_depth_offset = -cut_normal * cut_depth;
             let cut_pos = (cut_corner + vec3(0.0, 0.0, 1.0)) * size * 0.5 + cut_depth_offset;
 
             let cut_plane = Plane3D::from_dir_and_r0(cut_normal * dir_prec, cut_pos);
