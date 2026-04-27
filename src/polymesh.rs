@@ -40,7 +40,7 @@ where
             return;
         }
 
-        let mut proj_verts: Vec<_> = points.into_iter().collect();
+        let proj_verts: Vec<_> = points.into_iter().collect();
         let colinearity_test_line = proj_verts[0].inner.wedge(proj_verts[1].inner.clone());
 
         // find a point inside polygon if it is non-degenerate
@@ -77,6 +77,7 @@ where
 
         let (reference_axis, _) = center_point.inner.clone().direction_to(proj_verts[0].inner.clone());
 
+        // sort by cross product: need to separate points into half-planes
         let (mut top_halfplane, mut bottom_halfplane): (Vec<_>, Vec<_>) = proj_verts
             .into_iter()
             .map(|pt| (pt.clone(), center_point.inner.clone().direction_to(pt.inner.clone()).0))
