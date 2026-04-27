@@ -77,34 +77,29 @@ where
 
         let (reference_axis, _) = center_point.inner.clone().direction_to(proj_verts[0].inner.clone());
 
-        proj_verts.sort_by(|a, b| {
-            let (dir_a, _) = center_point.inner.clone().direction_to(a.inner.clone());
-            let (dir_b, _) = center_point.inner.clone().direction_to(b.inner.clone());
+        let (mut top_halfplane, mut bottom_halfplane): (Vec<_>, Vec<_>) = proj_verts
+            .into_iter()
+            .map(|pt| (pt.clone(), center_point.inner.clone().direction_to(pt.inner.clone()).0))
+            .partition(|(pt, dir)| dir.clone().dot(reference_axis.clone()) >= F::zero());
 
-            let halfplane_sign_a = dir_a.clone().dot(reference_axis.clone()).signum();
-            let halfplane_sign_b = dir_b.clone().dot(reference_axis.clone()).signum();
-
-            // compare half planes
-            if halfplane_sign_a >= F::zero() && halfplane_sign_b < F::zero() {
+        let comparison_fn = |a_dir: Vec3<F>, b_dir: Vec3<F>| {
+            let sign = a_dir.clone().cross(b_dir.clone()).dot(face_normal.clone()).signum();
+            if sign > F::zero() {
                 std::cmp::Ordering::Less
-            } else if halfplane_sign_a < F::zero() && halfplane_sign_b >= F::zero() {
+            } else if sign < F::zero() {
                 std::cmp::Ordering::Greater
             } else {
-                // in same half plane, compare by cross product
-                let sign = dir_a.cross(dir_b).dot(face_normal.clone()).signum();
-                if sign > F::zero() {
-                    std::cmp::Ordering::Less
-                } else if sign < F::zero() {
-                    std::cmp::Ordering::Greater
-                } else {
-                    std::cmp::Ordering::Equal
-                }
+                std::cmp::Ordering::Equal
             }
-        });
+        };
 
-        let mut verts: Vec<_> = proj_verts
+        top_halfplane.sort_by(|(_a, a_dir), (_b, b_dir)| comparison_fn(a_dir.clone(), b_dir.clone()));
+        bottom_halfplane.sort_by(|(_a, a_dir), (_b, b_dir)| comparison_fn(a_dir.clone(), b_dir.clone()));
+
+        let mut verts: Vec<_> = top_halfplane
             .into_iter()
-            .map(|pt| {
+            .chain(bottom_halfplane.into_iter())
+            .map(|(pt, _dir)| {
                 if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
                     *vert_id
                 } else {
