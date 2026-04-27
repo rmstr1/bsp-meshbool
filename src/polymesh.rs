@@ -40,74 +40,95 @@ where
             return;
         }
 
-        let proj_verts: Vec<_> = points.into_iter().collect();
+        let mut proj_verts: Vec<_> = points.into_iter().collect();
         let colinearity_test_line = proj_verts[0].inner.wedge(proj_verts[1].inner.clone());
-        if proj_verts.iter().skip(2).all(|test_pt| {
+
+        // find a point inside polygon if it is non-degenerate
+        let center_point = proj_verts.iter().skip(2).find_map(|test_pt| {
             let f = Plane3D {
                 inner: colinearity_test_line.wedge(test_pt.inner.clone()),
             };
-            f.is_degenerate()
-        }) {
+            if f.is_degenerate() {
+                None
+            } else {
+                let w0 = proj_verts[0].inner.w().clone();
+                let w1 = proj_verts[1].inner.w().clone();
+                let w2 = test_pt.inner.w().clone();
+                Some(Point3D {
+                    inner: proj_verts[0].inner.clone() * w1.clone() * w2.clone()
+                        + proj_verts[1].inner.clone() * w0.clone() * w2.clone()
+                        + test_pt.inner.clone() * w0.clone() * w1.clone(),
+                })
+            }
+        });
+
+        if center_point.is_none() {
             println!("colinear face not inserted");
+            return;
+        }
+        let center_point = center_point.unwrap();
+
+        let face_normal = face.normal_direction();
+
+        if face_normal == Vec3::zero() {
+            println!("zero face_normal not inserted");
+            return;
         }
 
-        // TODO sort vertices ccw without any conversions to f64
-        let verts: Vec<_> = proj_verts
+        let (reference_axis, _) = center_point.inner.clone().direction_to(proj_verts[0].inner.clone());
+
+        proj_verts.sort_by(|a, b| {
+            let (dir_a, _) = center_point.inner.clone().direction_to(a.inner.clone());
+            let (dir_b, _) = center_point.inner.clone().direction_to(b.inner.clone());
+
+            let halfplane_sign_a = dir_a.clone().dot(reference_axis.clone()).signum();
+            let halfplane_sign_b = dir_b.clone().dot(reference_axis.clone()).signum();
+
+            // compare half planes
+            if halfplane_sign_a >= F::zero() && halfplane_sign_b < F::zero() {
+                std::cmp::Ordering::Less
+            } else if halfplane_sign_a < F::zero() && halfplane_sign_b >= F::zero() {
+                std::cmp::Ordering::Greater
+            } else {
+                // in same half plane, compare by cross product
+                let sign = dir_a.cross(dir_b).dot(face_normal.clone()).signum();
+                if sign > F::zero() {
+                    std::cmp::Ordering::Less
+                } else if sign < F::zero() {
+                    std::cmp::Ordering::Greater
+                } else {
+                    std::cmp::Ordering::Equal
+                }
+            }
+        });
+
+        let mut verts: Vec<_> = proj_verts
             .into_iter()
             .map(|pt| {
-                let vec_64 = Vec3::<f64>::new([
-                    pt.x().to_f64().unwrap(),
-                    pt.y().to_f64().unwrap(),
-                    pt.z().to_f64().unwrap(),
-                ]) / pt.w().to_f64().unwrap();
-                (pt, vec_64)
-            })
-            .collect();
-
-        let face_center = verts
-            .iter()
-            .fold(Vec3::<f64>::new([0.0, 0.0, 0.0]), |acc, (_pt, v)| acc + *v)
-            / verts.len() as f64;
-        let v_zero = (verts[0].1 - face_center).normalize();
-
-        let face_normal_f64 = face.normal_vector_f64();
-        let angle_fn = move |v| v_zero.cross(v).dot(face_normal_f64).atan2(v_zero.dot(v));
-
-        let mut verts_and_angles: Vec<_> = verts
-            .into_iter()
-            .map(|(pt, vert)| (pt, vert, angle_fn((vert - face_center).normalize())))
-            .collect();
-
-        verts_and_angles.sort_by(|(_, _, a_angle), (_, _, b_angle)| a_angle.partial_cmp(b_angle).unwrap());
-
-        let mut vert_ids: Vec<_> = verts_and_angles
-            .into_iter()
-            .map(|(pt, _, _)| {
                 if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
                     *vert_id
                 } else {
                     let vert_id = self.halfedge_topo.add_vertex(pt.clone());
-                    self.vertex_reverse_mapping.insert(pt, vert_id);
+                    self.vertex_reverse_mapping.insert(pt.clone(), vert_id);
                     vert_id
                 }
             })
             .collect();
 
         // make verts to tris
-        // TODO: triangle strip, not fan...
-        let fan_center_id = vert_ids.pop().unwrap();
-        let tris: Vec<_> = vert_ids
+        let pivot_point_id = verts.pop().unwrap();
+        let tris: Vec<_> = verts
             .windows(2)
             .into_iter()
-            .map(|window| {
-                let b = window[0];
-                let c = window[1];
-                [fan_center_id, b, c]
+            .filter_map(|window| {
+                let b_id = window[0];
+                let c_id = window[1];
+                Some([pivot_point_id, b_id, c_id])
             })
             .collect();
 
-        for tri in tris {
-            if let Ok(_face_id) = self.halfedge_topo.add_face_unconnected(face.clone(), &tri, he_mapping) {
+        for tri in tris.iter() {
+            if let Ok(_face_id) = self.halfedge_topo.add_face_unconnected(face.clone(), tri, he_mapping) {
                 //...
             } else {
                 // try reverse order // TODO:there must be a better way
@@ -310,7 +331,7 @@ where
                 let b_pt = &self.halfedge_topo.vert(b_he.origin_id).data;
                 let c_pt = &self.halfedge_topo.vert(c_he.origin_id).data;
 
-                let test_plane = face_plane.perpendicular_plane_containing_points(a_pt, c_pt);
+                let test_plane = face_plane.perpendicular_plane_containing_points(a_pt, c_pt); // TODO: orientation??
                 let b_classify = b_pt.classify_by(&test_plane);
                 let t_classify = t_pt.classify_by(&test_plane);
 

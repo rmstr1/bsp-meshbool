@@ -58,9 +58,9 @@ mod tests {
         let unit_length: f64 = 100.0; // 1m
         let mut mesh = PolyMesh::from_bsp_tree(&bsp);
         let res = mesh.simplify();
-        assert!(!res.is_err()); // TODO: sometimes fails for sweep mesh??
         let _ = mesh.save_to_obj_y_up("./meshes", name, 1.0 / unit_length);
         println!("{name} saved!~~~");
+        assert!(!res.is_err());
     }
 
     fn save_test_bsp<F>(bsp: BspTree3D<F>, name: &str)
@@ -121,7 +121,7 @@ mod tests {
     }
 
     #[test]
-    fn test_brick() {
+    fn test_brick_mesh() {
         let bsp = brushes::bricks::brick_beveled_bottom::<BigInt>([120, 50, 40], [16, 16, 16]);
         simplify_and_save_test_bsp(bsp, "brick_mesh");
     }
@@ -346,7 +346,7 @@ mod tests {
     }
 
     #[test]
-    fn this_fails_ata_simplify_fix_this() {
+    fn this_fails_at_simplify_fix_this() {
         let length = 15.0;
         let rx = 1.0;
         let ry = 2.0;

@@ -212,7 +212,7 @@ where
         })
     }
 
-    /// retirns None if hyperplane is not orientable wrt. points, i.e. includes all points
+    /// returns None if hyperplane is not orientable wrt. points, i.e. includes all points
     pub fn canonically_oriented_hyperplane(&self, hyperplane: Hyperplane<F, DIM>) -> Option<Hyperplane<F, DIM>>
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
