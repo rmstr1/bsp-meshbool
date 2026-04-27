@@ -57,10 +57,9 @@ mod tests {
     {
         let unit_length: f64 = 100.0; // 1m
         let mut mesh = PolyMesh::from_bsp_tree(&bsp);
-        let _ = mesh.save_to_obj_y_up("./meshes", &(name.to_string() + "_unsimplified"), 1.0 / unit_length);
         let res = mesh.simplify();
-        assert!(!res.is_err());
         let _ = mesh.save_to_obj_y_up("./meshes", name, 1.0 / unit_length);
+        assert!(!res.is_err());
         println!("{name} saved!~~~");
     }
 
@@ -347,35 +346,27 @@ mod tests {
 
     #[test]
     fn this_fails_at_simplify_fix_this() {
-        // NOTES: maybe faces in saddle-faces dont have correct normal vector?
+        // NOTES: error in loop_connecting_triangles - not connecting neighbouring profiles correctly?
+        let build_scale = 10.0;
         let length = 15.0;
-        let rx = 1.0;
-        let ry = 2.0;
+        let rx = 1.0 * build_scale;
+        let ry = 2.0 * build_scale;
 
-        let c1: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 1.0, ry * 2.0)
-            .map(|v| v.with_w(rx * 1.0))
-            .collect();
-
-        let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 0.875, ry * 1.8)
+        let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 1.0, ry * 1.5)
             .map(|v| v.with_w(1.0))
             .collect();
 
-        let c3: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 0.5, ry * 1.0)
+        let c3: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 1.0, ry * 1.5)
             .map(|v| v.with_w(1.0))
             .collect();
 
-        let c4: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 0.0, ry * 0.0)
-            .map(|v| v.with_w(1.0))
-            .collect();
         let profiles = vec![
-            (vec3(0.0, 0.0, 0.0 * length), c1.clone()),
-            (vec3(0.0, 0.5, 0.25 * length), c2.clone()),
-            (vec3(0.0, 0.0, 0.5 * length), c3.clone()), //<< problem is y value here
-            (vec3(0.0, -2.0, 1.0 * length), c4.clone()), //<< and y value here
+            (vec3(0.0, 0.25, 0.0 * length) * build_scale, c2.clone()), // y value of > ~0.25 breaks this...
+            (vec3(0.0, 0.0, 1.0 * length) * build_scale, c3.clone()),
         ];
 
         let sweep_bsp = sweep::sweep_multi_profile_curve(
-            num_bigint::BigInt::from(1000),
+            num_bigint::BigInt::from(10000),
             &profiles,
             vec3(0.0, 0.0, 1.0),
             vec3(0.0, 0.0, 1.0),

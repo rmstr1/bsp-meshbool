@@ -192,7 +192,6 @@ where
 
                     if plane_id < self.bounding_shape().n_hyperplanes() {
                         // extra checks for planes that are part of the bounding shape since they are not inserted into the sibling_mapping.
-                        // TODO: add boundary shape into sibling mapping???
                         boundary_polygons.push(BoundaryPolytope {
                             hyperplane: outwards_facing_plane,
                             points: BTreeSet::from_iter(face_polygon.points()),

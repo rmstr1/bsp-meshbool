@@ -1,6 +1,7 @@
 use crate::primitives::{Hyperplane, Point};
 use crate::trait_aliases::OrderedField;
 use gmath::combinatorics::binomial;
+use std::collections::BTreeSet;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
@@ -170,10 +171,8 @@ where
 
         // dont intersect with corners or borders; they dont get the correct plane_is_canonically_oriented value...
         // TODO: what about corners from siblings for t-joint removal??
-        // TODO: can same points be not-in-order, so dedup does not work?
-        let mut other_points: Vec<_> = other_polygon.points().collect();
-        other_points.dedup();
-        if other_points.len() < DIM {
+        let unique_points_count = other_polygon.points().collect::<BTreeSet<_>>().len();
+        if unique_points_count < DIM {
             return None;
         }
 
@@ -195,7 +194,7 @@ where
 
     /// Checks if the hyperplane normal is facing out by checking if the first point that is not on the hyperplane is in front or in the back;
     /// return None if all points of the shape are on this hyperplane.
-    /// Only gives the correct answer for for concave shapes with non-zero volume, and if the hyperplane does not pass through the shape.
+    /// Only gives the correct answer for for convex shapes with non-zero volume, and if the hyperplane does not pass through the shape.
     pub fn hyperplane_is_canonically_oriented(&self, hyperplane: &Hyperplane<F, DIM>) -> Option<bool>
     where
         [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
