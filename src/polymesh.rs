@@ -224,13 +224,12 @@ where
                         } else {
                             self.triangulate_star_shaped_polygon(
                                 fill_face.halfedge_id,
-                                fill_face.data.clone(),
-                                vert.data.clone(),
+                                &fill_face.data.clone(),
+                                &vert.data.clone(),
                             );
                         }
                     } else {
                         // all neighbouring faces of the vertex are in one of exactly two differen planes
-
                         let border_hes: Vec<_> = self
                             .halfedge_topo
                             .iter_vert_outgoing_halfedges(vert_id)
@@ -265,13 +264,13 @@ where
                         if self.halfedge_topo.iter_halfedge_loop(a_connect_he_id).count() == 2 {
                             self.halfedge_topo.fuse_2_vertex_face(a_face_id);
                         } else {
-                            self.triangulate_star_shaped_polygon(a_connect_he_id, a_face_data, vert.data.clone());
+                            self.triangulate_star_shaped_polygon(a_connect_he_id, &a_face_data, &vert.data);
                         }
 
                         if self.halfedge_topo.iter_halfedge_loop(b_connect_he_id).count() == 2 {
                             self.halfedge_topo.fuse_2_vertex_face(b_face_id);
                         } else {
-                            self.triangulate_star_shaped_polygon(b_connect_he_id, b_face_data, vert.data);
+                            self.triangulate_star_shaped_polygon(b_connect_he_id, &b_face_data, &vert.data);
                         }
                     }
 
@@ -290,10 +289,8 @@ where
     /// a_he_id: id of a inner halfedge of the polygon
     /// face_plane: face plane of the polygon
     /// t_pt: a point in the kernel of the star shaped polygon
-    ///
-    /// TODO: dont convert to f64 points; use exact arithmetic to test concavity of edges etc.
-    fn triangulate_star_shaped_polygon(&mut self, mut a_he_id: usize, face_plane: Plane3D<F>, t_pt: Point3D<F>) {
-        let mut last_loop_cut_count = 0;
+    fn triangulate_star_shaped_polygon(&mut self, mut a_he_id: usize, face_plane: &Plane3D<F>, t_pt: &Point3D<F>) {
+        let mut cuts_in_current_loop = 0;
         let mut stopcheck_he_id = a_he_id;
         let mut skip_checks = false;
         loop {
@@ -322,7 +319,7 @@ where
 
             if can_triangulate {
                 if let Some(((_, right_he_id), _)) = self.halfedge_topo.split_face(a_he_id, c_he_id) {
-                    last_loop_cut_count += 1;
+                    cuts_in_current_loop += 1;
                     stopcheck_he_id = right_he_id;
                 }
                 a_he_id = c_he_id;
@@ -330,12 +327,13 @@ where
                 a_he_id = b_he_id;
             }
 
-            // prevent endless loop (happens if al remaining verts are colinear; therefore just triangulate the remaining verts.)
+            // prevent endless loop (happens if all remaining verts are colinear; therefore just triangulate the remaining verts.)
             if a_he_id == stopcheck_he_id {
-                if last_loop_cut_count == 0 {
+                if cuts_in_current_loop == 0 {
                     skip_checks = true;
+                    dbg!("skip_checks");
                 }
-                last_loop_cut_count = 0;
+                cuts_in_current_loop = 0;
             }
         }
     }
