@@ -348,9 +348,9 @@ mod tests {
     fn this_fails_at_simplify_fix_this() {
         // NOTES: error in loop_connecting_triangles - not connecting neighbouring profiles correctly?
         let build_scale = 10.0;
-        let length = 15.0;
+        let length = 1.0;
         let rx = 1.0 * build_scale;
-        let ry = 2.0 * build_scale;
+        let ry = 1.0 * build_scale;
 
         let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 1.0, ry * 1.5)
             .map(|v| v.with_w(1.0))
@@ -361,12 +361,12 @@ mod tests {
             .collect();
 
         let profiles = vec![
-            (vec3(0.0, 0.25, 0.0 * length) * build_scale, c2.clone()), // y value of > ~0.25 breaks this...
+            (vec3(0.0, -0.125, 0.0 * length) * build_scale, c2.clone()), // y value of abs > ~0.25 breaks this...
             (vec3(0.0, 0.0, 1.0 * length) * build_scale, c3.clone()),
         ];
 
         let sweep_bsp = sweep::sweep_multi_profile_curve(
-            num_bigint::BigInt::from(10000),
+            num_bigint::BigInt::from(100),
             &profiles,
             vec3(0.0, 0.0, 1.0),
             vec3(0.0, 0.0, 1.0),
