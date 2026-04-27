@@ -150,7 +150,7 @@ impl Segmental {
 
         // TODO: use rational coords??
         // TODO: use formulas derived from  rational basis spline interpolation, e.g.:
-        /// interpolated point with interpolation param t: [0.0, 1.0] along circular arc from [-1, 0] to [1, 0], with sagitta(bulge) h.
+        // interpolated point with interpolation param t: [0.0, 1.0] along circular arc from [-1, 0] to [1, 0], with sagitta(bulge) h.
         //function arcInterpolation(t, h) {
         //    const u = 2 * t - 1;
         //    const denom = 1 + h * h * u * u;
@@ -240,9 +240,6 @@ impl ThreeCentered {
 
         let left_contact_point = large_center_offset + (large_center_offset - left_small_center).normalize() * large_r;
         let large_side_cut_distance = left_contact_point.x().abs();
-        // for curve:
-        let contact_h = left_contact_point.y() - (h - self.arch_height as f64);
-        let small_circle_angle = (left_contact_point.y() / r_small).asin();
 
         let mut arch = square_arch(width, height - self.arch_height, R_BB);
 

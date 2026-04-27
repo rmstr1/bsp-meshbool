@@ -1,25 +1,27 @@
 brushes:
 - random convex slate/slab: like random convex quad, but with any convex base shape, directions snapped to its verts, angles on sphere segment
 - fractuere cut: split mesh, get convex verts along split plane, then do cut proceture like convex slab cuts, but witth direction sppere z pointind up from plane, with variable allowed angles/cut depth....
+- 
 
 simplify:
 - handle degenerate tris during simplify
 - remove degenerate triangles/polygons after simplify OR: rotate long edge of degenerate faces! (blender: mesh -> clean up -> degenerate dissolve, mltiple times)
-
-general:
-- make this a library.
+- 
 
 performance:
 - split mesh into octrees
 - leaf cache
+- 
 
 mesh constructions:
 - generate window mash for certain hole size; punch holes in wall mesh; place wall and windows in the scene.
+- 
 
 for scene export:
 - add collision volumes
 - add textures
 - export to glTF 2.0
+- 
 
 overflow:
 - import: points get too large;
@@ -30,3 +32,4 @@ checkout geometry stuff:
 https://rigidgeometricalgebra.org/wiki/index.php?title=Attitude
 - Euclidean distance
 https://rigidgeometricalgebra.org/wiki/index.php?title=Euclidean_distance
+- 
