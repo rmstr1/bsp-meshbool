@@ -57,10 +57,11 @@ mod tests {
     {
         let unit_length: f64 = 100.0; // 1m
         let mut mesh = PolyMesh::from_bsp_tree(&bsp);
+        let _ = mesh.save_to_obj_y_up("./meshes", &(name.to_string() + "_unsimplified"), 1.0 / unit_length);
         let res = mesh.simplify();
+        assert!(!res.is_err());
         let _ = mesh.save_to_obj_y_up("./meshes", name, 1.0 / unit_length);
         println!("{name} saved!~~~");
-        assert!(!res.is_err());
     }
 
     fn save_test_bsp<F>(bsp: BspTree3D<F>, name: &str)
@@ -342,11 +343,11 @@ mod tests {
         head.scale(36);
 
         simplify_and_save_test_bsp(head, "scythe");
-        //save_test_bsp(head, "scythe");
     }
 
     #[test]
     fn this_fails_at_simplify_fix_this() {
+        // NOTES: maybe faces in saddle-faces dont have correct normal vector?
         let length = 15.0;
         let rx = 1.0;
         let ry = 2.0;
@@ -381,6 +382,6 @@ mod tests {
             false,
         );
 
-        simplify_and_save_test_bsp(sweep_bsp, "scythe");
+        simplify_and_save_test_bsp(sweep_bsp, "broken");
     }
 }
