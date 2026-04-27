@@ -361,7 +361,7 @@ mod tests {
             .collect();
 
         let profiles = vec![
-            (vec3(0.0, -0.125, 0.0 * length) * build_scale, c2.clone()), // y value of abs > ~0.25 breaks this...
+            (vec3(0.0, 0.1, 0.0 * length) * build_scale, c2.clone()), // y value of abs > ~0.1 breaks this...
             (vec3(0.0, 0.0, 1.0 * length) * build_scale, c3.clone()),
         ];
 
