@@ -71,7 +71,7 @@ where
         let face_normal = face.normal_direction();
 
         if face_normal == Vec3::zero() {
-            println!("zero face_normal not inserted");
+            println!("zero face_normal; face not inserted");
             return;
         }
 
@@ -80,7 +80,7 @@ where
         let (mut top_halfplane, mut bottom_halfplane): (Vec<_>, Vec<_>) = proj_verts
             .into_iter()
             .map(|pt| (pt.clone(), center_point.inner.clone().direction_to(pt.inner.clone()).0))
-            .partition(|(pt, dir)| dir.clone().dot(reference_axis.clone()) >= F::zero());
+            .partition(|(_pt, dir)| dir.clone().dot(reference_axis.clone()) >= F::zero());
 
         let comparison_fn = |a_dir: Vec3<F>, b_dir: Vec3<F>| {
             let sign = a_dir.clone().cross(b_dir.clone()).dot(face_normal.clone()).signum();
