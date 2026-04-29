@@ -191,6 +191,7 @@ where
                 false
             } else {
                 // cross multiplication colinearity check for normal vectors
+                // TODO: use n1 wedge n2 == Vec::zero() for any dim
                 let [x1, y1, _] = &self.inner.coefs;
                 let [x2, y2, _] = &other.inner.coefs;
                 x1.clone() * y2 == y1.clone() * x2
@@ -214,6 +215,7 @@ where
                 false
             } else {
                 // cross multiplication colinearity check for normal vectors
+                // TODO: use n1 wedge n2 == Vec::zero() for any dim
                 let [x1, y1, z1, _] = &self.inner.coefs;
                 let [x2, y2, z2, _] = &other.inner.coefs;
                 x1.clone() * y2 == y1.clone() * x2
