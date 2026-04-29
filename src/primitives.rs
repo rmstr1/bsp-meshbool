@@ -1,6 +1,7 @@
 use crate::trait_aliases::Field;
 use gmath::{Clif, KVec, combinatorics::binomial};
 use num_integer::Integer;
+use std::ops::Neg;
 use std::{cmp::Ordering, fmt::Debug};
 
 pub mod primitives_2d;
@@ -122,6 +123,18 @@ where
             .reduce(|acc, coef| acc.gcd(&coef))
             .unwrap();
         self.inner /= divisor;
+    }
+
+    pub fn canonicalize(&mut self)
+    where
+        F: Integer,
+    {
+        self.simplify_integer_coefs();
+        if let Some(first_non_zero) = self.inner.coefs.iter().find(|s| s != &&F::zero())
+            && first_non_zero < &F::zero()
+        {
+            self.inner *= -F::one();
+        }
     }
 
     /// classify self with respect to the hyperplane:
@@ -326,6 +339,22 @@ where
             .reduce(|acc, coef| acc.gcd(&coef))
             .unwrap();
         self.inner /= divisor;
+    }
+
+    /// Transforms Hyperplane into canonical representation.
+    /// - simplify coeficients and fix sign such that first non-zero coeficient is positive
+    /// - this can be used if we want compare planes by has, e.g. in a hashmap.
+    /// - NOTE: coplanar planes with opposite normal vector have the same canonical representation.
+    pub fn canonicalize(&mut self)
+    where
+        F: Integer,
+    {
+        self.simplify_integer_coefs();
+        if let Some(first_non_zero) = self.inner.coefs.iter().find(|s| s != &&F::zero())
+            && first_non_zero < &F::zero()
+        {
+            self.inner *= -F::one();
+        }
     }
 
     pub fn flip_by(&mut self, other: &Self) {

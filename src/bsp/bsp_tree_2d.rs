@@ -74,15 +74,16 @@ where
         F: Integer,
     {
         let mut curves = self.to_boundary_curves();
-        match curves.pop() { Some(first) => {
-            let mut base = BspTree2D::from_points(first.into_iter(), bb_size.clone());
-            for curve in curves.into_iter() {
-                base.union(BspTree2D::from_points(curve.into_iter(), bb_size.clone()));
+        match curves.pop() {
+            Some(first) => {
+                let mut base = BspTree2D::from_points(first.into_iter(), bb_size.clone());
+                for curve in curves.into_iter() {
+                    base.union(BspTree2D::from_points(curve.into_iter(), bb_size.clone()));
+                }
+                base
             }
-            base
-        } _ => {
-            BspTree2D::empty(bb_size)
-        }}
+            _ => BspTree2D::empty(bb_size),
+        }
     }
 
     /// create bsp tree from counterclockwise vertex loop
