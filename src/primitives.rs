@@ -191,9 +191,9 @@ where
                 false
             } else {
                 // cross multiplication colinearity check for normal vectors
-                let [x1, y1, _] = self.inner.coefs.clone();
-                let [x2, y2, _] = other.inner.coefs.clone();
-                x1 * y2 == y1 * x2
+                let [x1, y1, _] = &self.inner.coefs;
+                let [x2, y2, _] = &other.inner.coefs;
+                x1.clone() * y2 == y1.clone() * x2
             }
         } else {
             self.non_proj_coefs()
@@ -214,11 +214,11 @@ where
                 false
             } else {
                 // cross multiplication colinearity check for normal vectors
-                let [x1, y1, z1, _] = self.inner.coefs.clone();
-                let [x2, y2, z2, _] = other.inner.coefs.clone();
-                x1.clone() * y2.clone() == y1.clone() * x2.clone()
-                    && x1 * z2.clone() == z1.clone() * x2
-                    && y1 * z2 == z1 * y2
+                let [x1, y1, z1, _] = &self.inner.coefs;
+                let [x2, y2, z2, _] = &other.inner.coefs;
+                x1.clone() * y2 == y1.clone() * x2
+                    && x1.clone() * z2 == z1.clone() * x2
+                    && y1.clone() * z2 == z1.clone() * y2
             }
         } else {
             self.non_proj_coefs()
