@@ -1,3 +1,7 @@
+pub mod interpolation;
+pub mod sampling;
+pub mod sh_grid;
+
 use gmath::Vec2;
 use num_traits::{NumAssignRef, NumRef, Signed};
 

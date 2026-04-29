@@ -1,4 +1,5 @@
 pub mod arches;
+pub mod architecture;
 pub mod bricks;
 pub mod brushes_2d;
 pub mod brushes_3d;

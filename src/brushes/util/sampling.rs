@@ -1,5 +1,5 @@
-use crate::interpolation::lerp;
-use crate::sh_grid::ShGrid;
+use super::interpolation::lerp;
+use super::sh_grid::ShGrid;
 use gmath::KVec;
 use gmath::Vec3;
 use gmath::combinatorics::binomial;

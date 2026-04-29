@@ -1,11 +1,11 @@
 use super::bricks::brick;
 use super::consts::R_BB;
 use super::notch::NotchBuilder;
+use super::util::interpolation::lerp;
+use super::util::sampling;
 use crate::bsp::BspTree3D;
-use crate::interpolation::lerp;
 use crate::param::Param;
 use crate::primitives::Plane3D;
-use crate::sampling;
 use crate::trait_aliases::OrderedField;
 use core::ops::Range;
 use gmath::{Vec2, Vec3, vec2, vec3};

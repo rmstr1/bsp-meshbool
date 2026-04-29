@@ -5,15 +5,11 @@
 /// https://www.graphics.rwth-aachen.de/media/papers/339/ember_exact_mesh_booleans_via_efficient_and_robust_local_arrangements.pdf
 /// http://www.gilbertbernstein.org/resources/booleans2009.pdf
 /// https://sci-hub.st/10.1109/tvcg.2012.104
-pub mod architecture;
 pub mod brushes;
 pub mod bsp;
-pub mod interpolation;
 pub mod param;
 pub mod polymesh;
 pub mod primitives;
-pub mod sampling;
-pub mod sh_grid;
 pub mod sorted_tuple;
 pub mod trait_aliases;
 pub mod tree_traversal;
@@ -215,7 +211,7 @@ mod tests {
     #[test]
     fn test_column() {
         let mut rng = rand::rng();
-        let column_builder = architecture::column::ColumnBuilder {
+        let column_builder = brushes::architecture::column::ColumnBuilder {
             width: Param::Value(160),
             base_height: Param::Value(400),
             capital_height: Param::UniformRange([200, 300]),

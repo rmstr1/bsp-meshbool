@@ -1,5 +1,5 @@
+use crate::brushes::util::sampling;
 use crate::param::Param;
-use crate::sampling;
 use crate::{brushes::bricks, brushes::brushes_3d, bsp::BspTree3D, trait_aliases::OrderedField};
 use gmath::vec2;
 use num_integer::Integer;

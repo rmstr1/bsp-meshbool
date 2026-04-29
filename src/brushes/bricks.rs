@@ -1,9 +1,9 @@
 use super::consts::R_BB;
 use super::notch::NotchBuilder;
+use super::util::sampling;
 use crate::bsp::BspTree3D;
 use crate::param::Param;
 use crate::primitives::Plane3D;
-use crate::sampling;
 use crate::trait_aliases::OrderedField;
 use gmath::{Vec3, vec2, vec3};
 use num_bigint::ToBigInt;
