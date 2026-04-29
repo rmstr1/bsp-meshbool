@@ -1,7 +1,6 @@
 use crate::trait_aliases::Field;
 use gmath::{Clif, KVec, combinatorics::binomial};
 use num_integer::Integer;
-use std::ops::Neg;
 use std::{cmp::Ordering, fmt::Debug};
 
 pub mod primitives_2d;
