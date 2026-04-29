@@ -180,12 +180,9 @@ where
     pub inner: KVec<F, DIM, DIM, 0, 1>,
 }
 
-impl<F, const DIM: usize> PartialEq for Hyperplane<F, DIM>
+impl<F> PartialEq for Hyperplane<F, 2>
 where
     F: Field,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
-    [(); DIM + 0 + 1 + 1]:,
 {
     #[inline]
     fn eq(&self, other: &Self) -> bool {
@@ -193,10 +190,10 @@ where
             if other.w() != &F::zero() {
                 false
             } else {
-                // TODO: muliply with other coefs to compare ratios; now this needs the normla vector to be exactly the same...
-                self.non_proj_coefs()
-                    .zip(other.non_proj_coefs())
-                    .all(|(self_coef, other_coef)| self_coef.clone() == other_coef.clone())
+                // cross multiplication colinearity check for normal vectors
+                let [x1, y1, _] = self.inner.coefs.clone();
+                let [x2, y2, _] = other.inner.coefs.clone();
+                x1 * y2 == y1 * x2
             }
         } else {
             self.non_proj_coefs()
@@ -206,14 +203,32 @@ where
     }
 }
 
-impl<F, const DIM: usize> Eq for Hyperplane<F, DIM>
+impl<F> PartialEq for Hyperplane<F, 3>
 where
     F: Field,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
-    [(); DIM + 0 + 1 + 1]:,
 {
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        if self.w() == &F::zero() {
+            if other.w() != &F::zero() {
+                false
+            } else {
+                // cross multiplication colinearity check for normal vectors
+                let [x1, y1, z1, _] = self.inner.coefs.clone();
+                let [x2, y2, z2, _] = other.inner.coefs.clone();
+                x1.clone() * y2.clone() == y1.clone() * x2.clone()
+                    && x1 * z2.clone() == z1.clone() * x2
+                    && y1 * z2 == z1 * y2
+            }
+        } else {
+            self.non_proj_coefs()
+                .zip(other.non_proj_coefs())
+                .all(|(self_coef, other_coef)| self_coef.clone() * other.w() == other_coef.clone() * self.w())
+        }
+    }
 }
+
+impl<F> Eq for Hyperplane<F, 2> where F: Field {}
 
 impl<F, const DIM: usize> Hyperplane<F, DIM>
 where
