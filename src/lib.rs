@@ -25,6 +25,7 @@ pub use crate::brushes::{
 // re-exports
 pub mod external {
     pub use gmath;
+    pub use halfedge;
     pub use num_bigint;
     pub use num_bigint::BigInt;
     pub use num_integer;
