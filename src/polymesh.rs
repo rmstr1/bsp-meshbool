@@ -2,35 +2,31 @@ use crate::bsp::BspTree;
 use crate::primitives::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
 use gmath::Vec3;
-use halfedge::{Face, HalfedgeTopology};
+use halfedge::{Face, HalfEdgeTopologyBuilder, HalfedgeTopology, twin_id};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::io::Result;
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::{Result, Write};
 
-pub struct PolyMesh<F> {
-    pub halfedge_topo: HalfedgeTopology<Point3D<F>, Plane3D<F>>,
-    vertex_reverse_mapping: BTreeMap<Point3D<F>, usize>, // TODO: move to builder structure? only used during build.
+pub struct PolyMeshBuilder<F> {
+    pub builder: HalfEdgeTopologyBuilder<Point3D<F>, Plane3D<F>>,
+    vertex_reverse_mapping: BTreeMap<Point3D<F>, usize>,
 }
 
-impl<F> PolyMesh<F>
+impl<F> PolyMeshBuilder<F>
 where
     F: OrderedField,
 {
     pub fn new() -> Self {
         Self {
-            halfedge_topo: HalfedgeTopology::new(),
+            builder: HalfEdgeTopologyBuilder::new(),
             vertex_reverse_mapping: BTreeMap::new(),
         }
     }
 
-    pub fn add_face(
-        &mut self,
-        face: Plane3D<F>,
-        points: BTreeSet<Point3D<F>>,
-        he_mapping: &mut HashMap<(usize, usize), usize>,
-    ) where
+    pub fn add_face(&mut self, face: Plane3D<F>, points: BTreeSet<Point3D<F>>)
+    where
         F: ToPrimitive,
     {
         // abort if face is degenerate
@@ -104,7 +100,7 @@ where
                 if let Some(vert_id) = self.vertex_reverse_mapping.get(&pt) {
                     *vert_id
                 } else {
-                    let vert_id = self.halfedge_topo.add_vertex(pt.clone());
+                    let vert_id = self.builder.add_vertex(pt.clone());
                     self.vertex_reverse_mapping.insert(pt.clone(), vert_id);
                     vert_id
                 }
@@ -124,14 +120,11 @@ where
             .collect();
 
         for tri in tris.iter() {
-            if let Ok(_face_id) = self.halfedge_topo.add_face_unconnected(face.clone(), tri, he_mapping) {
+            if let Ok(_face_id) = self.builder.add_face(face.clone(), tri) {
                 //...
             } else {
                 // try reverse order // TODO:there must be a better way
-                if let Ok(_face_id) =
-                    self.halfedge_topo
-                        .add_face_unconnected(face.clone(), &[tri[2], tri[1], tri[0]], he_mapping)
-                {
+                if let Ok(_face_id) = self.builder.add_face(face.clone(), &[tri[2], tri[1], tri[0]]) {
                     println!("inserted face {:?} in reverse order.", &tri);
                     //...
                 } else {
@@ -141,27 +134,30 @@ where
         }
     }
 
-    fn from_bsp_tree_core(tree: &BspTree<F, 3>, remove_t_shaped_connections: bool) -> Self
-    where
-        F: ToPrimitive,
-    {
-        let mut polymesh = Self::new();
-        let mut he_mapping = HashMap::new();
-
-        for face in tree.boundary_polygons(remove_t_shaped_connections) {
-            polymesh.add_face(face.hyperplane, face.points, &mut he_mapping);
+    pub fn finalize(self) -> PolyMesh<F> {
+        PolyMesh {
+            halfedge_topo: self.builder.finalize(),
         }
-
-        polymesh.halfedge_topo.connect_boundaries(&he_mapping);
-
-        polymesh
     }
+}
 
+pub struct PolyMesh<F> {
+    pub halfedge_topo: HalfedgeTopology<Point3D<F>, Plane3D<F>>,
+}
+
+impl<F> PolyMesh<F>
+where
+    F: OrderedField,
+{
     pub fn from_bsp_tree(tree: &BspTree<F, 3>) -> Self
     where
         F: ToPrimitive,
     {
-        Self::from_bsp_tree_core(tree, true)
+        let mut builder = PolyMeshBuilder::new();
+        for face in tree.boundary_polygons(true) {
+            builder.add_face(face.hyperplane, face.points);
+        }
+        builder.finalize()
     }
 
     /// Does not remove t-shaped connections, therefore mesh generally is not a manifold and cant ba simplified
@@ -169,7 +165,11 @@ where
     where
         F: ToPrimitive,
     {
-        Self::from_bsp_tree_core(tree, false)
+        let mut builder = PolyMeshBuilder::new();
+        for face in tree.boundary_polygons(false) {
+            builder.add_face(face.hyperplane, face.points);
+        }
+        builder.finalize()
     }
 
     pub fn simplify(&mut self) -> std::result::Result<u32, ()> {
@@ -250,8 +250,8 @@ where
                         let border_hes: Vec<_> = self
                             .halfedge_topo
                             .iter_vert_outgoing_halfedges(vert_id)
-                            .filter(|(_, he)| {
-                                let twin = self.halfedge_topo.halfedge(he.twin_id);
+                            .filter(|(he_id, he)| {
+                                let twin = self.halfedge_topo.halfedge(twin_id(*he_id));
                                 let face_a = self.halfedge_topo.face(he.face_id.unwrap());
                                 let face_b = self.halfedge_topo.face(twin.face_id.unwrap());
                                 face_a.data != face_b.data
@@ -407,21 +407,33 @@ where
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
-        self.halfedge_topo.facelist_as_obj_string(|pt| {
+        let (vert_data, face_list) = self.as_facelist();
+
+        let vertex_data_formatter = |pt: Point3D<F>| {
             let [x, y, z] = (pt.to_vec3_f64() * scale).coefs;
             format!("v {:.15} {:.15} {:.15}", x, z, -y)
-        })
+        };
+
+        vert_data
+            .into_iter()
+            .map(|vert| vertex_data_formatter(vert) + "\n")
+            .chain(face_list.into_iter().map(|face| {
+                "f ".to_string() + &face.iter().map(|pt| (pt + 1).to_string()).collect::<Vec<_>>().join(" ") + "\n"
+            }))
+            .collect()
     }
 
     pub fn save_to_obj_y_up(&self, save_dir: &str, filename: &str, scale: f64) -> Result<()>
     where
         F: Integer + ToPrimitive + ToBigInt,
     {
-        let res = self.halfedge_topo.save_facelist_to_obj(save_dir, filename, |pt| {
-            let [x, y, z] = (pt.to_vec3_f64() * scale).coefs;
-            format!("v {:.15} {:.15} {:.15}", x, z, -y)
-        });
-        res
+        std::fs::create_dir_all(save_dir)?;
+        let path = std::path::Path::new(save_dir).join(&filename).with_extension("obj");
+        let mut file = std::fs::File::create(path)?;
+
+        write!(file, "{}", self.facelist_as_obj_str_scaled(scale))?;
+
+        Ok(())
     }
 
     // from halfedge_mesh
