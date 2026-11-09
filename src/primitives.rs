@@ -1,5 +1,5 @@
 use crate::trait_aliases::Field;
-use gmath::{Clif, KVec, combinatorics::binomial};
+use gmath::{Clif, KVec};
 use num_integer::Integer;
 use std::{cmp::Ordering, fmt::Debug};
 
@@ -10,19 +10,13 @@ pub use crate::primitives::primitives_2d::{Line2D, Point2D};
 pub use crate::primitives::primitives_3d::{Line3D, Plane3D, Point3D};
 
 #[derive(Copy, Clone, Debug)]
-pub struct Point<F, const DIM: usize>
-where
-    [(); binomial(DIM + 0 + 1, 1)]:,
-{
+pub struct Point<F, const DIM: usize> {
     pub inner: KVec<F, 1, DIM, 0, 1>,
 }
 
 impl<F, const DIM: usize> PartialEq for Point<F, DIM>
 where
     F: Field,
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
-    [(); DIM + 0 + 1 + 1]:,
 {
     #[inline]
     fn eq(&self, other: &Self) -> bool {
@@ -32,21 +26,11 @@ where
     }
 }
 
-impl<F, const DIM: usize> Eq for Point<F, DIM>
-where
-    F: Field,
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
-    [(); DIM + 0 + 1 + 1]:,
-{
-}
+impl<F, const DIM: usize> Eq for Point<F, DIM> where F: Field {}
 
 impl<F, const DIM: usize> PartialOrd for Point<F, DIM>
 where
     F: Field + Ord + Eq,
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
-    [(); DIM + 0 + 1 + 1]:,
 {
     #[inline]
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
@@ -57,9 +41,6 @@ where
 impl<F, const DIM: usize> Ord for Point<F, DIM>
 where
     F: Field + Ord + Eq,
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
-    [(); DIM + 0 + 1 + 1]:,
 {
     #[inline]
     fn cmp(&self, other: &Self) -> Ordering {
@@ -80,9 +61,6 @@ where
 impl<F, const DIM: usize> Point<F, DIM>
 where
     F: Field,
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
-    [(); DIM + 0 + 1 + 1]:,
 {
     #[inline]
     pub fn non_proj_coefs(&self) -> impl Iterator<Item = &F> {
@@ -141,11 +119,7 @@ where
     /// 0 if self is contained in plane
     /// 1 if self is above the plane
     /// -1 if self is below the plane
-    pub fn classify_by(&self, hyperplane: &Hyperplane<F, DIM>) -> F
-    where
-        [(); binomial(DIM + 0 + 1, DIM)]:,
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
-    {
+    pub fn classify_by(&self, hyperplane: &Hyperplane<F, DIM>) -> F {
         let hyperplane_left_complement = hyperplane.inner.clone().left_complement();
 
         let numerator = self
@@ -160,11 +134,7 @@ where
         numerator.signum() * self.w().signum()
     }
 
-    pub fn flip_by(&mut self, other: &Hyperplane<F, DIM>)
-    where
-        [(); binomial(DIM + 0 + 1, DIM)]:,
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
-    {
+    pub fn flip_by(&mut self, other: &Hyperplane<F, DIM>) {
         let plane_clif = other.inner.clone().to_clif();
         let plane_clif_arev = plane_clif.antireverse();
         self.inner = -(plane_clif.antigprod(&self.inner.to_clif()).antigprod(&plane_clif_arev)).grade_project::<1>();
@@ -172,10 +142,7 @@ where
 }
 
 #[derive(Copy, Clone, Debug)]
-pub struct Hyperplane<F, const DIM: usize>
-where
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-{
+pub struct Hyperplane<F, const DIM: usize> {
     pub inner: KVec<F, DIM, DIM, 0, 1>,
 }
 
@@ -234,9 +201,6 @@ impl<F> Eq for Hyperplane<F, 2> where F: Field {}
 impl<F, const DIM: usize> Hyperplane<F, DIM>
 where
     F: Field,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
-    [(); DIM + 0 + 1 + 1]:,
 {
     const GRADE_OFFSET_SELF: usize = Clif::<F, DIM, 0, 1>::GRADE_OFFSETS[DIM];
     const GRADE_OFFSET_DUAL: usize = Clif::<F, DIM, 0, 1>::GRADE_OFFSETS[(DIM + 0 + 1) - DIM];
@@ -303,11 +267,7 @@ where
         self.non_proj_coefs().all(|coef| coef == &F::zero())
     }
 
-    pub fn translate(&mut self, translate_by: &[F; DIM])
-    where
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
-    {
+    pub fn translate(&mut self, translate_by: &[F; DIM]) {
         let left_complement = self.inner.clone().left_complement();
 
         let w = translate_by
@@ -322,11 +282,7 @@ where
         *self.w_mut() -= w * sign;
     }
 
-    pub fn scale(&mut self, scale: &F)
-    where
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
-    {
+    pub fn scale(&mut self, scale: &F) {
         *self.w_mut() *= scale; // TODO why scale w, not coords? because this is a plane?
     }
 
@@ -334,7 +290,6 @@ where
     pub fn linear_dependent(inputs: [&Self; DIM]) -> bool
     where
         Self: Intersect<DIM, IntersectionResult = Point<F, DIM>>,
-        [(); binomial(DIM + 0 + 1, 1)]:,
     {
         Self::intersect(inputs)
             .inner

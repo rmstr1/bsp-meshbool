@@ -2,7 +2,6 @@ use super::interpolation::lerp;
 use super::sh_grid::ShGrid;
 use gmath::KVec;
 use gmath::Vec3;
-use gmath::combinatorics::binomial;
 use gmath::{Vec2, vec2};
 use rand::prelude::*;
 
@@ -33,12 +32,7 @@ pub fn random_uniform_on_annulus(r_min: f64, r_max: f64, rng: &mut impl Rng) -> 
 pub fn random_uniform_on_triangle<const DIM: usize>(
     [a, b, c]: &[KVec<f64, 1, DIM, 0, 0>; 3],
     rng: &mut impl Rng,
-) -> KVec<f64, 1, DIM, 0, 0>
-where
-    [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
-    [(); DIM + 0 + 0 + 1]:,
-    [(); binomial(DIM + 0 + 0, 1)]:,
-{
+) -> KVec<f64, 1, DIM, 0, 0> {
     let ab = *b - a;
     let ac = *c - a;
     let s = rng.random::<f64>();
@@ -184,12 +178,7 @@ pub fn random_points_on_curve_with_min_distance<const DIM: usize>(
     min_distance_on_curve: f64,
     n_samples: usize,
     rng: &mut impl Rng,
-) -> impl Iterator<Item = (KVec<f64, 1, DIM, 0, 0>, usize)>
-where
-    [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
-    [(); DIM + 0 + 0 + 1]:,
-    [(); binomial(DIM + 0 + 0, 1)]:,
-{
+) -> impl Iterator<Item = (KVec<f64, 1, DIM, 0, 0>, usize)> {
     let segments: Vec<_> = curve
         .windows(2)
         .map(|window| {
@@ -227,12 +216,7 @@ pub fn random_points_on_segments<const DIM: usize>(
     segments: &[[KVec<f64, 1, DIM, 0, 0>; 2]],
     n_samples: usize,
     rng: &mut impl Rng,
-) -> impl Iterator<Item = (KVec<f64, 1, DIM, 0, 0>, usize)>
-where
-    [(); 2_usize.pow((DIM + 0 + 0) as u32)]:,
-    [(); DIM + 0 + 0 + 1]:,
-    [(); binomial(DIM + 0 + 0, 1)]:,
-{
+) -> impl Iterator<Item = (KVec<f64, 1, DIM, 0, 0>, usize)> {
     assert!(!segments.is_empty());
     let segments_with_length: Vec<_> = segments
         .iter()

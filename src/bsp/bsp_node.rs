@@ -1,24 +1,17 @@
 use crate::primitives::Hyperplane;
-use gmath::combinatorics::binomial;
 use num_traits::Signed;
 use std::fmt::Debug;
 
 pub(crate) type NodeIndex = usize;
 
 #[derive(Copy, Clone, Debug)]
-pub(crate) enum BspNode<F, const DIM: usize>
-where
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-{
+pub(crate) enum BspNode<F, const DIM: usize> {
     Internal(Internal<F, DIM>),
     Leaf(bool), // Leaf(is_insied)
 }
 
 #[derive(Copy, Clone, Debug)]
-pub(crate) struct Internal<F, const DIM: usize>
-where
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-{
+pub(crate) struct Internal<F, const DIM: usize> {
     pub(crate) splitter: Hyperplane<F, DIM>,
     pub(crate) front: NodeIndex,
     pub(crate) back: NodeIndex,
@@ -27,7 +20,6 @@ where
 impl<F, const DIM: usize> BspNode<F, DIM>
 where
     F: Clone + Signed + Debug,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
 {
     pub(crate) fn unwrap_internal_mut(&mut self) -> &mut Internal<F, DIM> {
         match self {

@@ -1,4 +1,4 @@
-#![feature(generic_const_exprs)]
+#![feature(gca_min_const_items, gca_const_items, gca_macroless_args, generic_const_items)]
 /// Based on:
 /// Fast Exact Booleans for Iterated CSG using Octree-Embedded BSPs
 /// https://arxiv.org/abs/2103.02486

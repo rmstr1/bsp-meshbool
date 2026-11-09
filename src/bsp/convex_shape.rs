@@ -1,6 +1,5 @@
 use crate::primitives::{Hyperplane, Point};
 use crate::trait_aliases::OrderedField;
-use gmath::combinatorics::binomial;
 use std::collections::BTreeSet;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
@@ -9,32 +8,20 @@ pub(crate) type HyperplaneIndex = usize;
 pub(crate) type PointEntry<F, const DIM: usize> = (Point<F, DIM>, [HyperplaneIndex; DIM]);
 
 #[derive(Clone, Debug, Default)]
-pub struct ConvexShape<F, const DIM: usize>
-where
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-{
+pub struct ConvexShape<F, const DIM: usize> {
     pub(crate) insertion_index: HyperplaneIndex,
     pub(crate) hyperplanes: HashMap<HyperplaneIndex, Hyperplane<F, DIM>>,
     pub(crate) points: Vec<PointEntry<F, DIM>>, // point and intersection hyperplane indices
 }
 
 #[derive(Clone, Debug)]
-pub enum SplitResult<F, const DIM: usize>
-where
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-{
+pub enum SplitResult<F, const DIM: usize> {
     Front(ConvexShape<F, DIM>),
     Back(ConvexShape<F, DIM>),
     Split(ConvexShape<F, DIM>, ConvexShape<F, DIM>),
 }
 
-impl<F, const DIM: usize> SplitResult<F, DIM>
-where
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-{
+impl<F, const DIM: usize> SplitResult<F, DIM> {
     pub fn back(self) -> Option<ConvexShape<F, DIM>> {
         match self {
             SplitResult::Front(_front) => None,
@@ -44,21 +31,13 @@ where
     }
 }
 
-pub trait Splittable<F, const DIM: usize>
-where
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-    [(); binomial(DIM + 0 + 1, 1)]:,
-{
+pub trait Splittable<F, const DIM: usize> {
     fn split(&self, split_hyperplane: Hyperplane<F, DIM>) -> SplitResult<F, DIM>;
 }
 
 impl<F, const DIM: usize> ConvexShape<F, DIM>
 where
     F: OrderedField,
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
-    [(); DIM + 0 + 1 + 1]:,
     Self: Splittable<F, DIM>,
 {
     pub fn new(
@@ -162,10 +141,7 @@ where
 
     /// intersection of face-polygons of self and other, where the faces are specified by hyperplane ids
     /// TODO: refactor into polygon struct?
-    pub fn intersect_shapes_on_hyperplane(&self, other: &Self, hyperplane_id: HyperplaneIndex) -> Option<Self>
-    where
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
-    {
+    pub fn intersect_shapes_on_hyperplane(&self, other: &Self, hyperplane_id: HyperplaneIndex) -> Option<Self> {
         let mut polygon = self.get_face_shape_from_hyperplane_index(hyperplane_id)?;
         let other_polygon = other.get_face_shape_from_hyperplane_index(hyperplane_id)?;
 
@@ -195,10 +171,7 @@ where
     /// Checks if the hyperplane normal is facing out by checking if the first point that is not on the hyperplane is in front or in the back;
     /// return None if all points of the shape are on this hyperplane.
     /// Only gives the correct answer for for convex shapes with non-zero volume, and if the hyperplane does not pass through the shape.
-    pub fn hyperplane_is_canonically_oriented(&self, hyperplane: &Hyperplane<F, DIM>) -> Option<bool>
-    where
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
-    {
+    pub fn hyperplane_is_canonically_oriented(&self, hyperplane: &Hyperplane<F, DIM>) -> Option<bool> {
         self.points.iter().find_map(|(point, _)| {
             let classify = point.classify_by(hyperplane);
             if classify < F::zero() {
@@ -212,10 +185,7 @@ where
     }
 
     /// returns None if hyperplane is not orientable wrt. points, i.e. includes all points
-    pub fn canonically_oriented_hyperplane(&self, hyperplane: Hyperplane<F, DIM>) -> Option<Hyperplane<F, DIM>>
-    where
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
-    {
+    pub fn canonically_oriented_hyperplane(&self, hyperplane: Hyperplane<F, DIM>) -> Option<Hyperplane<F, DIM>> {
         match self.hyperplane_is_canonically_oriented(&hyperplane) {
             Some(canonical) => {
                 if canonical {

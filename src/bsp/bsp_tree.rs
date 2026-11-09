@@ -3,16 +3,11 @@ use super::convex_shape::{ConvexShape, HyperplaneIndex, SplitResult, Splittable}
 use crate::primitives::{Hyperplane, Point};
 use crate::trait_aliases::OrderedField;
 use crate::tree_traversal::TreeDepthFirstIter;
-use gmath::combinatorics::binomial;
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Debug;
 
 #[derive(Clone, Debug)]
-pub struct BspTree<F, const DIM: usize>
-where
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-{
+pub struct BspTree<F, const DIM: usize> {
     pub(crate) nodes: Vec<BspNode<F, DIM>>,
     pub(crate) bounding_shape: ConvexShape<F, DIM>,
 }
@@ -28,11 +23,7 @@ pub(crate) enum ParentUpdate {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct BoundaryPolytope<F, const DIM: usize>
-where
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-{
+pub(crate) struct BoundaryPolytope<F, const DIM: usize> {
     pub hyperplane: Hyperplane<F, DIM>,
     pub points: BTreeSet<Point<F, DIM>>,
 }
@@ -40,10 +31,6 @@ where
 impl<F, const DIM: usize> BspTree<F, DIM>
 where
     F: OrderedField,
-    [(); binomial(DIM + 0 + 1, 1)]:,
-    [(); binomial(DIM + 0 + 1, DIM)]:,
-    [(); 2_usize.pow((DIM + 0 + 1) as u32)]:,
-    [(); DIM + 0 + 1 + 1]:,
     ConvexShape<F, DIM>: Splittable<F, DIM>,
 {
     pub(crate) fn with_bounding_shape(bounding_shape: ConvexShape<F, DIM>) -> Self {
@@ -174,8 +161,6 @@ where
             ) -> Vec<(NodeIndex, ConvexShape<F, DIM>, ParentUpdate)>
             where
                 F: OrderedField,
-                [(); binomial(DIM + 0 + 1, 1)]:,
-                [(); binomial(DIM + 0 + 1, DIM)]:,
                 ConvexShape<F, DIM>: Splittable<F, DIM>,
             {
                 match &tree.nodes[check_node_id] {
@@ -391,8 +376,6 @@ where
 
     pub fn translate<T>(&mut self, translate_by: [T; DIM])
     where
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
         F: From<T>,
     {
         let translate_by_converted = translate_by.map(|v| F::from(v));
@@ -401,8 +384,6 @@ where
 
     pub fn scale<T>(&mut self, scale: T)
     where
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - 1)]:,
-        [(); binomial(DIM + 0 + 1, DIM + 0 + 1 - DIM)]:,
         F: From<T>,
     {
         let scale_converted = F::from(scale);
