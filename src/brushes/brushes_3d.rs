@@ -65,7 +65,7 @@ fn random_vec2_direction_jittered(base_direction: Vec2<f64>, jitter_angle: f64, 
     base_direction.rotate(theta)
 }
 
-// bace centered slap, with randomy cut corners
+// bace centered slab, with randomy cut corners
 pub fn cliff_2<F>(size: Vec3<f64>, n_planes: usize, depth_range: Range<f64>, rng: &mut impl Rng) -> BspTree3D<F>
 where
     F: OrderedField + From<i128>,
@@ -98,6 +98,52 @@ where
     }
 
     for cut_normal in cut_normals {
+        let cut_depth = rng.random_range(depth_range.clone()); // params
+
+        let (cut_corner, cos_theta) = corners
+            .iter()
+            .map(|corner| (*corner, ordered_float::OrderedFloat(corner.normalize().dot(cut_normal))))
+            .max_by_key(|(_, cos_theta)| *cos_theta)
+            .unwrap();
+
+        // dont allow cuts that are nearly parallel to the side planes, but alow cuts that are nearly parallel to the top plane
+        if cos_theta.into_inner() > 0.89 || vec3(0.0, 0.0, 1.0).dot(cut_normal) > 0.7 {
+            let cut_depth_offset = -cut_normal * cut_depth;
+            let cut_pos = (cut_corner + vec3(0.0, 0.0, 1.0)) * size * 0.5 + cut_depth_offset;
+
+            let cut_plane = Plane3D::from_dir_and_r0(cut_normal * dir_prec, cut_pos);
+            bsp.cut(cut_plane);
+        }
+    }
+
+    bsp
+}
+
+// bace centered slab, with cut normals passed by caller
+pub fn cliff_v3<F>(
+    size: Vec3<f64>,
+    cut_normals: &[Vec3<f64>],
+    depth_range: Range<f64>,
+    rng: &mut impl Rng,
+) -> BspTree3D<F>
+where
+    F: OrderedField + From<i128>,
+{
+    let mut bsp = aa_box_base_centered::<F>(*size.x() as i128 / 2, *size.y() as i128 / 2, *size.z() as i128);
+
+    let dir_prec = 1000.0;
+    let corners = vec![
+        vec3(1.0, 1.0, 1.0),
+        vec3(-1.0, 1.0, 1.0),
+        vec3(-1.0, -1.0, 1.0),
+        vec3(1.0, -1.0, 1.0),
+        vec3(1.0, 1.0, -1.0),
+        vec3(-1.0, 1.0, -1.0),
+        vec3(-1.0, -1.0, -1.0),
+        vec3(1.0, -1.0, -1.0),
+    ];
+
+    for &cut_normal in cut_normals {
         let cut_depth = rng.random_range(depth_range.clone()); // params
 
         let (cut_corner, cos_theta) = corners
