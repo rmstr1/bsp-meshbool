@@ -1,5 +1,5 @@
 use crate::trait_aliases::Field;
-use gmath::{Clif, KVec};
+use clifmath::{Clif, KVec};
 use num_integer::Integer;
 use std::{cmp::Ordering, fmt::Debug};
 

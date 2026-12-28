@@ -1,7 +1,7 @@
 use crate::bsp::BspTree;
 use crate::primitives::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
-use gmath::Vec3;
+use clifmath::Vec3;
 use halfedge::{Face, HalfEdgeTopologyBuilder, HalfedgeTopology, twin_id};
 use num_bigint::ToBigInt;
 use num_integer::Integer;

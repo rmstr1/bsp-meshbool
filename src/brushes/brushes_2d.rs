@@ -3,7 +3,7 @@ use std::f64::consts::TAU;
 use super::curves_2d;
 use crate::trait_aliases::OrderedField;
 use crate::{bsp::BspTree2D, primitives::Line2D};
-use gmath::{vec2, Vec2};
+use clifmath::{vec2, Vec2};
 use num_integer::Integer;
 
 pub fn circle<F>(center: Vec2<f64>, up_vector: Vec2<f64>, r: f64, n_points: usize, r_bb: i128) -> BspTree2D<F>

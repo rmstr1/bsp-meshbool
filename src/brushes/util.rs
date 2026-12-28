@@ -2,7 +2,7 @@ pub mod interpolation;
 pub mod sampling;
 pub mod sh_grid;
 
-use gmath::Vec2;
+use clifmath::Vec2;
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 /// NOTE: triangles are facing out if ring indices are provided in counterclockwise order

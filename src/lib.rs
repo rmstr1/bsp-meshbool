@@ -24,7 +24,7 @@ pub use crate::brushes::{
 
 // re-exports
 pub mod external {
-    pub use gmath;
+    pub use clifmath;
     pub use halfedge;
     pub use num_bigint;
     pub use num_bigint::BigInt;
@@ -44,7 +44,7 @@ mod tests {
     use crate::polymesh::PolyMesh;
     use crate::trait_aliases::OrderedField;
     use brushes::profiles::*;
-    use gmath::vec3;
+    use clifmath::vec3;
     use num_bigint::BigInt;
     use num_traits::ToPrimitive;
 
@@ -306,19 +306,19 @@ mod tests {
         let ry = 2.0 * scale as f64;
         let curvature_scale = 1.0 * scale as f64;
 
-        let c1: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 1.0 * rx, 1.0 * ry)
+        let c1: Vec<_> = curves_2d::aa_diamond_curve::<f64>(clifmath::vec2(0.0, 0.0), 1.0 * rx, 1.0 * ry)
             .map(|v| v.with_w(1.0))
             .collect();
 
-        let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 0.75 * rx, 0.9 * ry)
+        let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(clifmath::vec2(0.0, 0.0), 0.75 * rx, 0.9 * ry)
             .map(|v| v.with_w(1.0))
             .collect();
 
-        let c3: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 0.5 * rx, 0.5 * ry)
+        let c3: Vec<_> = curves_2d::aa_diamond_curve::<f64>(clifmath::vec2(0.0, 0.0), 0.5 * rx, 0.5 * ry)
             .map(|v| v.with_w(1.0))
             .collect();
 
-        let c4: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), 0.0 * rx, 0.0 * ry)
+        let c4: Vec<_> = curves_2d::aa_diamond_curve::<f64>(clifmath::vec2(0.0, 0.0), 0.0 * rx, 0.0 * ry)
             .map(|v| v.with_w(1.0))
             .collect();
         let profiles = vec![
@@ -349,11 +349,11 @@ mod tests {
         let rx = 1.0 * build_scale;
         let ry = 1.0 * build_scale;
 
-        let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 1.0, ry * 1.5)
+        let c2: Vec<_> = curves_2d::aa_diamond_curve::<f64>(clifmath::vec2(0.0, 0.0), rx * 1.0, ry * 1.5)
             .map(|v| v.with_w(1.0))
             .collect();
 
-        let c3: Vec<_> = curves_2d::aa_diamond_curve::<f64>(gmath::vec2(0.0, 0.0), rx * 1.0, ry * 1.5)
+        let c3: Vec<_> = curves_2d::aa_diamond_curve::<f64>(clifmath::vec2(0.0, 0.0), rx * 1.0, ry * 1.5)
             .map(|v| v.with_w(1.0))
             .collect();
 

@@ -5,7 +5,7 @@ use crate::bsp::BspTree3D;
 use crate::param::Param;
 use crate::primitives::Plane3D;
 use crate::trait_aliases::OrderedField;
-use gmath::{Vec3, vec2, vec3};
+use clifmath::{Vec3, vec2, vec3};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;

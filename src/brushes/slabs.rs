@@ -4,7 +4,7 @@ use crate::bsp::BspTree2D;
 use crate::bsp::BspTree3D;
 use crate::primitives::Plane3D;
 use crate::trait_aliases::OrderedField;
-use gmath::{vec3, Vec3};
+use clifmath::{vec3, Vec3};
 
 fn profiled_slab_base<F>(height: i128) -> BspTree3D<F>
 where

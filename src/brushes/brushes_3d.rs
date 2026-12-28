@@ -8,7 +8,7 @@ use crate::param::Param;
 use crate::primitives::Plane3D;
 use crate::trait_aliases::OrderedField;
 use core::ops::Range;
-use gmath::{Vec2, Vec3, vec2, vec3};
+use clifmath::{Vec2, Vec3, vec2, vec3};
 use num_integer::Integer;
 use rand::prelude::*;
 

@@ -1,8 +1,8 @@
 use super::interpolation::lerp;
 use super::sh_grid::ShGrid;
-use gmath::KVec;
-use gmath::Vec3;
-use gmath::{Vec2, vec2};
+use clifmath::KVec;
+use clifmath::Vec3;
+use clifmath::{Vec2, vec2};
 use rand::prelude::*;
 
 //// sample from uniform distribution on unit circle

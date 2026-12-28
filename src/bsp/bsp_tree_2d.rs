@@ -4,7 +4,7 @@ use super::bsp_tree_3d::BspTree3D;
 use super::convex_shape_2d::ConvexShape2D;
 use crate::primitives::{Line2D, Point2D};
 use crate::trait_aliases::OrderedField;
-use gmath::{ProjVec3, Vec2};
+use clifmath::{ProjVec3, Vec2};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;
@@ -367,7 +367,7 @@ where
             .pop()
             .unwrap()
             .into_iter()
-            .map(|pt| gmath::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef.to_f64().unwrap())))
+            .map(|pt| clifmath::KVec::<f64, 1, 2, 0, 1>::new(pt.inner.coefs.map(|coef| coef.to_f64().unwrap())))
             .collect()
     }
 

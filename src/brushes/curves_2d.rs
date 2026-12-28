@@ -1,5 +1,5 @@
 use crate::trait_aliases::Field;
-use gmath::{Motor3, Vec2, vec2};
+use clifmath::{Motor3, Vec2, vec2};
 use std::f64::consts::TAU;
 
 pub fn circle_curve(

@@ -16,6 +16,6 @@ num-bigint = "0.4"
 num-rational = "0.4"
 rand = "0.10"
 rayon = "1.10"
-gmath = { git = "https://github.com/rmstr1/gmath" }
+clifmath = { git = "https://github.com/rmstr1/clifmath" }
 halfedge = { git = "https://github.com/rmstr1/halfedge" }
 ordered-float = "5.0"

@@ -1,7 +1,7 @@
 use super::primitives_3d::Plane3D;
 use super::{Hyperplane, Intersect, Point};
 use crate::trait_aliases::Field;
-use gmath::{ProjVec3, Vec2};
+use clifmath::{ProjVec3, Vec2};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_rational::Ratio;

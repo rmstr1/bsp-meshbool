@@ -4,7 +4,7 @@ use super::convex_shape_3d::ConvexShape3D;
 use crate::polymesh::PolyMesh;
 use crate::primitives::{Plane3D, Point3D};
 use crate::trait_aliases::OrderedField;
-use gmath::{ProjVec4, vec3};
+use clifmath::{ProjVec4, vec3};
 use num_bigint::ToBigInt;
 use num_integer::Integer;
 use num_traits::ToPrimitive;

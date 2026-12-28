@@ -3,7 +3,7 @@ use crate::bsp::BspTree2D;
 use crate::consts::R_BB;
 use crate::primitives::Line2D;
 use crate::trait_aliases::Field;
-use gmath::vec2;
+use clifmath::vec2;
 use num_integer::Integer;
 
 /// NOTE: profiles extend in the top right quadrant.

@@ -2,7 +2,7 @@ use super::convex_shape::{ConvexShape, HyperplaneIndex, PointEntry, SplitResult,
 use crate::primitives::{Hyperplane, Intersect, Plane3D, Point3D};
 use crate::sorted_tuple::SortedTuple;
 use crate::trait_aliases::OrderedField;
-use gmath::vec3;
+use clifmath::vec3;
 use std::collections::{HashMap, HashSet};
 
 pub(crate) type ConvexShape3D<F> = ConvexShape<F, 3>;

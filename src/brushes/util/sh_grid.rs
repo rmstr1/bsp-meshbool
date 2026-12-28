@@ -1,4 +1,4 @@
-use gmath::Vec3;
+use clifmath::Vec3;
 use std::collections::HashMap;
 
 const INITIAL_CELL_CAPACITY: usize = 4;

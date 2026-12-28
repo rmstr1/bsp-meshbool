@@ -3,8 +3,8 @@ use super::extrude::extrude_profile_curve;
 use crate::bsp::BspTree3D;
 use crate::param::Param;
 use crate::trait_aliases::OrderedField;
-use gmath::Vec3;
-use gmath::vec2;
+use clifmath::Vec3;
+use clifmath::vec2;
 use num_integer::Integer;
 use rand::prelude::*;
 
