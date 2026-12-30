@@ -436,8 +436,6 @@ where
         Ok(())
     }
 
-    // from halfedge_mesh
-
     pub fn interior_edges(&self) -> Vec<([Point3D<F>; 2], [Plane3D<F>; 2])> {
         self.halfedge_topo.interior_edges()
     }

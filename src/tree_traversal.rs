@@ -18,11 +18,12 @@ where
     type Item = TNode;
 
     fn next(&mut self) -> Option<Self::Item> {
-        match self.stack.pop() { Some(node) => {
-            self.stack.extend((self.children_fn)(&node).into_iter());
-            Some(node)
-        } _ => {
-            None
-        }}
+        match self.stack.pop() {
+            Some(node) => {
+                self.stack.extend((self.children_fn)(&node).into_iter());
+                Some(node)
+            }
+            _ => None,
+        }
     }
 }
