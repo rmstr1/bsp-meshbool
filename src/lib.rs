@@ -7,6 +7,7 @@
 /// https://sci-hub.st/10.1109/tvcg.2012.104
 pub mod brushes;
 pub mod bsp;
+pub mod halfedge;
 pub mod param;
 pub mod polymesh;
 pub mod primitives;
@@ -25,7 +26,6 @@ pub use crate::brushes::{
 // re-exports
 pub mod external {
     pub use clifmath;
-    pub use halfedge;
     pub use num_bigint;
     pub use num_bigint::BigInt;
     pub use num_integer;
